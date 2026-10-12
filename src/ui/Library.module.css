@@ -82,21 +82,22 @@
 .newTile { color: var(--accent); }
 .newTile svg { width: 20px; height: 20px; }
 
-.examples { max-width: 900px; margin: var(--space-6) auto 0; padding-top: var(--space-5); border-top: 1px solid var(--hairline); }
-.examples h2 { margin: 0 0 2px; font-size: var(--fs-caption); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
-.examples p { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--fs-caption); }
-.exampleRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.exampleRow button {
-  height: 28px; padding: 0 var(--space-3); color: var(--text-primary); font-size: var(--fs-caption);
+.templates { max-width: 900px; margin: var(--space-6) auto 0; padding-top: var(--space-5); border-top: 1px solid var(--hairline); }
+.templates > h2 { margin: 0 0 2px; font-size: var(--fs-caption); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.templates > p { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--fs-caption); }
+.levels { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.levels button {
+  height: 28px; min-width: 44px; padding: 0 var(--space-3); color: var(--text-primary); font-size: var(--fs-caption);
   background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer;
 }
-.exampleRow button:hover { border-color: var(--accent); color: var(--accent); }
+.levels button:hover { border-color: var(--accent); color: var(--accent); }
+.levels button[aria-pressed=true] { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
 
 /* ---- mouvement (DESIGN.md §8) ---- */
 .overlay { composes: appear from global; }
 .overlay::backdrop { transition: opacity var(--motion-ui) var(--ease-ui); opacity: 1; }
 @starting-style { .overlay::backdrop { opacity: 0; } }
-.preview, .newTile, .actions button, .exampleRow button, .secondary, .close, .danger {
+.preview, .newTile, .actions button, .levels button, .secondary, .close, .danger {
   transition:
     color var(--motion-ui) var(--ease-ui),
     background-color var(--motion-ui) var(--ease-ui),
@@ -123,5 +124,5 @@
 }
 @media (pointer: coarse) {
   .header .close { width: 44px; height: 44px; }
-  .header .secondary, .actions button, .exampleRow button, .dialogActions button { min-height: 44px; }
+  .header .secondary, .actions button, .levels button, .dialogActions button { min-height: 44px; }
 }

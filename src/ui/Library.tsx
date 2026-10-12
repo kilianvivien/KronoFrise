@@ -8,8 +8,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { createDocument } from '../core/document';
-import { FIXTURES } from '../core/fixtures';
-import { newId } from '../core/ids';
+import { instantiateTemplate, SCHOOL_LEVELS, templatesForLevel, type SchoolLevel, type Template } from '../core/templates';
 import { editorStore } from '../store/editor';
 import { readAnyFile } from '../store/fileIO';
 import {
@@ -19,7 +18,11 @@ import {
 import { relativeTime } from './relativeTime';
 import { CONFIRM, EDITOR, LIBRARY, START } from './strings';
 import { Icon } from './icons';
+import { thumbnailSvg } from './useThumbnail';
 import styles from './Library.module.css';
+
+/** Plus large qu'une tuile : un modèle se juge à sa forme d'ensemble, pas à ses premières étiquettes. */
+const TEMPLATE_PREVIEW_WIDTH = 900;
 
 export function Library({ onClose, onOpen, onImported, onCreated }: {
   onClose: () => void;
@@ -35,6 +38,8 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
   const [deleting, setDeleting] = useState<LibraryEntry | null>(null);
   const [dropping, setDropping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [level, setLevel] = useState<SchoolLevel | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const upload = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const overlay = useRef<HTMLDialogElement>(null);
@@ -62,6 +67,22 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
   }, []);
 
   useEffect(() => { void refresh(); return () => { for (const url of urls.current) URL.revokeObjectURL(url); urls.current = []; }; }, [refresh]);
+  // Les modèles n'ont pas de vignette enregistrée : on les dessine à l'ouverture,
+  // par le même rendu que les autres tuiles.
+  useEffect(() => {
+    let cancelled = false;
+    const made: string[] = [];
+    void (async () => {
+      for (const template of templatesForLevel(null)) {
+        const { svg } = await thumbnailSvg(template.document, TEMPLATE_PREVIEW_WIDTH);
+        if (cancelled) return;
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        made.push(url);
+        setPreviews((current) => ({ ...current, [template.id]: url }));
+      }
+    })().catch(() => {});
+    return () => { cancelled = true; for (const url of made) URL.revokeObjectURL(url); };
+  }, []);
   useEffect(() => { if (deleting) dialog.current?.showModal(); else dialog.current?.close(); }, [deleting]);
 
   const open = (entry: LibraryEntry): void => {
@@ -88,6 +109,11 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
       } catch { setError(LIBRARY.unreadable); }
     });
   };
+  const openTemplate = (template: Template): void => onOpen(() => {
+    editorStore.getState().replace(instantiateTemplate(template));
+    onClose();
+    return Promise.resolve();
+  });
   const importFile = (file: File): void => {
     onOpen(async () => {
       try {
@@ -158,15 +184,25 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
     </div>
     {entries !== null && entries.length === 0 && <p className={styles.hint}>{START.empty}</p>}
 
-    <section className={styles.examples}>
-      <h2>{LIBRARY.examples}</h2>
-      <p>{LIBRARY.examplesHint}</p>
-      <div className={styles.exampleRow}>
-        {FIXTURES.filter((entry) => entry.file !== 'stress.krono').map((entry) => <button key={entry.file} onClick={() => onOpen(() => {
-          editorStore.getState().replace({ ...structuredClone(entry.document), id: newId() });
-          onClose();
-          return Promise.resolve();
-        })}>{entry.document.meta.title}</button>)}
+    <section className={styles.templates} aria-labelledby="library-templates">
+      <h2 id="library-templates">{LIBRARY.templates}</h2>
+      <p>{LIBRARY.templatesHint}</p>
+      <div className={styles.levels} role="group" aria-label={LIBRARY.levelFilter}>
+        <button aria-pressed={level === null} onClick={() => setLevel(null)}>{LIBRARY.allLevels}</button>
+        {SCHOOL_LEVELS.map((entry) => <button key={entry} aria-pressed={level === entry} onClick={() => setLevel(entry)}>{LIBRARY.levels[entry]}</button>)}
+      </div>
+      <div className={styles.grid}>
+        {templatesForLevel(level).map((template) => <article key={template.id} className={styles.tile}>
+          <button className={styles.preview} aria-label={`${LIBRARY.useTemplate} : ${template.document.meta.title}`} onClick={() => openTemplate(template)}>
+            {previews[template.id] !== undefined
+              ? <img src={previews[template.id]} alt="" />
+              : <span className={styles.noThumbnail}>{LIBRARY.noThumbnail}</span>}
+          </button>
+          <div className={styles.meta}>
+            <h2 title={template.document.meta.title}>{template.document.meta.title}</h2>
+            <p>{template.levels.map((entry) => LIBRARY.levels[entry]).join(', ')} · {LIBRARY.counted(template.document.items.length, template.document.lanes.length)}</p>
+          </div>
+        </article>)}
       </div>
     </section>
 

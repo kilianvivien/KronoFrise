@@ -7,6 +7,13 @@ import { saveThumbnail } from '../store/persistence';
 import { themeById } from '../themes';
 import { canvasMeasurer } from './measureText';
 
+/** La frise dessinée par le rendu partagé : la vignette montre la vraie frise. */
+export async function thumbnailSvg(doc: KronoDocument, width = 400): Promise<{ svg: string; height: number }> {
+  const { renderToSvgString } = await import('../renderer/renderToSvgString');
+  const scene = layout(doc, makeScale(doc.axis, width, 0, 1, fitInsets(doc, width, canvasMeasurer)), { measurer: canvasMeasurer, height: width * 0.625 });
+  return { svg: renderToSvgString({ scene, title: doc.meta.title, theme: themeById(doc.themeId) }), height: scene.height };
+}
+
 /** Uses the shared renderer; this is a cache, never part of the document transaction. */
 export function useThumbnail(doc: KronoDocument, ready: boolean, revision: number): void {
   const previous = useRef({ id: '', time: 0 });
@@ -16,17 +23,15 @@ export function useThumbnail(doc: KronoDocument, ready: boolean, revision: numbe
     let cancelled = false;
     const timer = setTimeout(() => {
       void (async () => {
-      const { renderToSvgString } = await import('../renderer/renderToSvgString');
+      const { svg, height } = await thumbnailSvg(doc);
       if (cancelled) return;
       previous.current = { id: doc.id, time: Date.now() };
-      const scene = layout(doc, makeScale(doc.axis, 400, 0, 1, fitInsets(doc, 400, canvasMeasurer)), { measurer: canvasMeasurer, height: 250 });
-      const svg = renderToSvgString({ scene, title: doc.meta.title, theme: themeById(doc.themeId) });
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
       const image = new Image();
       image.onload = () => {
         URL.revokeObjectURL(url);
         if (cancelled) return;
-        const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = scene.height;
+        const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = height;
         canvas.getContext('2d')?.drawImage(image, 0, 0);
         canvas.toBlob((blob) => { if (blob) void saveThumbnail(doc.id, blob).catch(() => {}); }, 'image/png');
       };

@@ -805,3 +805,31 @@ d'assemblage et sa pagination, la fiche élève et son corrigé à la suite.
 
 Reste une limite, mais elle a changé de nature : personne n'a encore **imprimé**
 une de ces pages sur du papier.
+
+## 14. Galerie de modèles (demande de Kilian, 12 octobre 2026)
+
+PLAN.md §5 n'en disait qu'une ligne : « template gallery ("frises officielles"
+per school level) ». Ce qui a été décidé en l'écrivant :
+
+- **Elle remplace la rangée « Exemples »** du navigateur de frises au lieu de
+  s'y ajouter. Les trois exemples *étaient* déjà des modèles sans vignette ;
+  ils sont repris tels quels (`core/fixtures`), huit autres les rejoignent
+  (`core/templates`, écrits en graines compactes et validés par
+  `parseDocument` comme les fixtures).
+- **Niveaux : CM1 à 3ᵉ**, les cycles 3 et 4. Un modèle peut en porter
+  plusieurs. Pas de lycée : aucun programme n'a été dépouillé pour lui.
+- **Les repères suivent les thèmes des programmes, sans prétendre les
+  reproduire.** Le mot « officielles » de PLAN.md n'apparaît nulle part dans
+  l'interface : ce sont des points de départ, relus par personne d'autre que
+  leur auteur. **À faire relire par un enseignant avant de les annoncer.**
+- **La vignette d'un modèle est dessinée à l'ouverture**, en 900 px de large
+  par le rendu partagé, puis réduite par la tuile. À 400 px — la largeur des
+  vignettes enregistrées — la mise en page empile tout et l'on ne reconnaît
+  plus une frise.
+- **Ouvrir un modèle en fait une copie** (nouvel identifiant, daté du jour) ;
+  les identifiants des éléments, eux, restent ceux du modèle, comme le
+  faisaient déjà les exemples.
+- Les frises qui courent « jusqu'à nous » (régimes politiques) s'arrêtent à
+  l'année où l'application est chargée.
+- Le filtre par niveau n'est pas mémorisé d'une ouverture à l'autre.
+

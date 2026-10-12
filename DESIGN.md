@@ -272,7 +272,9 @@ French, vouvoiement, sentence case, verbs first on buttons. Buttons state exactl
 
 ## 10. Document library
 
-Updated by Kilian on 2026-08-31: **Mes frises is a centered native modal**, up to 960px wide, with the editor visible behind a dimmed backdrop. Keep its header visible while the document grid scrolls. Tiles retain their 3:2 previews, titles, modification dates, and duplicate/delete actions; the first tile creates a new document. Preserve imports, examples, drag-and-drop, nested delete confirmation, Escape dismissal, and focus restoration.
+Updated by Kilian on 2026-08-31: **Mes frises is a centered native modal**, up to 960px wide, with the editor visible behind a dimmed backdrop. Keep its header visible while the document grid scrolls. Tiles retain their 3:2 previews, titles, modification dates, and duplicate/delete actions; the first tile creates a new document. Preserve imports, drag-and-drop, nested delete confirmation, Escape dismissal, and focus restoration.
+
+Added 2026-10-12: below the grid, a **Modèles** section replaces the former row of example buttons. A row of level chips (Tous, CM1 … 3ᵉ; the pressed chip takes the accent tint) filters a second grid of the same 3:2 tiles, without duplicate/delete actions. A tile's caption gives its levels and its item and lane counts. Opening a template always creates a copy. See docs/spec-gaps.md §14.
 
 ## 11. Implementer checklist (before considering any UI task done)
 
