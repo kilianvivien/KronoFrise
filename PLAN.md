@@ -251,6 +251,9 @@ Added after the M3 interface pass (Kilian, 2026-08-31):
 4. **Title and description block.** A document-level block on the canvas — title, optional subtitle/description, optional author and date — placed above the frise, part of the `SceneGraph` so it prints and exports identically. Per-theme typography, toggleable, draggable between top-left / top-centre. This is what turns an exported PNG into a finished handout instead of a floating diagram.
 5. **Icon set** — settled 2026-08-31: Lucide for the generic glyphs, hand-drawn on the same 24px grid for the timeline's own vocabulary. See docs/spec-gaps.md §12.6.
 
+> **Suite :** Tauri (macOS) et les fonctions de M5 sont planifiés dans
+> [PLAN-v2.md](PLAN-v2.md) (2026-12-20).
+
 ### M5 — Beyond (backlog, post-launch)
 Share links (read-only web viewer), Wikidata lookup, quiz mode, collaborative editing, template gallery ("frises officielles" per school level — ✅ 2026-10-12, docs/spec-gaps.md §14), comparative parallel frises (France vs. Monde stacked with a shared axis), PPTX export, interactive HTML export with live re-layout (the M3 viewer freezes the layout — a real re-layout needs the layout engine bundled into the exported file).
 

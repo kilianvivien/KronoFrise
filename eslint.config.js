@@ -45,6 +45,12 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // react-hooks 7 ajoute les règles de préparation au React Compiler.
+      // L'application ne l'utilise pas encore : ces règles signalent sans
+      // bloquer, jusqu'à la passe dédiée (PLAN-v2.md, phase 0).
+      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
     },
