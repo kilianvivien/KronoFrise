@@ -29,7 +29,7 @@ export function SetupDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const [title, setTitle] = useState('');
   const [start, setStart] = useState<KDate>(doc.axis.start);
   const [end, setEnd] = useState<KDate>(doc.axis.end);
-  const suggestions = useRef(greatPeriodRanges()).current;
+  const [suggestions] = useState(greatPeriodRanges);
 
   useEffect(() => { dialog.current?.showModal(); name.current?.focus(); }, []);
 

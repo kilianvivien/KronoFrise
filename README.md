@@ -132,7 +132,8 @@ Ouvrez http://localhost:5173 — `/` est l'éditeur, `/?fixtures` affiche la gal
 |---|---|
 | `pnpm dev` | Serveur de développement Vite |
 | `pnpm test` | Suite Vitest (noyau, échelle, mise en page, rendu, export PDF) |
-| `pnpm lint` | ESLint avec règle de frontière `core`/`layout` |
+| `pnpm e2e` | Tests de fumée Playwright dans Chromium (`pnpm exec playwright install chromium` la première fois) |
+| `pnpm lint` | ESLint avec règles de frontière `core`/`layout` et `platform` (Tauri) |
 | `pnpm build` | Vérification TypeScript + build de production |
 | `pnpm fixtures:emit` | Régénère les `.krono` depuis les fixtures TypeScript |
 | `pnpm samples` | Exporte les fixtures en PDF, SVG et page web (contrôle visuel) |
@@ -235,7 +236,7 @@ Les contributions sont bienvenues — lisez d'abord `PLAN.md §8` (règles pour 
 5.  Un commit = une feature ou un fix, tests à l'appui.
 
 ```bash
-pnpm lint && pnpm test && pnpm build  # doit passer avant toute PR
+pnpm lint && pnpm test && pnpm build && pnpm e2e  # doit passer avant toute PR
 ```
 
 ---

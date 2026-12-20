@@ -28,7 +28,8 @@ const BUBBLE_WIDTH = 300;
 
 interface Box { top: number; left: number; width: number; height: number }
 
-export function Tutorial({ mode, onClose }: { mode: Mode; onClose: () => void }): JSX.Element | null {
+/** Se referme d'elle-même : terminer marque `tutorialDone`, que l'éditeur observe. */
+export function Tutorial({ mode }: { mode: Mode }): JSX.Element | null {
   const doc = useStore(editorStore, (value) => value.document);
   const [box, setBox] = useState<Box | null>(null);
   // `floor` est l'étape la plus avancée atteinte ; `start` l'instantané pris
@@ -41,18 +42,18 @@ export function Tutorial({ mode, onClose }: { mode: Mode; onClose: () => void })
   const step = TUTORIAL_STEPS[index];
 
   // Avancer redéfinit le repère : la suite se juge à partir d'ici, jamais du
-  // début. La suite converge — `index` ne fait que croître.
-  useEffect(() => {
-    if (index !== floor) { setFloor(index); setStart({ document: doc, mode, defaultLabels: DEFAULT_LABELS }); }
-  }, [index, floor, doc, mode]);
+  // début. La suite converge — `index` ne fait que croître. L'ajustement se
+  // fait pendant le rendu (et non dans un effet) : React recommence aussitôt
+  // ce composant, sans peindre l'état intermédiaire.
+  if (index !== floor) { setFloor(index); setStart(state); }
 
-  const finish = useCallback(() => { setTutorialDone(true); onClose(); }, [onClose]);
+  const finish = useCallback(() => { setTutorialDone(true); }, []);
 
   // La cible est un élément réel de l'interface : on la remesure à chaque
   // étape et à chaque redimensionnement, jamais une position codée en dur.
   const anchor = step?.anchor;
   useLayoutEffect(() => {
-    if (anchor === undefined) { setBox(null); return; }
+    if (anchor === undefined) return;
     const measure = (): void => {
       const target = [...window.document.querySelectorAll(`[data-tour="${anchor}"]`)].find((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
       if (!target) { setBox(null); return; }
@@ -83,7 +84,8 @@ export function Tutorial({ mode, onClose }: { mode: Mode; onClose: () => void })
     skipLabel={TUTORIAL.finish}
   />;
 
-  return <Bubble box={box} title={step.title} body={step.body} index={index} onSkip={finish} skipLabel={TUTORIAL.skip} />;
+  // Une étape sans ancre se centre : la dernière mesure ne la concerne pas.
+  return <Bubble box={anchor === undefined ? null : box} title={step.title} body={step.body} index={index} onSkip={finish} skipLabel={TUTORIAL.skip} />;
 }
 
 function Bubble({ box, title, body, index, onSkip, skipLabel }: {

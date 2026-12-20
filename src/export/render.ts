@@ -48,7 +48,7 @@ export async function exportSvg(doc: KronoDocument, options: SceneOptions): Prom
     title: doc.meta.title,
     theme,
     ...(options.transparent === true ? { transparent: true } : {}),
-  }, faceFontRule(theme.face));
+  }, await faceFontRule(theme.face));
 }
 
 export interface PngOptions extends SceneOptions {

@@ -5,6 +5,16 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 /**
+ * Le code propre à l'application de bureau ne vit que dans la couche
+ * plateforme (PLAN-v2.md §3.1) : partout ailleurs, il finirait dans le paquet
+ * web, ou lierait un composant à un seul des deux shells.
+ */
+const TAURI_PATTERN = {
+  group: ['@tauri-apps/*'],
+  message: 'Les API Tauri ne s’importent que dans src/platform/tauri*.ts ou src/platform/desktop/ (PLAN-v2.md §3.1).',
+};
+
+/**
  * The sacred boundary (PLAN.md §4.2): core/ and layout/ are pure TypeScript.
  * They never import React, never import an upper layer, never touch the DOM.
  */
@@ -20,6 +30,7 @@ const pureLayerRules = {
         },
         { group: ['**/store/**', '**/renderer/**', '**/export/**'], message: 'core/ et layout/ ne remontent jamais vers les couches supérieures (PLAN.md §4.2).' },
         { group: ['@use-gesture/*', 'idb-keyval', 'zustand*'], message: 'Dépendance liée à l’UI ou à la persistance : interdite dans core/ et layout/.' },
+        TAURI_PATTERN,
       ],
     },
   ],
@@ -33,7 +44,7 @@ const pureLayerRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'src-tauri'] },
+  { ignores: ['dist', 'coverage', 'src-tauri', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -45,15 +56,14 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // react-hooks 7 ajoute les règles de préparation au React Compiler.
-      // L'application ne l'utilise pas encore : ces règles signalent sans
-      // bloquer, jusqu'à la passe dédiée (PLAN-v2.md, phase 0).
-      'react-hooks/refs': 'warn',
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/preserve-manual-memoization': 'warn',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
     },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/platform/tauri*.ts', 'src/platform/desktop/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [TAURI_PATTERN] }] },
   },
   {
     files: ['src/core/**/*.ts', 'src/layout/**/*.ts', 'src/shared/**/*.ts'],

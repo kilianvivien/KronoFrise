@@ -8,8 +8,7 @@
  * (docs/format.md §9).
  */
 import { PDFDocument, rgb } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
-import { EMBEDDED_FONTS } from './fonts';
+import { loadFace } from './fonts';
 import { layout } from '../layout/layout';
 import { fitInsets } from '../layout/fit';
 import { makeScale } from '../layout/scale';
@@ -61,12 +60,13 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
   // Police réellement incorporée : les 14 polices standard sont en WinAnsi et
   // n'ont pas « ᵉ » (docs/spec-gaps.md §8). `subset` ne garde que les glyphes
   // employés, si bien qu'une frise n'emporte que quelques kilo-octets.
-  pdf.registerFontkit(fontkit);
+  // fontkit et la fonte se chargent à part, en parallèle : ils ne servent qu'ici.
   // La fonte du thème, la même qu'à l'écran : c'est tout l'objet de la
   // seconde facette de M4 (ajout 2) — un Parchemin imprimé en Garamond.
-  const face = theme.face;
-  const font = await pdf.embedFont(EMBEDDED_FONTS.regular(face), { subset: true });
-  const bold = await pdf.embedFont(EMBEDDED_FONTS.semibold(face), { subset: true });
+  const [{ default: fontkit }, face] = await Promise.all([import('@pdf-lib/fontkit'), loadFace(theme.face)]);
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(face.regular, { subset: true });
+  const bold = await pdf.embedFont(face.semibold, { subset: true });
   const images = await embedImages(pdf, scene.events.flatMap((event) => event.imageSrc === undefined ? [] : [event.imageSrc]));
 
   const scenes: { scene: typeof scene; caption?: string }[] = [

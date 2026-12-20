@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { addItems, deleteItems, setLane } from '../core/commands';
 import { axisCovering } from '../core/axis';
@@ -7,9 +7,11 @@ import { datePrecision, moveSelection, nudgeStep, selectedStart } from './canvas
 import { csvItems } from '../core/importers';
 import { newId } from '../core/ids';
 import { editorStore } from '../store/editor';
-import { openFile, saveFile } from '../store/fileIO';
+import { isEdited, isPreserved, loadFile, openDocument, saveDocument } from '../store/documentFile';
+import { platform } from '../platform';
+import { commandForKey, iconOf, isEnabled, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { APP_LINKS, CONFIRM, DOC, EDITOR, EXPORT, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
+import { APP_LINKS, CONFIRM, DOC, EDITOR, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
 import { useThumbnail } from './useThumbnail';
 import styles from './Editor.module.css';
@@ -20,7 +22,6 @@ import { clampPan } from './camera';
 import { AppearancePicker } from './AppearancePicker';
 import { Tutorial } from './Tutorial';
 import { appearanceStore, setTutorialDone } from '../store/appearance';
-import { TUTORIAL } from './strings';
 import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
 import type { Mode } from './mode';
@@ -58,14 +59,13 @@ function keyboardSelection(): readonly string[] {
   return [];
 }
 export function Editor(): JSX.Element {
-  const toolbar = useToolbarOverflow();
+  const { ref: toolbarRow, compact } = useToolbarOverflow();
   const state = useStore(editorStore);
   const [tool, setTool] = useState<Tool>('auto');
   const [mode, setMode] = useState<Mode>('edit');
   const [answerKey, setAnswerKey] = useState(false);
   const [library, setLibrary] = useState(false);
   const tutorialDone = useStore(appearanceStore, (value) => value.tutorialDone);
-  const [tutorial, setTutorial] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [agentSkill, setAgentSkill] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -93,13 +93,12 @@ export function Editor(): JSX.Element {
   const [deleting, setDeleting] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const exportedRevision = useRef(-1);
   const flush = useRef<() => Promise<void>>(async () => {});
   const titleInput = useRef<HTMLInputElement>(null);
   const modeRef = useRef<Mode>('edit');
   const finishingTitle = useRef(false);
   useThumbnail(state.document, state.ready, state.revision);
-  modeRef.current = mode;
+  useLayoutEffect(() => { modeRef.current = mode; }, [mode]);
 
   useEffect(() => {
     const compact = window.matchMedia('(max-width: 1100px)');
@@ -129,15 +128,14 @@ export function Editor(): JSX.Element {
   }, [notice]);
 
   // Première visite : la prise en main s'ouvre dès que la frise est prête,
-  // jamais sur l'écran de chargement.
-  useEffect(() => { if (state.ready && !tutorialDone) setTutorial(true); }, [state.ready, tutorialDone]);
+  // jamais sur l'écran de chargement. Elle se referme en marquant
+  // `tutorialDone`, et « Revoir le tutoriel » efface la marque.
+  const tutorial = state.ready && !tutorialDone;
 
   const scale = useMemo(() => makeScale(state.document.axis, canvasWidth, pan, zoom, insets), [state.document.axis, canvasWidth, pan, zoom, insets]);
   const scaleRef = useRef(scale);
-  scaleRef.current = scale;
-  const fit = () => { setZoom(1); setPan(0); };
-  const fitRef = useRef(fit);
-  fitRef.current = fit;
+  useLayoutEffect(() => { scaleRef.current = scale; }, [scale]);
+  const fit = useCallback(() => { setZoom(1); setPan(0); }, []);
   const stepZoom = useCallback((factor: number) => {
     // SPEC? Toolbar zoom anchors the viewport centre; wheel zoom anchors the pointer.
     const current = scaleRef.current, width = current.width;
@@ -163,24 +161,31 @@ export function Editor(): JSX.Element {
   }, []);
   const preserveCurrent = useCallback(async () => {
     await flush.current();
-    const current = editorStore.getState();
-    return current.savedRevision === current.revision || exportedRevision.current === current.revision;
+    return isPreserved(editorStore.getState());
   }, []);
   const open = useCallback(async () => {
-    try {
-      const document = await openFile();
-      if (document && await preserveCurrent()) { editorStore.getState().replace(document); setZoom(1); setPan(0); }
-    } catch (cause) { error(cause); }
-  }, [error, preserveCurrent]);
+    try { if (await openDocument(editorStore, platform(), preserveCurrent)) fit(); }
+    catch (cause) { error(cause); }
+  }, [error, fit, preserveCurrent]);
   const saveBeforeUpdate = useCallback(async () => {
     await flush.current();
     const current = editorStore.getState();
     return current.ready && current.preview === null && current.savedRevision === current.revision;
   }, []);
-  const save = useCallback(async () => {
-    try { const current = editorStore.getState(); if (await saveFile(current.document)) { exportedRevision.current = current.revision; await flush.current(); setNotice(EDITOR.fileSaved); } }
-    catch (cause) { error(cause); }
+  const save = useCallback(async (as = false) => {
+    try {
+      const outcome = await saveDocument(editorStore, platform(), { as });
+      if (outcome.status === 'saved') { await flush.current(); setNotice(outcome.linked ? EDITOR.savedTo(outcome.name) : EDITOR.fileSaved); }
+    } catch (cause) { error(cause); }
   }, [error]);
+  // Un `.krono` ouvert depuis l'extérieur (Finder, Dock — phase 2) suit le
+  // même chemin que « Ouvrir… ». Sur le web, la plateforme n'en livre aucun.
+  useEffect(() => platform().onOpenFiles((files) => {
+    const [first] = files;
+    if (first) void loadFile(editorStore, first, preserveCurrent).then((opened) => { if (opened) fit(); }).catch(error);
+  }), [error, fit, preserveCurrent]);
+  const edited = isEdited(state);
+  useEffect(() => { platform().setWindowState({ title: state.document.meta.title, edited }); }, [state.document.meta.title, edited]);
   const remove = useCallback(() => {
     const current = editorStore.getState();
     if (current.selection.length >= 2) setDeleting(current.selection);
@@ -240,36 +245,62 @@ export function Editor(): JSX.Element {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
+  const ready = state.ready, editMode = mode === 'edit', idle = state.preview === null;
+  const hasSelection = state.selection.length > 0;
+  const handlers: CommandHandlers = {
+    'file.library': { run: () => setLibrary((value) => !value), enabled: ready, checked: library },
+    'file.open': { run: () => { void open(); }, enabled: ready },
+    'file.save': { run: () => { void save(); }, enabled: ready },
+    'file.saveAs': { run: () => { void save(true); }, enabled: ready },
+    'file.export': { run: () => setExporting(true), enabled: ready },
+    'edit.undo': { run: state.undo, enabled: state.history.past.length > 0 && idle },
+    'edit.redo': { run: state.redo, enabled: state.history.future.length > 0 && idle },
+    'edit.duplicate': { run: duplicate, enabled: hasSelection && editMode },
+    'edit.delete': { run: remove, enabled: hasSelection && editMode },
+    'edit.selectAll': { run: () => state.select(state.document.items.map((item) => item.id)), enabled: ready },
+    'edit.deselect': { run: () => { state.select([]); setTool('auto'); } },
+    'selection.earlier': { run: () => nudge(-1, 1), enabled: editMode },
+    'selection.later': { run: () => nudge(1, 1), enabled: editMode },
+    'selection.earlierFar': { run: () => nudge(-1, 10), enabled: editMode },
+    'selection.laterFar': { run: () => nudge(1, 10), enabled: editMode },
+    'selection.laneUp': { run: () => shiftLane(-1), enabled: editMode },
+    'selection.laneDown': { run: () => shiftLane(1), enabled: editMode },
+    'tool.navigate': { run: () => setTool('auto'), checked: tool === 'auto' },
+    'tool.event': { run: () => setTool((value) => value === 'event' ? 'auto' : 'event'), enabled: ready && editMode, checked: tool === 'event' },
+    'tool.period': { run: () => setTool((value) => value === 'period' ? 'auto' : 'period'), enabled: ready && editMode, checked: tool === 'period' },
+    'mode.edit': { run: () => changeMode('edit'), enabled: ready, checked: mode === 'edit' },
+    'mode.present': { run: () => changeMode('present'), enabled: ready, checked: mode === 'present' },
+    'mode.worksheet': { run: () => changeMode('worksheet'), enabled: ready, checked: mode === 'worksheet' },
+    'view.sidebar': { run: toggleSidebar, checked: sidebar },
+    'view.inspector': { run: toggleInspector, checked: inspector },
+    'view.zoomIn': { run: () => stepZoom(1.5), enabled: zoom < 5000 },
+    'view.zoomOut': { run: () => stepZoom(1 / 1.5), enabled: zoom > 1 },
+    'view.zoomFit': { run: fit },
+    'help.tutorial': { run: () => setTutorialDone(false), enabled: ready },
+  };
+  // Le clavier passe par le registre (ui/commands.ts) : un raccourci y est
+  // déclaré une fois, pour l'infobulle comme pour la touche. Un seul
+  // abonnement pour toute la vie de l'éditeur, qui lit toujours les
+  // gestionnaires du dernier rendu.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (editable(event.target) || !editorStore.getState().ready) return;
+    const id = commandForKey(event);
+    if (id === null) return;
+    // Pendant un geste, seul Échap est entendu : il l'interrompt.
+    if (editorStore.getState().preview && id !== 'edit.deselect') return;
+    const enabled = isEnabled(handlers, id);
+    // ⌘ + touche n'est jamais laissé au navigateur (⌘S, ⌘O, ⌘+…) ; Échap reste
+    // à qui l'attend aussi — les menus surgissants s'y referment.
+    if ((enabled && id !== 'edit.deselect') || event.metaKey || event.ctrlKey) event.preventDefault();
+    if (enabled) handlers[id].run();
+  });
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (editable(event.target) || !editorStore.getState().ready) return;
-      const command = event.metaKey || event.ctrlKey;
-      const key = event.key.toLowerCase();
-      const current = editorStore.getState();
-      if (key === 'escape') { current.select([]); setTool('auto'); return; }
-      if (current.preview) return;
-      if (command && key === 'z') { event.preventDefault(); if (event.shiftKey) current.redo(); else current.undo(); }
-      else if (command && key === 'd') { event.preventDefault(); if (modeRef.current === 'edit') duplicate(); }
-      else if (command && key === 'a') { event.preventDefault(); current.select(current.document.items.map((item) => item.id)); }
-      else if (command && key === 's') { event.preventDefault(); void save(); }
-      else if (command && key === 'o') { event.preventDefault(); void open(); }
-      else if (command && key === 'e') { event.preventDefault(); setExporting(true); }
-      else if (command && key === '1') { event.preventDefault(); toggleSidebar(); }
-      else if (command && key === '2') { event.preventDefault(); toggleInspector(); }
-      else if (command && (key === '=' || key === '+')) { event.preventDefault(); stepZoom(1.5); }
-      else if (command && key === '-') { event.preventDefault(); stepZoom(1 / 1.5); }
-      else if (command && key === '0') { event.preventDefault(); fitRef.current(); }
-      else if (key === 'delete' || key === 'backspace') { event.preventDefault(); if (modeRef.current === 'edit') remove(); }
-      else if (!command && key === 'e' && modeRef.current === 'edit') setTool('event');
-      else if (!command && key === 'p' && modeRef.current === 'edit') setTool('period');
-      else if (!command && (key === 'arrowleft' || key === 'arrowright') && modeRef.current === 'edit') {
-        event.preventDefault(); nudge(key === 'arrowleft' ? -1 : 1, event.shiftKey ? 10 : 1);
-      } else if (!command && (key === 'arrowup' || key === 'arrowdown') && modeRef.current === 'edit') {
-        event.preventDefault(); shiftLane(key === 'arrowup' ? -1 : 1);
-      }
-    };
-    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-  }, [duplicate, nudge, open, remove, save, shiftLane, stepZoom, toggleSidebar, toggleInspector]);
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+  const command = (id: IconCommandId, options: { segment?: boolean; atEnd?: boolean; above?: boolean } = {}) =>
+    <CommandButton id={id} handlers={handlers} {...options} />;
   const finishTitle = (commit: boolean) => {
     if (finishingTitle.current) return;
     finishingTitle.current = true;
@@ -279,50 +310,38 @@ export function Editor(): JSX.Element {
 
   return <div className={styles.app}>
     <header className={styles.toolbar} aria-label={TOOLBAR.toolbar}>
-      <div ref={toolbar.ref} className={styles.toolbarContent} data-compact={toolbar.compact}>
-      <IconButton icon="sidebar" label={EDITOR.sidebarToggle} pressed={sidebar} onClick={toggleSidebar} />
+      <div ref={toolbarRow} className={styles.toolbarContent} data-compact={compact}>
+      {command('view.sidebar')}
       {title === null ? <button data-toolbar-title className={`${styles.title} ${styles.tip}`} data-tip={EDITOR.renameTitle} onClick={() => setTitle(state.document.meta.title)}>{state.document.meta.title}</button> :
         <input data-toolbar-title ref={titleInput} className={styles.titleInput} aria-label={EDITOR.title} value={title} onChange={(event) => setTitle(event.target.value)} onBlur={() => finishTitle(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') finishTitle(event.key === 'Enter'); }} />}
       <span className={styles.separator} />
-      <IconButton icon="undo" label={TOOLBAR.undo} hint="⌘Z" disabled={!state.history.past.length || !!state.preview} onClick={state.undo} />
-      <IconButton icon="redo" label={TOOLBAR.redo} hint="⇧⌘Z" disabled={!state.history.future.length || !!state.preview} onClick={state.redo} />
-      <IconButton icon="duplicate" label={EDITOR.duplicate} hint="⌘D" disabled={!state.selection.length || worksheet} onClick={duplicate} />
-      <IconButton icon="trash" label={CONFIRM.delete} hint="⌫" disabled={!state.selection.length || worksheet} onClick={remove} />
+      {command('edit.undo')}
+      {command('edit.redo')}
+      {command('edit.duplicate')}
+      {command('edit.delete')}
       <span className={styles.separator} />
       <div className={styles.group} role="group" aria-label={TOOLBAR.tools}>
-        <IconButton icon="navigate" label={M2.navigate} hint="Échap" segment pressed={tool === 'auto'} onClick={() => setTool('auto')} />
-        <span data-tour="event-tool"><IconButton icon="event" label={TOOLBAR.addEvent} hint="E" segment pressed={tool === 'event'} disabled={!state.ready || worksheet} onClick={() => setTool(tool === 'event' ? 'auto' : 'event')} /></span>
-        <IconButton icon="period" label={TOOLBAR.addPeriod} hint="P" segment pressed={tool === 'period'} disabled={!state.ready || worksheet} onClick={() => setTool(tool === 'period' ? 'auto' : 'period')} />
+        {command('tool.navigate', { segment: true })}
+        <span data-tour="event-tool">{command('tool.event', { segment: true })}</span>
+        {command('tool.period', { segment: true })}
       </div>
       <span data-toolbar-spacer className={styles.spacer} />
-      <div className={styles.desktopCommands} inert={toolbar.compact}>
+      <div className={styles.desktopCommands} inert={compact}>
       <div className={styles.group} role="group" aria-label={WORKSHEET.mode}>
-        {([['edit', TOOLBAR.modeEdit, 'edit'], ['present', TOOLBAR.modePresent, 'present'], ['worksheet', TOOLBAR.modeWorksheet, 'worksheet']] as const).map(([value, label, icon]) =>
-          <span key={value} {...(value === 'present' ? { 'data-tour': 'present-mode' } : {})}>
-            <IconButton icon={icon} label={label} segment pressed={mode === value} disabled={!state.ready} onClick={() => changeMode(value)} />
-          </span>)}
+        {MODE_COMMANDS.map((id) =>
+          <span key={id} {...(id === 'mode.present' ? { 'data-tour': 'present-mode' } : {})}>{command(id, { segment: true })}</span>)}
       </div>
       <span className={styles.separator} />
-      <IconButton icon="library" label={LIBRARY.open} pressed={library} disabled={!state.ready} onClick={() => setLibrary(!library)} />
-      <IconButton icon="open" label={EDITOR.open} hint="⌘O" disabled={!state.ready} onClick={() => { void open(); }} />
-      <IconButton icon="save" label={EDITOR.save} hint="⌘S" disabled={!state.ready} onClick={() => { void save(); }} />
-      <IconButton icon="export" label={EXPORT.open} hint="⌘E" disabled={!state.ready} onClick={() => setExporting(true)} />
+      {command('file.library')}
+      {command('file.open')}
+      {command('file.save')}
+      {command('file.export')}
       </div>
-      <ToolbarOverflow compact={toolbar.compact} groups={[
-        { label: WORKSHEET.mode, actions: ([['edit', TOOLBAR.modeEdit, 'edit'], ['present', TOOLBAR.modePresent, 'present'], ['worksheet', TOOLBAR.modeWorksheet, 'worksheet']] as const).map(([value, label, icon]) => ({
-          label, icon, pressed: mode === value, disabled: !state.ready, run: () => changeMode(value),
-        })) },
-        { label: M2.document, actions: [
-          { label: LIBRARY.title, icon: 'library', disabled: !state.ready, run: () => setLibrary(true) },
-          { label: EDITOR.open, icon: 'open', disabled: !state.ready, run: () => { void open(); } },
-          { label: EDITOR.save, icon: 'save', disabled: !state.ready, run: () => { void save(); } },
-          { label: EXPORT.open, icon: 'export', disabled: !state.ready, run: () => setExporting(true) },
-        ] },
-      ]} />
+      <CommandOverflow compact={compact} handlers={handlers} />
       </div>
       <div className={styles.inspectorToggle}>
         <span className={styles.separator} />
-        <IconButton icon="inspector" label={EDITOR.inspectorToggle} hint="⌘2" pressed={inspector} atEnd onClick={toggleInspector} />
+        {command('view.inspector', { atEnd: true })}
       </div>
     </header>
     <div className={styles.workspace}>
@@ -337,9 +356,9 @@ export function Editor(): JSX.Element {
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(320, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
       <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} />
         <div className={styles.zoomBubble} role="group" aria-label={TOOLBAR.zoom}>
-          <IconButton icon="zoomOut" label={TOOLBAR.zoomOut} hint="⌘−" disabled={zoom <= 1} onClick={() => stepZoom(1 / 1.5)} />
-          <button className={`${styles.zoom} ${styles.tip}`} aria-label={`${TOOLBAR.zoomFit} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${TOOLBAR.zoomFit} · ⌘0`} onClick={fit}>{EDITOR.zoomPercent(zoom)}</button>
-          <IconButton icon="zoomIn" label={TOOLBAR.zoomIn} hint="⌘+" atEnd disabled={zoom >= 5000} onClick={() => stepZoom(1.5)} />
+          {command('view.zoomOut')}
+          <button className={`${styles.zoom} ${styles.tip}`} aria-label={`${spec('view.zoomFit').label} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${spec('view.zoomFit').label} · ${shortcutLabel('view.zoomFit')}`} onClick={handlers['view.zoomFit'].run}>{EDITOR.zoomPercent(zoom)}</button>
+          {command('view.zoomIn', { atEnd: true })}
         </div>
         <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} /></> : <p>{EDITOR.loading}</p>}</main>
       <aside className={styles.inspector} data-open={inspector} aria-hidden={!inspector} inert={!inspector}><Inspector laneId={laneId} onLane={setLaneId} fit={fit} mode={mode} answerKey={answerKey} onAnswerKey={setAnswerKey} /></aside>
@@ -354,7 +373,7 @@ export function Editor(): JSX.Element {
       </span>
       <span className={styles.hint}>{worksheet ? WORKSHEET.hint : <><span className={styles.desktopHint}>{EDITOR.hint}</span><span className={styles.touchHint}>{EDITOR.touchHint}</span></>}</span>
       <AppearancePicker />
-      <IconButton icon="help" label={TUTORIAL.restart} above disabled={!state.ready} onClick={() => { setTutorialDone(false); setTutorial(true); }} />
+      {command('help.tutorial', { above: true })}
       <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
@@ -366,7 +385,7 @@ export function Editor(): JSX.Element {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
     {mode === 'present' && state.ready && <Presentation onExit={() => changeMode('edit')} />}
-    {tutorial && state.ready && <Tutorial mode={mode} onClose={() => setTutorial(false)} />}
+    {tutorial && <Tutorial mode={mode} />}
     {(state.error || notice) && <div className={styles.notification} data-kind={state.error ? 'error' : 'notice'} role={state.error ? 'alert' : 'status'}>
       <Icon name={state.error ? 'close' : 'check'} />
       <span>{state.error || notice}</span>
@@ -395,4 +414,42 @@ function IconButton({ icon, label, hint, pressed, disabled, onClick, segment = f
     disabled={disabled === true}
     onClick={onClick}
   ><Icon name={icon} /></button>;
+}
+
+const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet'] as const satisfies readonly CommandId[];
+
+/** Le menu « Autres commandes » de la barre étroite, tiré du registre. */
+function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: CommandHandlers }): JSX.Element {
+  return <ToolbarOverflow compact={compact} groups={[
+    { label: WORKSHEET.mode, actions: MODE_COMMANDS.map((id) => overflowAction(handlers, id)) },
+    { label: M2.document, actions: [
+      overflowAction(handlers, 'file.library', LIBRARY.title),
+      overflowAction(handlers, 'file.open'),
+      overflowAction(handlers, 'file.save'),
+      overflowAction(handlers, 'file.saveAs'),
+      overflowAction(handlers, 'file.export'),
+    ] },
+  ]} />;
+}
+
+/** Une commande du registre, telle que le menu de débordement l'affiche. */
+function overflowAction(handlers: CommandHandlers, id: IconCommandId, label: string = spec(id).label) {
+  const handler = handlers[id];
+  return {
+    label, icon: iconOf(id), disabled: !isEnabled(handlers, id), run: handler.run,
+    ...(handler.checked === undefined ? {} : { pressed: handler.checked }),
+  };
+}
+
+/** Un bouton qui porte une commande du registre : nom, icône, raccourci et état en viennent. */
+function CommandButton({ id, handlers, segment, atEnd, above }: {
+  id: IconCommandId; handlers: CommandHandlers; segment?: boolean; atEnd?: boolean; above?: boolean;
+}): JSX.Element {
+  const handler = handlers[id];
+  const hint = shortcutLabel(id);
+  return <IconButton
+    icon={iconOf(id)} label={spec(id).label} disabled={!isEnabled(handlers, id)} onClick={handler.run}
+    {...(hint === undefined ? {} : { hint })}
+    {...(handler.checked === undefined ? {} : { pressed: handler.checked })}
+    {...(segment === undefined ? {} : { segment })} {...(atEnd === undefined ? {} : { atEnd })} {...(above === undefined ? {} : { above })} />;
 }

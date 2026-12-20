@@ -7,7 +7,7 @@
  * (DESIGN.md §8) et le mode « révéler » fait apparaître les éléments un par un,
  * comme une frise écrite au tableau pendant la leçon.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { chronological, itemEnd, itemStart } from '../core/document';
 import { formatDate } from '../core/dates';
@@ -45,7 +45,7 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
   const [camera, setCamera] = useState<Camera>(OVERVIEW);
   const animation = useRef<number | undefined>(undefined);
   const cameraRef = useRef<Camera>(OVERVIEW);
-  cameraRef.current = camera;
+  useLayoutEffect(() => { cameraRef.current = camera; }, [camera]);
 
   const items = useMemo(() => chronological(doc.items), [doc]);
   const current = step >= 0 ? items[step] : undefined;
@@ -87,11 +87,13 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
   useEffect(() => {
     const target = current ? focusCamera(doc, current, size.width, insets) : OVERVIEW;
     if (animation.current !== undefined) cancelAnimationFrame(animation.current);
-    if (reducedMotion()) { setCamera(target); return; }
+    // Mouvement réduit : la durée tombe à zéro et la caméra saute au premier
+    // cadre — le même chemin, sans état posé pendant l'effet.
+    const duration = reducedMotion() ? 0 : STEP_MS;
     const from = cameraRef.current;
     const start = performance.now();
     const tick = (now: number): void => {
-      const progress = Math.min(1, (now - start) / STEP_MS);
+      const progress = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
       setCamera(interpolate(from, target, progress));
       if (progress < 1) animation.current = requestAnimationFrame(tick);
     };
@@ -121,22 +123,28 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
     return () => document.removeEventListener('fullscreenchange', change);
   }, []);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (exiting) { event.preventDefault(); return; }
-      if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
-      const keys: Record<string, () => void> = {
-        arrowright: () => go(step + 1), ' ': () => go(step + 1), pagedown: () => go(step + 1),
-        arrowleft: () => go(step - 1), pageup: () => go(step - 1),
-        home: () => go(-1), end: () => go(items.length - 1),
-        escape: exit,
-      };
-      const action = keys[event.key.toLowerCase()];
-      if (action) { event.preventDefault(); action(); }
+  // Un seul abonnement pour toute la présentation. Se réabonner à chaque
+  // rendu perdait Échap : le gestionnaire de l'éditeur, appelé avant celui-ci
+  // pour la même touche, vide la sélection, ce qui rend la présentation de
+  // façon synchrone — l'ancien écouteur était retiré avant d'avoir reçu
+  // l'événement, et le nouveau ne le recevait pas.
+  const onKey = useEffectEvent((event: KeyboardEvent): void => {
+    if (exiting) { event.preventDefault(); return; }
+    if (event.target instanceof Element && event.target.closest('input,textarea,select')) return;
+    const keys: Record<string, () => void> = {
+      arrowright: () => go(step + 1), ' ': () => go(step + 1), pagedown: () => go(step + 1),
+      arrowleft: () => go(step - 1), pageup: () => go(step - 1),
+      home: () => go(-1), end: () => go(items.length - 1),
+      escape: exit,
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const action = keys[event.key.toLowerCase()];
+    if (action) { event.preventDefault(); action(); }
   });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKey(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const description = current?.description;
   return <div ref={stage} className={styles.stage} data-exiting={exiting} inert={exiting}

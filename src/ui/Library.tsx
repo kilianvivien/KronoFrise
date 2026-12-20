@@ -51,20 +51,19 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
   }, []);
   const urls = useRef<string[]>([]);
 
-  const refresh = useCallback(async () => {
-    try {
-      const list = await listDocuments();
-      setEntries(list);
-      for (const entry of list) {
-        const blob = await readThumbnail(entry.id);
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          urls.current.push(url);
-          setThumbnails((current) => ({ ...current, [entry.id]: url }));
-        }
+  // L'état ne change qu'au retour de la lecture, jamais pendant l'effet qui la
+  // lance : `refresh` ne fait que chaîner la promesse.
+  const refresh = useCallback(() => listDocuments().then(async (list) => {
+    setEntries(list);
+    for (const entry of list) {
+      const blob = await readThumbnail(entry.id);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        urls.current.push(url);
+        setThumbnails((current) => ({ ...current, [entry.id]: url }));
       }
-    } catch { setEntries([]); setError(LIBRARY.storageUnavailable); }
-  }, []);
+    }
+  }).catch(() => { setEntries([]); setError(LIBRARY.storageUnavailable); }), []);
 
   useEffect(() => { void refresh(); return () => { for (const url of urls.current) URL.revokeObjectURL(url); urls.current = []; }; }, [refresh]);
   // Les modèles n'ont pas de vignette enregistrée : on les dessine à l'ouverture,

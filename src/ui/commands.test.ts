@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { COMMAND_IDS, commandForKey, shortcutLabel, spec, type KeyLike } from './commands';
+
+const key = (value: string, { mod = false, shift = false } = {}): KeyLike =>
+  ({ key: value, metaKey: mod, ctrlKey: false, shiftKey: shift });
+
+describe('registre des commandes', () => {
+  it('reconnaît les raccourcis historiques de l’éditeur', () => {
+    expect(commandForKey(key('z', { mod: true }))).toBe('edit.undo');
+    expect(commandForKey(key('Z', { mod: true, shift: true }))).toBe('edit.redo');
+    expect(commandForKey(key('s', { mod: true }))).toBe('file.save');
+    expect(commandForKey(key('S', { mod: true, shift: true }))).toBe('file.saveAs');
+    expect(commandForKey(key('e', { mod: true }))).toBe('file.export');
+    expect(commandForKey(key('e'))).toBe('tool.event');
+    expect(commandForKey(key('E', { shift: true }))).toBe('tool.event');
+    expect(commandForKey(key('p'))).toBe('tool.period');
+    expect(commandForKey(key('Backspace'))).toBe('edit.delete');
+    expect(commandForKey(key('Delete', { mod: true }))).toBe('edit.delete');
+    expect(commandForKey(key('+', { mod: true, shift: true }))).toBe('view.zoomIn');
+    expect(commandForKey(key('=', { mod: true }))).toBe('view.zoomIn');
+    expect(commandForKey(key('ArrowLeft'))).toBe('selection.earlier');
+    expect(commandForKey(key('ArrowLeft', { shift: true }))).toBe('selection.earlierFar');
+    expect(commandForKey(key('Escape'))).toBe('edit.deselect');
+  });
+
+  it('accepte Ctrl à la place de ⌘', () => {
+    expect(commandForKey({ key: 'z', metaKey: false, ctrlKey: true, shiftKey: false })).toBe('edit.undo');
+  });
+
+  it('ignore les touches sans commande', () => {
+    expect(commandForKey(key('q'))).toBeNull();
+    expect(commandForKey(key('o'))).toBeNull();
+    expect(commandForKey(key('p', { mod: true }))).toBeNull();
+  });
+
+  it('n’attribue jamais une même touche à deux commandes', () => {
+    const owners = new Map<string, string>();
+    for (const id of COMMAND_IDS) {
+      for (const combo of spec(id).keys ?? []) {
+        for (const shift of combo.shift === undefined ? [false, true] : [combo.shift]) {
+          const signature = `${combo.mod === true ? 'mod+' : ''}${shift ? 'shift+' : ''}${combo.key}`;
+          expect(`${signature} → ${owners.get(signature) ?? id}`).toBe(`${signature} → ${id}`);
+          owners.set(signature, id);
+        }
+      }
+    }
+  });
+
+  it('écrit les raccourcis comme les infobulles d’avant le registre', () => {
+    expect(shortcutLabel('edit.undo')).toBe('⌘Z');
+    expect(shortcutLabel('edit.redo')).toBe('⇧⌘Z');
+    expect(shortcutLabel('file.saveAs')).toBe('⇧⌘S');
+    expect(shortcutLabel('edit.delete')).toBe('⌫');
+    expect(shortcutLabel('tool.navigate')).toBe('Échap');
+    expect(shortcutLabel('tool.event')).toBe('E');
+    expect(shortcutLabel('view.zoomOut')).toBe('⌘−');
+    expect(shortcutLabel('view.zoomIn')).toBe('⌘+');
+    expect(shortcutLabel('view.inspector')).toBe('⌘2');
+    expect(shortcutLabel('mode.edit')).toBeUndefined();
+  });
+});

@@ -108,7 +108,7 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     const current = editorStore.getState();
     current.previewCommand(null);
     current.select(current.selection.filter((id) => current.document.items.some((item) => item.id === id))); setDragging(false); setTooltip(null); setMarquee(null); setEditing(null); setAxisEdit(null); setAxisMenu(null);
-  }, []);
+  }, [setAxisMenu]);
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable=true],dialog')) return;

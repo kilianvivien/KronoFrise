@@ -7,7 +7,7 @@ import { layout } from '../layout/layout';
 import { makeScale } from '../layout/scale';
 import type { SceneGraph } from '../layout/scene';
 import { themeById } from '../themes';
-import { EMBEDDED_FONTS } from './fonts';
+import { loadFace } from './fonts';
 
 /** Un document qui porte un bloc de titre complet : titre, sous-titre, auteur, date. */
 const titled = {
@@ -36,9 +36,10 @@ const face = (bytes: Uint8Array): Face => fontkit.create(Buffer.from(bytes));
 const width = (font: Face, text: string, size: number): number =>
   font.layout(text).advanceWidth / font.unitsPerEm * size;
 
+const inter = await loadFace();
 const FACES = [
-  ['normale', face(EMBEDDED_FONTS.regular()), 400],
-  ['demi-grasse', face(EMBEDDED_FONTS.semibold()), 600],
+  ['normale', face(inter.regular), 400],
+  ['demi-grasse', face(inter.semibold), 600],
 ] as const;
 
 /** Tout ce que l'application peut écrire sur une frise. */
@@ -51,9 +52,8 @@ for (const doc of [antiquite, grandesPeriodes, revolution, stress]) {
 }
 
 describe('polices incorporées', () => {
-  it('sont de vraies TrueType, pas un fichier manqué', () => {
-    for (const load of [EMBEDDED_FONTS.regular, EMBEDDED_FONTS.semibold]) {
-      const bytes = load();
+  it('sont de vraies TrueType, pas un fichier manqué', async () => {
+    for (const faceId of ['ui', 'garamond', 'craie'] as const) for (const bytes of Object.values(await loadFace(faceId)).filter((value) => value instanceof Uint8Array)) {
       expect(bytes.length).toBeGreaterThan(10_000);
       // En-tête TrueType : 0x00010000 (« sfnt »).
       expect([...bytes.slice(0, 4)]).toEqual([0, 1, 0, 0]);
@@ -78,17 +78,17 @@ describe('polices incorporées', () => {
     }
   });
 
-  it('écrivent tout ce que la scène dit, thème par thème', () => {
+  it('écrivent tout ce que la scène dit, thème par thème', async () => {
     // Le garde-fou général : plutôt qu'une liste de caractères tenue à la main,
     // on relit **les scènes elles-mêmes** — libellés, dates, graduations, noms
     // de bandes, bloc de titre — et l'on exige que la fonte du thème sache
     // écrire chaque caractère. C'est ce qui manquait quand le point médian du
     // bloc de titre s'imprimait en rectangle vide (docs/spec-gaps.md §13.15).
     for (const themeId of ['manuel-scolaire', 'parchemin', 'craie']) {
-      const faceId = themeById(themeId).face;
+      const files = await loadFace(themeById(themeId).face);
       const fonts = [
-        ['normale', face(EMBEDDED_FONTS.regular(faceId))] as const,
-        ['demi-grasse', face(EMBEDDED_FONTS.semibold(faceId))] as const,
+        ['normale', face(files.regular)] as const,
+        ['demi-grasse', face(files.semibold)] as const,
       ];
       for (const doc of [...[antiquite, grandesPeriodes, revolution], titled]) {
         const scene = layout({ ...doc, themeId }, makeScale(doc.axis, 1200));

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { editorStore } from '../store/editor';
-import { downloadBlob } from '../export/download';
+import { platform } from '../platform';
 import { exportFilename, exportPng, exportScene, exportSvg } from '../export/render';
 import { paginate, sceneHeightFor, sceneWidthFor, type Orientation, type PageSize } from '../export/paper';
 import { canvasMeasurer } from './measureText';
@@ -69,19 +69,19 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
         const settings = { ...paper, pages, worksheet, answerKey, measurer: canvasMeasurer };
         const bytes = exercise ? await exportExercise(doc, settings) : await exportPdf(doc, settings);
         const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
-        if (await downloadBlob(blob, exportFilename(doc, 'pdf', 'frise'), EXPORT.pdf, 'application/pdf', '.pdf')) onDone(EXPORT.done);
+        if (await platform().exportFile(blob, { filename: exportFilename(doc, 'pdf', 'frise'), description: EXPORT.pdf, mime: 'application/pdf', extension: '.pdf' })) onDone(EXPORT.done);
       } else if (format === 'html') {
         const { exportHtml, VIEWER_WIDTH } = await import('../export/html');
         const html = await exportHtml(doc, { width: VIEWER_WIDTH, worksheet, measurer: canvasMeasurer });
         const blob = new Blob([html], { type: 'text/html' });
-        if (await downloadBlob(blob, exportFilename(doc, 'html', 'frise'), EXPORT.html, 'text/html', '.html')) onDone(EXPORT.done);
+        if (await platform().exportFile(blob, { filename: exportFilename(doc, 'html', 'frise'), description: EXPORT.html, mime: 'text/html', extension: '.html' })) onDone(EXPORT.done);
       } else if (format === 'svg') {
         const svg = await exportSvg(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
         const blob = new Blob([svg], { type: 'image/svg+xml' });
-        if (await downloadBlob(blob, exportFilename(doc, 'svg', 'frise'), EXPORT.svg, 'image/svg+xml', '.svg')) onDone(EXPORT.done);
+        if (await platform().exportFile(blob, { filename: exportFilename(doc, 'svg', 'frise'), description: EXPORT.svg, mime: 'image/svg+xml', extension: '.svg' })) onDone(EXPORT.done);
       } else {
         const blob = await exportPng(doc, { width: IMAGE_WIDTH, ratio, worksheet, measurer: canvasMeasurer, ...(transparent ? { transparent: true } : {}) });
-        if (await downloadBlob(blob, exportFilename(doc, 'png', 'frise'), EXPORT.png, 'image/png', '.png')) onDone(EXPORT.done);
+        if (await platform().exportFile(blob, { filename: exportFilename(doc, 'png', 'frise'), description: EXPORT.png, mime: 'image/png', extension: '.png' })) onDone(EXPORT.done);
       }
       onClose();
     } catch { setError(EXPORT.failed); }

@@ -19,13 +19,20 @@
  * ferait déborder les libellés à l'impression sans rien changer à l'écran —
  * le défaut de docs/spec-gaps.md §12.7, mais visible seulement sur papier.
  */
-import interRegular from '../../assets/fonts/Inter-Regular.ttf?inline';
-import interSemiBold from '../../assets/fonts/Inter-SemiBold.ttf?inline';
-import garamondRegular from '../../assets/fonts/EBGaramond-Regular.ttf?inline';
-import garamondSemiBold from '../../assets/fonts/EBGaramond-SemiBold.ttf?inline';
-import craieRegular from '../../assets/fonts/Caveat-Regular.ttf?inline';
-import craieBold from '../../assets/fonts/Caveat-Bold.ttf?inline';
 import { faceById, type FaceId } from '../shared/faces';
+
+interface FaceFiles { regular: string; bold: string; family: string }
+
+/**
+ * Chaque fonte vit dans son propre morceau, chargé à la demande : exporter
+ * une frise du thème Manuel ne télécharge ni Garamond ni Caveat. Les trois
+ * pesaient ensemble un demi-mégaoctet dans un seul morceau.
+ */
+const FILES: Record<FaceId, () => Promise<{ default: FaceFiles }>> = {
+  ui: () => import('./fontFiles/ui'),
+  garamond: () => import('./fontFiles/garamond'),
+  craie: () => import('./fontFiles/craie'),
+};
 
 function decode(dataUrl: string): Uint8Array {
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -36,41 +43,46 @@ function decode(dataUrl: string): Uint8Array {
 }
 
 /**
- * Les fichiers de chaque fonte, en data URL et en octets.
+ * Les fichiers d'une fonte, en octets (pour le PDF) et en data URL (pour le
+ * SVG).
  *
- * La fonte d'interface n'a pas de fichier — c'est celle du système. Inter la
- * remplace **à l'impression seulement**, parce que ses chasses tiennent dans
- * les boîtes mesurées avec les métriques de SF Pro (`fonts.test.ts`). Les
- * fontes de thème, elles, sont les mêmes à l'écran et sur le papier : la table
- * de `layout/faceMetrics.ts` est relevée dans ces fichiers.
+ * La fonte d'interface n'a pas de fichier à l'écran — c'est celle du système.
+ * Inter la remplace **à l'impression seulement**, parce que ses chasses
+ * tiennent dans les boîtes mesurées avec les métriques de SF Pro
+ * (`fonts.test.ts`). Les fontes de thème, elles, sont les mêmes à l'écran et
+ * sur le papier : la table de `layout/faceMetrics.ts` est relevée dans ces
+ * fichiers.
  */
-const FILES: Record<FaceId, { regular: string; bold: string; family: string }> = {
-  ui: { regular: interRegular, bold: interSemiBold, family: 'Inter' },
-  garamond: { regular: garamondRegular, bold: garamondSemiBold, family: 'EB Garamond' },
-  craie: { regular: craieRegular, bold: craieBold, family: 'Caveat' },
-};
-
-export const EMBEDDED_FONTS = {
+export interface EmbeddedFace {
+  family: string;
   /** graisse 400/500 — libellés, dates, graduations */
-  regular: (face: FaceId = 'ui') => decode(FILES[face].regular),
+  regular: Uint8Array;
   /** graisse 600 — libellés de période, en-têtes */
-  semibold: (face: FaceId = 'ui') => decode(FILES[face].bold),
-} as const;
+  semibold: Uint8Array;
+  regularUrl: string;
+  semiboldUrl: string;
+}
 
-/** Nom de la famille incorporée, pour la règle `@font-face` des SVG exportés. */
-export function embeddedFamily(face: FaceId = 'ui'): string {
-  return FILES[face].family;
+export async function loadFace(face: FaceId = 'ui'): Promise<EmbeddedFace> {
+  const { default: files } = await FILES[face]();
+  return {
+    family: files.family,
+    regular: decode(files.regular),
+    semibold: decode(files.bold),
+    regularUrl: files.regular,
+    semiboldUrl: files.bold,
+  };
 }
 
 /**
  * Règle `@font-face` autonome pour un SVG exporté : la police y voyage en
  * data URL, si bien que le fichier s'ouvre correctement sur une machine qui ne
  * l'a pas. Rien n'est incorporé pour la fonte d'interface — le SVG doit alors
- * suivre la police du système, comme à l'écran.
+ * suivre la police du système, comme à l'écran, et rien n'est chargé.
  */
-export function faceFontRule(face: FaceId): string {
+export async function faceFontRule(face: FaceId): Promise<string> {
   if (faceById(face).table === undefined) return '';
-  const files = FILES[face];
+  const { default: files } = await FILES[face]();
   return [400, 600].map((weight) => `@font-face{font-family:'${files.family}';font-style:normal;`
     + `font-weight:${weight === 400 ? '400 500' : '600 700'};`
     + `src:url(${weight === 400 ? files.regular : files.bold}) format('truetype');}`).join('');

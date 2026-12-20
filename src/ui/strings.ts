@@ -3,7 +3,8 @@ import { DATES } from "../shared/strings";
 export * from "../shared/strings";
 
 export const EDITOR = {
-  open: 'Ouvrir…', save: 'Enregistrer', fileType: 'Frise KronoFrise',
+  open: 'Ouvrir…', save: 'Enregistrer', saveAs: 'Enregistrer sous…', fileType: 'Frise KronoFrise',
+  savedTo: (name: string): string => `Enregistré dans « ${name} »`,
   importTypes: 'Frise, export MiCetF ou tableau',
   imported: (count: number, skipped: number): string =>
     skipped === 0
@@ -37,6 +38,22 @@ export const EDITOR = {
   resizeStart: 'Déplacer le début', resizeEnd: 'Déplacer la fin',
   zoomPercent: (zoom: number): string => `${Math.round(zoom * 100)} %`,
   range: (start: string, end: string): string => `${start} – ${end}`,
+} as const;
+
+/** Le titre de la fenêtre (l'onglet, sur le web). */
+export const WINDOW = {
+  title: (title: string, edited: boolean): string => `${edited ? '• ' : ''}${title} — KronoFrise`,
+} as const;
+
+/** Commandes sans bouton dans la barre d'outils, nommées pour les menus à venir. */
+export const COMMAND_LABELS = {
+  deselect: 'Tout désélectionner',
+  earlier: 'Décaler d’une graduation vers le passé',
+  later: 'Décaler d’une graduation vers le futur',
+  earlierFar: 'Décaler de dix graduations vers le passé',
+  laterFar: 'Décaler de dix graduations vers le futur',
+  laneUp: 'Passer dans la bande du dessus',
+  laneDown: 'Passer dans la bande du dessous',
 } as const;
 
 export const M2 = {

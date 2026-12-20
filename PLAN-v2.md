@@ -95,6 +95,8 @@ src/platform/
 └── memory.ts       # in-memory fake for tests
 ```
 
+> **Sketch, superseded by `src/platform/types.ts`** (see Phase 1, "As built").
+
 ```ts
 interface Platform {
   kind: 'web' | 'desktop';
@@ -219,29 +221,26 @@ commands. No shell. No `fs:*`.
 
 ## 4. Desktop roadmap
 
-### Phase 0: Maintenance groundwork (≈ 1 week). Can start now.
+### Phase 0: Maintenance groundwork. ✅ Done 2026-12-20 (see docs/verification-v2-phase0-1.md)
 
 1. ✅ **Dependency update** (done today, §9).
-2. **React Compiler readiness.** react-hooks 7 flags 16 sites: 10 × `refs`,
-   5 × `set-state-in-effect`, 1 × `preserve-manual-memoization`. They are in
-   `Editor.tsx`, `EditorCanvas.tsx`, `Presentation.tsx`, `Tutorial.tsx`,
-   `SetupDialog.tsx` and `Library.tsx`. They are warnings for now
-   (`eslint.config.js`). Fix them one component at a time, test each flow in
-   the browser, and switch the rules back to `error`. Optional follow-up:
+2. ✅ **React Compiler readiness.** All 16 react-hooks 7 findings are fixed
+   and the rules are back to `error`. Optional follow-up, not done:
    enable `babel-plugin-react-compiler`. It needs D1-style approval, and the
    gain must be measured with `pnpm bench` and an interaction profile, not
    assumed.
-3. **Playwright smoke tests.** PLAN.md §4.1 lists it, but it was never
-   installed. Before the platform refactor, cover: create an event, drag it,
+3. ✅ **Playwright smoke tests** (`e2e/`, `pnpm e2e`). PLAN.md §4.1 lists
+   it, but it was never installed. Before the platform refactor, cover: create an event, drag it,
    undo, save/open through the fallback path, export a PDF, and Présentation
    mode. **This is the safety net for Phase 1.**
-4. **Split the 1.1 MB `pdf` chunk.** Lazy-load fontkit and each font file per
-   theme. This helps the web and the app's cold start alike.
+4. ✅ **Split the 1.1 MB `pdf` chunk.** fontkit and each theme's font are
+   separate chunks, loaded on demand. This helps the web and the app's cold
+   start alike.
 
 **Exit:** lint has 0 warnings, Playwright is green in CI, and the main bundle
 is no larger than today.
 
-### Phase 1: Platform adapter, web only (≈ 1 week)
+### Phase 1: Platform adapter, web only. ✅ Done 2026-12-20
 
 Pure refactor, no Tauri yet.
 
@@ -258,6 +257,20 @@ Pure refactor, no Tauri yet.
 
 **Exit:** the web app behaves identically (Playwright passes unchanged), ⌘S
 saves in place in Chrome, and `Editor.tsx` no longer hard-codes shortcuts.
+
+**As built:**
+- The interface in `src/platform/types.ts` is narrower than the §3.1
+  sketch. The platform moves **text**, not documents
+  (`openFile → RawFile`, `saveFile(text, name, target)`, `exportFile`), so
+  validation stays in `store/fileIO.ts` for every platform.
+- The document↔file link lives in `store/documentFile.ts`.
+- **Storage is not behind the platform yet.** IndexedDB stays in
+  `store/library.ts` and `store/persistence.ts`, behind their existing
+  `LibraryBackend` / `Storage` interfaces. WKWebView has IndexedDB, so
+  Phase 2 can start without moving it. §5.7 (library folder on disk)
+  is where it moves.
+- `copyImage`, `revealInFinder` and `confirmClose` are left for Phase 2,
+  which is where they have a first caller.
 
 ### Phase 2: Tauri shell, runnable app (≈ 1.5 weeks)
 
@@ -535,7 +548,7 @@ production build OK, `pnpm bench` OK, `pnpm audit`: no known vulnerabilities.
 | vitest | 5.0.3 | 5.1.2 | |
 | @vitejs/plugin-react | 6.1.2 | 6.3.1 | |
 | **eslint / @eslint/js** | 9.39.5 | **10.17.0 / 10.0.1** | major; flat config unchanged |
-| **eslint-plugin-react-hooks** | 5.2.0 | **7.1.1** | major; adds React Compiler rules. 16 findings set to `warn` → Phase 0.2 |
+| **eslint-plugin-react-hooks** | 5.2.0 | **7.1.1** | major; adds React Compiler rules. 16 findings fixed in Phase 0.2, rules at `error` |
 | typescript-eslint | 8.71.1 | 8.76.0 | |
 | **typescript** | 5.9.3 | **6.0.3** (pinned `~6.0`) | see below |
 | @types/node | 22.20.5 | 24.19.5 | matches the Node 24 runtime; 26.x types would describe APIs Node 24 lacks |

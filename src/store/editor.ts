@@ -3,13 +3,17 @@ import { apply, type Command } from '../core/commands';
 import { createDocument } from '../core/document';
 import { emptyHistory, execute, redo, undo, type History, type HistoryState } from '../core/history';
 import type { KronoDocument } from '../core/types';
+import type { LinkedFile } from './documentFile';
 
 export interface EditorState extends HistoryState {
   preview: KronoDocument | null;
   selection: string[];
   ready: boolean;
   revision: number;
+  /** révision écrite dans l'autosauvegarde de l'appareil */
   savedRevision: number;
+  /** fichier `.krono` lié au document (store/documentFile.ts) */
+  file: LinkedFile | null;
   error: string | null;
   dispatch: (command: Command) => void;
   previewCommand: (command: Command | null) => void;
@@ -22,7 +26,7 @@ export interface EditorState extends HistoryState {
 export function createEditorStore(document = createDocument()) {
   return createStore<EditorState>((set) => ({
     document, history: emptyHistory, preview: null, selection: [], ready: false,
-    revision: 0, savedRevision: -1, error: null,
+    revision: 0, savedRevision: -1, file: null, error: null,
     dispatch: (command) => set((state) => ({ ...execute(state, command), preview: null, revision: state.revision + 1 })),
     previewCommand: (command) => set((state) => ({ preview: command ? apply(state.document, command) : null })),
     select: (selection) => set({ selection }),
