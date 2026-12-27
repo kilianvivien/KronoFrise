@@ -21,18 +21,19 @@
 
 ## 2. Design tokens (`src/ui/tokens.css`)
 
-Copy these verbatim.
+The light warm palette, as an extract. `src/ui/tokens.css` is the source and also
+holds the dark scheme, the neutral chrome and the document themes.
 
 ```css
-:root {
+  --tooltip-bg: #2C2925;
   /* ---- chrome, light ---- */
-  --chrome-bg:        #F3F0EB;   /* toolbar, sidebar, inspector, minimap */
-  --chrome-bg-inset:  #EAE6DF;   /* wells, active-tab background, canvas gutter */
+  --chrome-bg:        #EFEBE4;   /* toolbar, sidebar, inspector, minimap */
+  --chrome-bg-inset:  #E3DDD3;   /* wells, active-tab background, canvas gutter */
   --field-bg:         #FCFBF8;   /* inputs, dropdowns */
-  --hairline:         #DCD7CE;   /* all 1px borders and separators */
+  --hairline:         #D9D3C8;   /* all 1px borders and separators */
   --text-primary:     #2C2925;
-  --text-secondary:   #6F6A61;   /* labels, ruler text, secondary buttons */
-  --text-tertiary:    #A09A8F;   /* placeholders, disabled, minor ticks */
+  --text-secondary:   #575249;   /* labels, ruler text, secondary buttons */
+  --text-tertiary:    #6E675D;   /* placeholders, dates, shortcuts : 4,5:1 */
 
   /* ---- accent: terre cuite ---- */
   --accent:           #B24E33;
@@ -48,50 +49,38 @@ Copy these verbatim.
   /* ---- canvas (default theme "Manuel scolaire") ---- */
   --paper:            #FBFAF7;
   --paper-line:       #E9E5DC;   /* lane separators, guides at rest */
+  /* Encres du papier : elles appartiennent au document, jamais au chrome.
+     Aucun mode sombre ne les redéfinit (règle §1.8). */
+  --ink:              #2C2925;
+  --ink-muted:        #6F6A61;
+  --ink-faint:        #A09A8F;
 
   /* ---- elevation ---- */
-  --shadow-panel:     0 1px 3px rgba(44, 41, 37, 0.08);
-  --shadow-popover:   0 4px 16px rgba(44, 41, 37, 0.14);
+  --shadow-panel:     0 1px 2px rgba(44, 41, 37, 0.10);
+  --shadow-popover:   0 2px 6px rgba(44, 41, 37, 0.08), 0 12px 32px rgba(44, 41, 37, 0.16);
+  --shadow-sheet:     0 1px 2px rgba(44, 41, 37, 0.06), 0 4px 16px rgba(44, 41, 37, 0.06); /* la feuille posée sur le chrome */
+  --shadow-modal:     0 4px 12px rgba(44, 41, 37, 0.10), 0 24px 64px rgba(44, 41, 37, 0.24);
   --shadow-drag:      0 6px 20px rgba(44, 41, 37, 0.18); /* item while dragging */
+  --modal-backdrop:   rgba(44, 41, 37, 0.32);
 
   /* ---- geometry ---- */
-  --radius-control:   6px;    /* buttons, inputs, chips */
-  --radius-card:      8px;    /* event cards, popovers, list rows */
-  --radius-panel:     10px;   /* modals, start-screen tiles */
+  --radius-control:   7px;    /* buttons, inputs, chips */
+  --radius-card:      10px;    /* event cards, popovers, list rows */
+  --radius-panel:     14px;   /* modals, start-screen tiles */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
   --space-4: 16px; --space-5: 24px; --space-6: 32px;
 
   /* ---- type ---- */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text",
              "Segoe UI", system-ui, sans-serif;
-  --fs-caption: 11px;   /* ruler labels, badges, shortcuts hints */
+  --fs-caption: 12px;   /* ruler labels, badges, shortcuts hints */
   --fs-ui:      13px;   /* default: buttons, inputs, event labels, menus */
   --fs-title:   15px;   /* panel headers, document title */
   --fs-display: 24px;   /* frise title on canvas (default theme) */
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --chrome-bg:       #262320;
-    --chrome-bg-inset: #1E1C19;
-    --field-bg:        #1B1917;
-    --hairline:        #3B372F;
-    --text-primary:    #ECE7DF;
-    --text-secondary:  #A8A196;
-    --text-tertiary:   #736D62;
-    --accent:          #D8674A;
-    --accent-hover:    #E07A5F;
-    --accent-pressed:  #C55B40;
-    --accent-tint:     rgba(216, 103, 74, 0.16);
-    --focus-ring:      rgba(216, 103, 74, 0.45);
-    --danger:          #E0554A;
-    --danger-tint:     rgba(224, 85, 74, 0.16);
-    --shadow-panel:    0 1px 3px rgba(0, 0, 0, 0.35);
-    --shadow-popover:  0 4px 16px rgba(0, 0, 0, 0.45);
-    --shadow-drag:     0 6px 20px rgba(0, 0, 0, 0.5);
-    /* --paper and --paper-line unchanged: theme-owned (rule §1.8) */
-  }
-}
+  /* ---- contrôles ---- */
+  --control-height: 30px;
+  --label-width: 86px;      /* colonne des libellés de l'inspecteur */
 ```
 
 Type usage: UI text is `--fs-ui`/regular; panel headers `--fs-title`/600; never bold below 11px; line-height 1.4 in panels, 1.2 on canvas labels. Numbers that align in columns (dates in the sidebar) use `font-variant-numeric: tabular-nums`.
@@ -101,29 +90,31 @@ Type usage: UI text is `--fs-ui`/regular; panel headers `--fs-title`/600; never 
 ## 3. Layout metrics
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ Toolbar                                          h: 48px    │ ← --chrome-bg, 1px hairline below
-├────────────┬────────────────────────────┬───────────────────┤
-│ Sidebar    │ Canvas                     │ Inspector         │
-│ w: 240px   │ (fills)                    │ w: 264px          │
-│ resizable  │ bg: theme paper            │ fixed width       │
-│ 200–320px  │                            │                   │
-├────────────┴────────────────────────────┴───────────────────┤
-│ Minimap / navigator                              h: 64px    │
-└─────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────┐
+│ Toolbar                                              h: 52px  │
+│            ╭────────────────────────────────╮                 │
+│ Sidebar    │ The sheet (canvas)             │  Inspector      │
+│ w: 264px   │ bg: theme paper                │  w: 280px       │
+│ 200–360px  │                                │                 │
+│            ╰────────────────────────────────╯                 │
+│            [ minimap 34px ]        − 100 % +                  │
+├───────────────────────────────────────────────────────────────┤
+│ Status · hint                          app controls  h: 38px  │
+└───────────────────────────────────────────────────────────────┘
 ```
 
-- Panels: `--chrome-bg`, separated from canvas by a 1px `--hairline`. Panel inner padding `--space-3`.
+- **The chrome is one surface, the frise is a sheet laid on it** (December 2026 redesign). Toolbar, panels and minimap share `--chrome-bg` with no borders between them; only the sheet has an edge (1px `--hairline` ring, radius `--radius-card`, `--shadow-sheet`). The footer keeps the single hairline.
+- **Nothing floats over the frise at rest.** Zoom sits next to the minimap; the detail card of Présentation and of a shared frise opens at the top right, because a frise stacks upwards from its axis.
 - Sidebar toggles with ⌘1, inspector with ⌘2; the canvas reflows with a 140ms width transition.
-- Toolbar contents, left → right (**icon-only**, decided by Kilian 2026-08-31): sidebar toggle · document title (editable on click, `--fs-title`/600) · separator · undo/redo · duplicate/delete · separator · tool group (navigate | événement | période) · *flexible space* · mode switch (Édition | Présentation | Fiche élève) · separator · library · open · save · export · separator · inspector toggle. The toolbar always stays on one row. Only when the full command row no longer fits, move modes and file commands into an overflow menu; hide that menu as soon as all commands fit again.
-- Zoom controls (−, percentage / fit button, +) float in a bubble at the top right of the canvas.
-- App controls stay in the footer: appearance, tutorial, downloadable agent skill, GitHub. The inspector toggle always occupies a separate column at the top right. On iPad, enlarge touch targets, support two-finger zoom and Pencil editing, and use mutually exclusive overlay panels at widths up to 1100px.
+- Toolbar contents, left → right: sidebar toggle · document title (editable on click, `--fs-title`/600) · undo/redo · duplicate/delete · tool group (navigate | événement | période) · Wikidata · *flexible space* · mode switch (Édition | Présentation | Fiche élève | Quiz) · library · open · save · share · **export** · inspector toggle. Commands are icons (decided by Kilian 2026-08-31); from 1280px the four modes and the export also show their name, because they answer "where am I" and "how do I get it out". Export is the only filled button of the bar. An open panel is the normal state: its toggle is `--text-primary`, never accent. The toolbar always stays on one row. When the full command row no longer fits, modes and file commands move into an overflow menu; below 600px the editing commands join them.
+- Zoom controls (−, percentage / fit button, +) share the minimap's row. The minimap shows its frame only when the view is partial.
+- App controls stay in the footer: appearance, palette (⌘K), tutorial, downloadable agent skill, GitHub. The inspector toggle always occupies a separate column at the top right. On iPad, enlarge touch targets, support two-finger zoom and Pencil editing, and use mutually exclusive overlay panels at widths up to 1100px.
 - **Every icon button carries an `aria-label` and a tooltip** naming the command and its shortcut ("Annuler · ⌘Z"). Tooltip = the dark chip of §5 (`--tooltip-bg`, `--on-accent`, `--fs-caption`, radius 5px, padding 3px 8px), 8px below the button, 350ms delay, right-aligned for the last button of the bar. Icons: 16px, 1.5px stroke, `currentColor`, no fill (`src/ui/icons.tsx`).
 - Separators in the toolbar: 1px hairline, 16px tall, `--space-3` horizontal margin.
 
 ### Component recipes
 
-**Buttons** (height 28px, padding 0 12px, radius `--radius-control`, `--fs-ui`/500):
+**Buttons** (height `--control-height` = 30px, padding 0 14px, radius `--radius-control`, `--fs-ui`/500):
 | State | Primary (accent) | Secondary |
 |---|---|---|
 | rest | bg `--accent`, text `--on-accent` | bg `--field-bg`, 1px `--hairline`, text `--text-primary` |
@@ -132,23 +123,26 @@ Type usage: UI text is `--fs-ui`/regular; panel headers `--fs-title`/600; never 
 | disabled | opacity 0.4, no pointer events | same |
 | focus-visible | 3px `--focus-ring` outside ring | same |
 
-**Icon buttons**: 28×28px, radius `--radius-control`, icon 16px stroke 1.5px `--text-secondary`; hover bg `--chrome-bg-inset`; active (toggled) icon `--accent` on `--accent-tint`.
+**Icon buttons**: 30×30px, radius `--radius-control`, icon 16px stroke 1.5px `--text-secondary`; hover bg `--chrome-hover`; pressed bg `--chrome-bg-inset`.
 
-**Segmented control** (mode switch): container bg `--chrome-bg-inset`, radius `--radius-control`, inner padding 2px; selected segment bg `--field-bg`, shadow `--shadow-panel`, text `--text-primary`; unselected text `--text-secondary`. Height 28px.
+**Segmented control** (mode switch): container bg `--chrome-bg-inset`, radius `--radius-control`, inner padding 2px; selected segment bg `--field-bg`, shadow `--shadow-panel`, glyph and text `--accent`; unselected `--text-secondary`. Height 34px in the toolbar.
 
-**Inputs**: height 28px, bg `--field-bg`, 1px `--hairline`, radius `--radius-control`, padding 0 8px; focus: border-color `--accent` + 3px `--focus-ring`. Date fields get a stepper (▲▼, 16px wide) and accept `-52`, `v. 800`, `1515`.
+**Inputs**: height 30px, bg `--field-bg`, 1px `--hairline`, radius `--radius-control`, padding 0 8px; focus: border-color `--accent` + 3px `--focus-ring`. Date fields get a stepper (▲▼, 16px wide) and accept `-52`, `v. 800`, `1515`.
 
-**Inspector rows**: 28px min height, grid `96px 1fr` (label right-aligned `--text-secondary` `--fs-ui`, control left-aligned), row gap `--space-2`, section headers `--fs-caption`/600 uppercase letter-spacing 0.06em `--text-tertiary` with `--space-4` above.
+**Inspector rows**: 30px min height, grid `--label-width` (86px) `1fr`, label left-aligned `--text-secondary` `--fs-caption`, row gap `--space-2`.
 
 **Panel conventions** (refinement pass, 31 août 2026 — the inspector now follows the row spec above):
-- Section headers are `--fs-caption`/600 uppercase, letter-spacing 0.06em, `--text-tertiary`; a fieldset legend inside a section stays sentence case in `--text-secondary`, so the hierarchy reads at a glance.
+- Section headers are `--fs-ui`/600 sentence case in `--text-primary`; a legend inside a section is `--fs-caption` `--text-secondary`. No uppercase in the chrome: it is reserved for lane names on the paper.
+- The outline is one 28px line per item: marker, label, year (`tabular-nums`; the full date is its tooltip). Reorder arrows appear on hover or focus, always on touch.
+- One checkbox everywhere, drawn from the tokens (16px, radius 5px), in both schemes.
+- One dialog everywhere (`Modal`): radius `--radius-panel`, `--shadow-modal`, neutral `--modal-backdrop`, never a tinted one.
 - Exclusive choices with few options are **segmented icon controls** (container `--chrome-bg-inset`, selected segment `--field-bg` + `--shadow-panel` + `--accent` glyph): period shape (bar/bracket/arrow), page size, orientation, PNG resolution.
 - The document theme is chosen from **preview cards** (real paper, ruler and bar of that theme), never a dropdown. Export formats are cards with an icon and a name.
 - Boolean options sit in the control column of their row; their labels stay short enough to fit one line ("Approximative", "Début flou").
-- Empty states are an invitation, not an error: an icon, one bold line, one explanatory line, and the relevant shortcut keys as `kbd` chips.
+- Empty states are an invitation, not an error. The empty sheet shows a miniature frise, one line, and the three ways to start as real buttons (événement, période, modèle); once a tool is armed, the text says what the next click does.
 - Confirmations disappear on their own after 5s with a `check` glyph; errors carry a `--danger` glyph and stay until dismissed.
 
-**Popovers/menus**: bg `--field-bg`, 1px `--hairline`, radius `--radius-card`, shadow `--shadow-popover`, item height 26px, hover bg `--accent` text `--on-accent` (macOS menu behavior).
+**Popovers/menus**: bg `--field-bg`, 1px `--hairline`, radius `--radius-card`, shadow `--shadow-popover`, item height 34px, active item on `--accent-tint` with an `--accent` icon.
 
 ---
 
@@ -189,6 +183,8 @@ Type usage: UI text is `--fs-ui`/regular; panel headers `--fs-title`/600; never 
 - Fuzzy edge: the last 24px of the bar fades to transparent (mask), border stops where the fade starts.
 - Bracket shape: no fill; 1.5px `base` line along the top with 6px down-turns at both ends; label above, centered. Arrow shape: bar with a 10px triangular right end.
 - Nested periods simply stack in rows (see layout engine in PLAN.md); no special nesting visual in v1.
+
+**Rows:** each row is as tall as its tallest item (minimum 28px), so one illustrated card does not stretch the whole lane.
 
 **Lanes:** full-width horizontal bands. Backgrounds alternate `--paper` / `paper-line` at 35% opacity. Lane name: top-left, `--fs-caption`/600, `--text-tertiary`, uppercase, letter-spacing 0.06em. Lane boundary: 1px `--paper-line`.
 
@@ -298,7 +294,7 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 
 ## 14. Quiz mode (v2 §5.4)
 
-- Full-screen like Présentation: the document's paper, no chrome, the same 48px bottom bar.
+- Full-screen like Présentation: the document's paper, no chrome, the same controls, docked under the tray instead of floating.
 - **Slots** are the masked chips and bars of §5 ("Masked"). Nothing else marks them, except the slot under a dragged label, which gets the 2px `--accent` selection outline.
 - **Tray**: above the bar, `--chrome-bg`, hairline on top, at most 30% of the height, scrolls. Labels are chips: 32px (44px on touch), `--field-bg`, 1px `--hairline`, `--radius-control`. The armed label takes the active icon-button treatment (`--accent` on `--accent-tint`).
 - **Correct drop**: the slot becomes the real item and the label leaves the tray. **Wrong drop**: the label returns to its place in the tray in 240ms (camera curve); its border is `--danger` until the next attempt. No sound, no confetti, no red flash on the frise.

@@ -100,7 +100,7 @@
 
   /* ---- contrôles ---- */
   --control-height: 30px;
-  --label-width: 76px;      /* colonne des libellés de l'inspecteur */
+  --label-width: 86px;      /* colonne des libellés de l'inspecteur */
 }
 
 :root[data-ui-scheme="dark"] {

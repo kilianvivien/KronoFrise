@@ -839,3 +839,24 @@ per school level) ». Ce qui a été décidé en l'écrivant :
   l'année où l'application est chargée.
 - Le filtre par niveau n'est pas mémorisé d'une ouverture à l'autre.
 
+## 15. Fonctions v2 et refonte de l'interface (décembre 2026)
+
+- **Lien de partage** : `#frise=1.<document>`, JSON compressé (`deflate-raw`)
+  puis base64url. Le « 1 » est la version de l'enveloppe, pas celle du format.
+  Le fragment n'est jamais envoyé au serveur par le navigateur ; la page
+  partagée ne charge pas non plus la mesure d'audience, qui aurait pu relever
+  l'adresse. Les images sont retirées. Limite : 32 000 caractères, avec un
+  avertissement dès 4 000.
+- **Identifiants** : une frise reçue en change, mais dans le même ordre. La mise
+  en page départage deux éléments égaux par identifiant ; sans cela le lien
+  n'aurait pas montré la même frise.
+- **Quiz** : le score compte les réponses justes *du premier coup*. Un élément
+  hors de l'axe reste affiché et n'est pas demandé.
+- **Encres du papier** : `--ink`, `--ink-muted`, `--ink-faint` sont séparées des
+  textes du chrome. On peut donc régler le contraste de l'interface sans changer
+  un seul export, et le mode sombre ne touche plus aux encres de la frise.
+- **Chiffres tabulaires** : le canevas 2D ne sait pas les mesurer. Chaque chiffre
+  des dates est mesuré à la largeur du zéro (`layout/measure.ts`).
+- **Libellés dans la barre d'outils** : la décision du 31 août 2026 (icônes
+  seules) tient pour les commandes. Les quatre modes et l'export montrent leur
+  nom à partir de 1 280 px. **À confirmer par Kilian.**

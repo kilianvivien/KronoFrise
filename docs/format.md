@@ -23,6 +23,7 @@ Invariants & rules:
 - `year` is an integer. **Astronomical convention**: historical "52 av. J.-C." is stored as `year: -51`. The UI layer converts: display year for `year <= 0` is `1 - year` + " av. J.-C.". This conversion exists in exactly one function, `formatYear()` in `core/dates.ts`, used by everything (ruler, chips, inspector, exports). Its inverse `parseDateInput()` parses user input: `"1515"`, `"-52"` (meaning 52 av. J.-C. → `year: -51`), `"52 av. J.-C."`, `"v. 800"` (→ circa), `"14/07/1789"`, `"juillet 1789"`.
 - Ordering: compare `(year, month ?? 6, day ?? 15)` — missing precision sorts to mid-year/mid-month. Implement `compareDates(a, b)` once in core.
 - For pixel math, `toFractionalYear(d: KDate): number` maps to `year + (month-1)/12 + (day-1)/365` (defaults month=1, day=1 when absent — note: *placement* uses start-of-period defaults, *sorting* uses mid defaults; both live in core with tests).
+- **Calendars.** A `KDate` names a day the way history books do; it carries no calendar. Wikidata states dates in the calendar in use at the time (Julian before the reform) and KronoFrise keeps them as stated: nothing is converted, so « 25 décembre 800 » stays the 25th.
 
 ## 2. Document
 

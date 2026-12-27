@@ -77,7 +77,19 @@ C'est le super-pouvoir pédagogique hérité (et décuplé) de [micetf.fr/frise]
 
 > **Principe cardinal** : masquer ne modifie jamais le document. Un bouton suffit pour tout restaurer.
 
-### 4. Importer / Exporter — sans friction
+### 4. Interroger — le mode Quiz
+
+Les étiquettes quittent la frise ; les élèves les remettent en place, au tableau ou au clavier. Le même quiz s'exporte en page web autocorrigée, pour la maison.
+
+### 5. Partager — un lien, un QR code
+
+La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le QR code, les élèves l'ouvrent sur leur tablette, en lecture seule.
+
+### 6. Chercher — Wikidata
+
+« Louis XIV », et la période s'insère avec ses dates, son portrait et sa licence. Seul le texte de votre recherche part vers Wikidata, jamais votre frise.
+
+### 7. Importer / Exporter — sans friction
 
 | Entrée | Sortie |
 |---|---|
@@ -124,7 +136,7 @@ pnpm dev
 
 Ouvrez http://localhost:5173 — `/` est l'éditeur, `/?fixtures` affiche la galerie de contrôle.
 
-> **Raccourcis qui changent tout** : `E` armer un événement · `P` armer une période · `⌘Z` / `⇧⌘Z` annuler/refaire · `⌘D` dupliquer · flèches pour décaler d'un cran (`⇧` ×10) · `Espace` + glisser pour naviguer · `⌘1` / `⌘2` basculer plan/inspecteur.
+> **Raccourcis qui changent tout** : `E` armer un événement · `P` armer une période · `⌘Z` / `⇧⌘Z` annuler/refaire · `⌘D` dupliquer · flèches pour décaler d'un cran (`⇧` ×10) · `Espace` + glisser pour naviguer · `⌘K` toutes les commandes · `⌘F` trouver un élément · `⌘1` / `⌘2` basculer plan/inspecteur.
 
 ### Commandes disponibles
 
@@ -221,6 +233,7 @@ Détails et limites connues : [`docs/verification-m1.md`](docs/verification-m1.m
 | [`PLAN.md`](PLAN.md) | Vision produit & jalons | Quoi, quand, et avec quelles règles |
 | [`DESIGN.md`](DESIGN.md) | Toute décision visuelle | Jetons, métriques, états, microcopie |
 | [`docs/format.md`](docs/format.md) | Contrat `core/` | Format `.krono`, commandes, importateurs, fixtures |
+| [`docs/verification-v2-features.md`](docs/verification-v2-features.md) | Fonctions v2 | Ce qui a été vérifié, et ce qui ne l'a pas été |
 | [`docs/spec-gaps.md`](docs/spec-gaps.md) | Points laissés ouverts | Comment chaque ambiguïté a été résolue |
 
 ---
