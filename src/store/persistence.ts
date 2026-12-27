@@ -41,6 +41,9 @@ export function startPersistence(store: EditorStore, backend = storage) {
       clearTimeout(timer); timer = setTimeout(() => { void flush(); }, 500);
     }
   });
+  // Une frise reçue par un lien est déjà chargée quand l'éditeur s'ouvre :
+  // elle doit être mise à l'abri sans attendre une première modification.
+  if (store.getState().ready) timer = setTimeout(() => { void flush(); }, 500);
   const ready = (async () => {
     try {
       const id = await backend.get(LAST_DOCUMENT_KEY);

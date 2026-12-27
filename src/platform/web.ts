@@ -123,5 +123,9 @@ export const webPlatform: Platform = {
   saveFile,
   exportFile,
   setWindowState,
+  copyText: async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
+  appUrl: () => `${window.location.origin}${window.location.pathname}`,
   onOpenFiles: () => () => {},
 };

@@ -71,6 +71,10 @@ export interface Platform {
   saveFile(text: string, suggestedName: string, target: DocumentFile | null): Promise<SaveResult>;
   /** Remet un export à l'utilisateur ; false s'il a renoncé. */
   exportFile(blob: Blob, request: ExportRequest): Promise<boolean>;
+  /** Place du texte dans le presse-papiers ; false si le système le refuse. */
+  copyText(text: string): Promise<boolean>;
+  /** Adresse publique de l'application, sans fragment : la base des liens de partage. */
+  appUrl(): string;
   setWindowState(state: WindowState): void;
   /**
    * Fichiers ouverts depuis l'extérieur de l'application (double-clic dans le

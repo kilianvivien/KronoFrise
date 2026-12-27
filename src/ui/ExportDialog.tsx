@@ -46,6 +46,7 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
   const [transparent, setTransparent] = useState(false);
   const [answerKey, setAnswerKey] = useState(false);
   const [exercise, setExercise] = useState(false);
+  const [quiz, setQuiz] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,8 +72,10 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
         const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
         if (await platform().exportFile(blob, { filename: exportFilename(doc, 'pdf', 'frise'), description: EXPORT.pdf, mime: 'application/pdf', extension: '.pdf' })) onDone(EXPORT.done);
       } else if (format === 'html') {
-        const { exportHtml, VIEWER_WIDTH } = await import('../export/html');
-        const html = await exportHtml(doc, { width: VIEWER_WIDTH, worksheet, measurer: canvasMeasurer });
+        const [{ exportHtml, VIEWER_WIDTH }, { exportQuizHtml }] = await Promise.all([import('../export/html'), import('../export/quizHtml')]);
+        const html = quiz
+          ? await exportQuizHtml(doc, { width: VIEWER_WIDTH, measurer: canvasMeasurer })
+          : await exportHtml(doc, { width: VIEWER_WIDTH, worksheet, measurer: canvasMeasurer });
         const blob = new Blob([html], { type: 'text/html' });
         if (await platform().exportFile(blob, { filename: exportFilename(doc, 'html', 'frise'), description: EXPORT.html, mime: 'text/html', extension: '.html' })) onDone(EXPORT.done);
       } else if (format === 'svg') {
@@ -127,11 +130,14 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
         <Check wide label={EXPORT.transparent} value={transparent} onChange={setTransparent} />
       </>}
 
-      {format === 'html' && <p className="note"><Icon name="web" />{EXPORT.htmlHint}</p>}
+      {format === 'html' && <>
+        <Check wide label={EXPORT.quiz} value={quiz} onChange={setQuiz} />
+        <p className="note"><Icon name={quiz ? 'quiz' : 'web'} />{quiz ? EXPORT.quizHint : EXPORT.htmlHint}</p>
+      </>}
       {/* PLAN.md M4 (ajout 3) : l'écart entre le dégradé de l'écran et les
           bandes du PDF doit être *annoncé*, pas découvert à l'impression. */}
       {format === 'pdf' && hasGradient && <p className="note"><Icon name="bar" />{EXPORT.gradientHint}</p>}
-      {worksheet && <p className="note"><Icon name="mask" />{EXPORT.worksheetHint}</p>}
+      {worksheet && !(format === 'html' && quiz) && <p className="note"><Icon name="mask" />{EXPORT.worksheetHint}</p>}
       <p className="summary" role="status">{format === 'pdf'
         ? EXPORT.pages(sheet.pages.length * (answerKey && worksheet && !exercise ? 2 : 1) + (exercise ? 1 : 0))
         : scene === null ? '' : EXPORT.size(Math.round(scene.width * (format === 'png' ? ratio : 1)), Math.round(scene.height * (format === 'png' ? ratio : 1)))}</p>

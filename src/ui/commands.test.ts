@@ -21,6 +21,8 @@ describe('registre des commandes', () => {
     expect(commandForKey(key('ArrowLeft'))).toBe('selection.earlier');
     expect(commandForKey(key('ArrowLeft', { shift: true }))).toBe('selection.earlierFar');
     expect(commandForKey(key('Escape'))).toBe('edit.deselect');
+    expect(commandForKey(key('k', { mod: true }))).toBe('view.palette');
+    expect(commandForKey(key('f', { mod: true }))).toBe('edit.find');
   });
 
   it('accepte Ctrl à la place de ⌘', () => {

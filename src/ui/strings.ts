@@ -54,6 +54,82 @@ export const COMMAND_LABELS = {
   laterFar: 'Décaler de dix graduations vers le futur',
   laneUp: 'Passer dans la bande du dessus',
   laneDown: 'Passer dans la bande du dessous',
+  palette: 'Palette de commandes', find: 'Rechercher un élément…',
+  newDocument: 'Nouvelle frise', share: 'Partager par un lien…',
+  wikidata: 'Insérer depuis Wikidata…', quiz: 'Quiz',
+} as const;
+
+/** Palette de commandes et recherche — PLAN-v2.md §5.8. */
+export const PALETTE_UI = {
+  label: 'Commandes et éléments de la frise',
+  placeholder: 'Une commande, un élément, une date…',
+  findPlaceholder: 'Un libellé, une date, une description…',
+  actions: 'Commandes', items: 'Éléments de la frise',
+  empty: 'Rien ne correspond à cette recherche.',
+  emptyDocument: 'Cette frise ne contient encore aucun élément.',
+} as const;
+
+/** Lien de partage sans serveur — PLAN-v2.md §5.5. */
+export const SHARE = {
+  title: 'Partager par un lien',
+  intro: 'La frise entière tient dans le lien : rien n’est envoyé ni conservé sur un serveur. Qui ouvre le lien voit la frise, sans pouvoir modifier la vôtre.',
+  startAs: 'À l’ouverture', startView: 'La frise', startQuiz: 'Le quiz',
+  link: 'Lien de partage', copy: 'Copier le lien', copied: 'Lien copié',
+  copyFailed: 'Le lien n’a pas pu être copié. Sélectionnez-le puis copiez-le.',
+  working: 'Préparation du lien…',
+  images: (count: number): string => count === 1
+    ? 'L’image n’entre pas dans un lien : elle sera absente. Pour la garder, exportez une page web.'
+    : `Les ${count} images n’entrent pas dans un lien : elles seront absentes. Pour les garder, exportez une page web.`,
+  long: 'Ce lien est long : certaines messageries le couperont. Vérifiez qu’il s’ouvre avant de l’envoyer.',
+  tooLong: 'Cette frise est trop grande pour un lien. Exportez une page web ou envoyez le fichier .krono.',
+  snapshot: 'Le lien garde la frise telle qu’elle est maintenant. Après une modification, créez un nouveau lien.',
+  qr: 'Code QR du lien', qrHint: 'Projetez ce code : les élèves ouvrent la frise sur leur tablette.',
+  qrTooLong: 'Cette frise est trop grande pour un code QR lisible en classe. Utilisez le lien.',
+  readOnly: 'Lecture seule', present: 'Présenter', quiz: 'Quiz', edit: 'Modifier une copie',
+  cardClose: 'Fermer la fiche',
+  hint: 'Glisser : naviguer · ⌘ + molette : zoomer · Cliquez sur un élément pour lire sa fiche',
+  touchHint: 'Glisser : naviguer · Pincer : zoomer · Touchez un élément pour lire sa fiche',
+  broken: 'Ce lien est incomplet ou abîmé. Demandez à la personne qui l’a envoyé de vous le redonner.',
+  tooRecent: 'Ce lien vient d’une version plus récente de KronoFrise. Rechargez la page pour mettre l’application à jour.',
+  brokenTitle: 'Cette frise ne peut pas être ouverte',
+  openApp: 'Ouvrir KronoFrise', loading: 'Ouverture de la frise partagée…',
+} as const;
+
+/** Mode quiz — PLAN-v2.md §5.4. */
+export const QUIZ = {
+  title: 'Quiz : replacez les étiquettes',
+  controls: 'Commandes du quiz',
+  tray: 'Étiquettes à replacer',
+  hint: 'Faites glisser une étiquette sur la frise, ou touchez-la puis touchez son emplacement.',
+  armed: (label: string): string => `« ${label} » : choisissez son emplacement sur la frise.`,
+  correct: (label: string): string => `« ${label} » est à sa place.`,
+  wrong: (label: string): string => `« ${label} » n’est pas à cet emplacement.`,
+  revealed: (label: string): string => `« ${label} » : voici son emplacement.`,
+  progress: (placed: number, total: number): string => `${placed} / ${total}`,
+  score: (first: number, total: number): string => `Frise complète : ${first} sur ${total} du premier coup.`,
+  dates: 'Montrer les dates', answer: 'Donner la réponse', restart: 'Recommencer',
+  empty: 'Cette frise ne contient aucun libellé à replacer.',
+} as const;
+
+/** Insertion depuis Wikidata — PLAN-v2.md §5.1. */
+export const WIKIDATA = {
+  title: 'Insérer depuis Wikidata',
+  search: 'Rechercher un personnage, un événement, un État…',
+  privacy: 'Votre recherche est envoyée à Wikidata et à Wikimedia Commons. Rien d’autre ne quitte cet appareil.',
+  results: 'Résultats', searching: 'Recherche…', reading: 'Lecture de la fiche…',
+  none: 'Aucun résultat. Essayez un nom plus complet.',
+  back: 'Revenir aux résultats',
+  noDates: 'Wikidata ne donne aucune date pour cette fiche.',
+  insert: 'Insérer', inserted: (label: string): string => `« ${label} » ajouté à la frise.`,
+  portrait: 'Joindre l’image',
+  portraitMissing: 'L’image n’a pas pu être téléchargée : l’élément a été ajouté sans elle.',
+  verify: 'Vérifiez les dates avant le cours : Wikidata est modifiable par tous.',
+  life: 'Vie', birth: 'Naissance', death: 'Mort', dates: 'Dates', existence: 'Existence', position: 'Fonction',
+  unknownAuthor: 'auteur inconnu', unknownLicence: 'licence à vérifier',
+  credit: (author: string, licence: string): string => `Image : ${author}, ${licence}, via Wikimedia Commons.`,
+  source: (id: string): string => `Source : Wikidata (${id}).`,
+  offline: 'Wikidata est injoignable. Vérifiez la connexion, puis relancez la recherche.',
+  unavailable: 'Wikidata ne répond pas correctement. Réessayez dans quelques instants.',
 } as const;
 
 export const M2 = {
@@ -232,6 +308,8 @@ export const EXPORT = {
   assembly: (index: number, total: number): string => `page ${index} / ${total}`,
   failed: 'L’export a échoué. Réessayez, ou enregistrez un fichier .krono pour ne rien perdre.',
   working: 'Export en cours…',
+  quiz: 'Quiz autocorrigé',
+  quizHint: 'L’élève replace les étiquettes sur la frise et voit aussitôt ses erreurs. Les réponses sont dans le fichier : c’est un exercice, pas une évaluation.',
 } as const;
 
 /** Chaînes embarquées dans la page web exportée (elle vit sans l'application). */

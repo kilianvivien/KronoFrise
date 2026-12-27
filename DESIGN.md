@@ -285,3 +285,32 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 - [ ] `prefers-reduced-motion` verified.
 - [ ] Zoom the canvas fully out and fully in: no overlapping ruler labels, no blurry text.
 - [ ] Screenshot compared against this doc's specs before moving on.
+
+## 13. Command palette and find (v2 §5.8)
+
+*(§12 is reserved for the desktop chrome, PLAN-v2.md phase 2.4.)*
+
+- A modal `<dialog>`, 560px wide, top edge at 12% of the viewport, `--field-bg`, `--radius-panel`, `--shadow-popover`, backdrop `--modal-backdrop`.
+- One 44px search row (`search` icon, borderless input at `--fs-title`), a hairline, then a list of at most 360px that scrolls. No footer.
+- Rows are 32px: icon, label, then the shortcut or the date right-aligned in `--fs-caption` / `--text-tertiary`. The active row uses the menu treatment of §3 (`--accent` / `--on-accent`). Section headers follow the panel header recipe.
+- ⌘K lists actions, then items. ⌘F lists items only. An unavailable command is not listed. Choosing an item selects it and frames it with the presentation camera.
+- Arrow keys move the active row, Enter runs it, Escape closes. Focus never leaves the input (`aria-activedescendant`).
+
+## 14. Quiz mode (v2 §5.4)
+
+- Full-screen like Présentation: the document's paper, no chrome, the same 48px bottom bar.
+- **Slots** are the masked chips and bars of §5 ("Masked"). Nothing else marks them, except the slot under a dragged label, which gets the 2px `--accent` selection outline.
+- **Tray**: above the bar, `--chrome-bg`, hairline on top, at most 30% of the height, scrolls. Labels are chips: 32px (44px on touch), `--field-bg`, 1px `--hairline`, `--radius-control`. The armed label takes the active icon-button treatment (`--accent` on `--accent-tint`).
+- **Correct drop**: the slot becomes the real item and the label leaves the tray. **Wrong drop**: the label returns to its place in the tray in 240ms (camera curve); its border is `--danger` until the next attempt. No sound, no confetti, no red flash on the frise.
+- Dragging is never the only way: click (or Enter on) a label to arm it, then click (or Enter on) a slot.
+
+## 15. Shared frise (v2 §5.5)
+
+- **Share dialog**: the standard 540px dialog. The link in a read-only field with a primary « Copier le lien » button, then the QR code: black on white whatever the theme (it must be scanned), 4-module quiet zone, at least 240px.
+- **Shared view**: a 48px toolbar with the title, « Lecture seule » in `--text-secondary`, then the actions as labelled buttons; one primary, « Modifier une copie ». The canvas is the editor's, read-only. Selecting an item opens the card of the Présentation mode.
+
+## 16. Wikidata lookup (v2 §5.1)
+
+- The standard 540px dialog, search row as in §13. A result is a 48px row: name, description in `--fs-caption` / `--text-secondary` on one line.
+- The chosen entity shows its portrait (64px, `--radius-card`), then one row per available time span, each with its dates and an « Insérer » button. The dialog stays open after an insertion: a lesson needs several actors.
+- The attribution line is always visible before inserting, never behind a hover.

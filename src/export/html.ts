@@ -12,7 +12,7 @@
 import { chronological, itemEnd, itemStart } from '../core/document';
 import { formatDate } from '../core/dates';
 import type { Item, KronoDocument } from '../core/types';
-import type { SceneGraph } from '../layout/scene';
+import { itemBoxes, type SceneGraph } from '../layout/scene';
 import { EDITOR, VIEWER } from '../ui/strings';
 import { resolveToken } from '../ui/tokenValues';
 import type { IconName } from '../ui/icons';
@@ -68,11 +68,7 @@ function itemDates(item: Item): string {
 
 /** Les éléments de la page, dans l'ordre chronologique du parcours. */
 export function viewerItems(doc: KronoDocument, scene: SceneGraph, masked: boolean): ViewerItem[] {
-  const boxes = new Map<string, { x: number; y: number; width: number; height: number }>();
-  for (const event of scene.events) boxes.set(event.itemId, { ...event.chip });
-  for (const period of scene.periods) {
-    boxes.set(period.itemId, { x: period.x0, y: period.y, width: Math.max(period.x1 - period.x0, 2), height: period.height });
-  }
+  const boxes = itemBoxes(scene);
   return chronological(doc.items).flatMap((item) => {
     const box = boxes.get(item.id);
     if (box === undefined) return [];

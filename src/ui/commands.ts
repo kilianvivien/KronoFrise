@@ -3,7 +3,7 @@
  *
  * Chaque action de l'utilisateur y est décrite une seule fois : son nom, son
  * icône, ses raccourcis. La barre d'outils, le clavier et — demain — la barre
- * de menus native et la palette de commandes lisent tous cette même liste :
+ * de menus native, comme la palette de commandes, lisent tous cette même liste :
  * un raccourci ne peut plus être annoncé dans une infobulle et oublié dans le
  * gestionnaire de touches, ou l'inverse.
  *
@@ -41,17 +41,20 @@ const DELETE_KEYS: readonly KeyCombo[] = [
 ];
 
 export const COMMANDS = {
+  'file.new': { label: COMMAND_LABELS.newDocument, group: 'file', icon: 'plus' },
   'file.library': { label: LIBRARY.open, group: 'file', icon: 'library' },
   'file.open': { label: EDITOR.open, group: 'file', icon: 'open', keys: [{ key: 'o', mod: true }] },
   'file.save': { label: EDITOR.save, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: false }] },
   'file.saveAs': { label: EDITOR.saveAs, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: true }] },
   'file.export': { label: EXPORT.open, group: 'file', icon: 'export', keys: [{ key: 'e', mod: true }] },
+  'file.share': { label: COMMAND_LABELS.share, group: 'file', icon: 'share' },
 
   'edit.undo': { label: TOOLBAR.undo, group: 'edit', icon: 'undo', keys: [{ key: 'z', mod: true, shift: false }] },
   'edit.redo': { label: TOOLBAR.redo, group: 'edit', icon: 'redo', keys: [{ key: 'z', mod: true, shift: true }] },
   'edit.duplicate': { label: EDITOR.duplicate, group: 'edit', icon: 'duplicate', keys: [{ key: 'd', mod: true }] },
   'edit.delete': { label: CONFIRM.delete, group: 'edit', icon: 'trash', keys: DELETE_KEYS },
   'edit.selectAll': { label: EDITOR.selectAll, group: 'edit', keys: [{ key: 'a', mod: true }] },
+  'edit.find': { label: COMMAND_LABELS.find, group: 'edit', icon: 'search', keys: [{ key: 'f', mod: true }] },
   'edit.deselect': { label: COMMAND_LABELS.deselect, group: 'edit', keys: [{ key: 'escape' }, { key: 'escape', mod: true }] },
 
   'selection.earlier': { label: COMMAND_LABELS.earlier, group: 'selection', keys: [{ key: 'arrowleft', shift: false }] },
@@ -64,11 +67,14 @@ export const COMMANDS = {
   'tool.navigate': { label: M2.navigate, group: 'tools', icon: 'navigate', hint: 'Échap' },
   'tool.event': { label: TOOLBAR.addEvent, group: 'tools', icon: 'event', keys: [{ key: 'e' }] },
   'tool.period': { label: TOOLBAR.addPeriod, group: 'tools', icon: 'period', keys: [{ key: 'p' }] },
+  'insert.wikidata': { label: COMMAND_LABELS.wikidata, group: 'tools', icon: 'wikidata' },
 
   'mode.edit': { label: TOOLBAR.modeEdit, group: 'mode', icon: 'edit' },
   'mode.present': { label: TOOLBAR.modePresent, group: 'mode', icon: 'present' },
   'mode.worksheet': { label: TOOLBAR.modeWorksheet, group: 'mode', icon: 'worksheet' },
+  'mode.quiz': { label: COMMAND_LABELS.quiz, group: 'mode', icon: 'quiz' },
 
+  'view.palette': { label: COMMAND_LABELS.palette, group: 'view', icon: 'search', keys: [{ key: 'k', mod: true }] },
   'view.sidebar': { label: EDITOR.sidebarToggle, group: 'view', icon: 'sidebar', keys: [{ key: '1', mod: true }] },
   'view.inspector': { label: EDITOR.inspectorToggle, group: 'view', icon: 'inspector', keys: [{ key: '2', mod: true }] },
   'view.zoomIn': { label: TOOLBAR.zoomIn, group: 'view', icon: 'zoomIn', keys: [{ key: '=', mod: true }, { key: '+', mod: true }] },

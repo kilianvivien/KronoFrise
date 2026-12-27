@@ -15,6 +15,7 @@ export interface MemoryPlatform extends Platform {
   readonly prompts: { open: number; save: number };
   readonly exports: { blob: Blob; request: ExportRequest }[];
   readonly windowStates: WindowState[];
+  readonly copied: string[];
   /** simule un fichier ouvert depuis le Finder */
   deliver(files: RawFile[]): void;
 }
@@ -30,6 +31,7 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
     prompts: { open: 0, save: 0 },
     exports: [],
     windowStates: [],
+    copied: [],
     openFile: () => {
       platform.prompts.open++;
       return Promise.resolve(platform.openAnswers.shift() ?? null);
@@ -49,6 +51,8 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
       platform.exports.push({ blob, request });
       return Promise.resolve(true);
     },
+    copyText: (text) => { platform.copied.push(text); return Promise.resolve(true); },
+    appUrl: () => 'https://kronofrise.test/',
     setWindowState: (state) => { platform.windowStates.push(state); },
     onOpenFiles: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     deliver: (files) => { for (const listener of listeners) listener(files); },

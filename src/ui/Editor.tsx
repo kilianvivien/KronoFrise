@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { addItems, deleteItems, setLane } from '../core/commands';
+import { createDocument } from '../core/document';
+import type { Item } from '../core/types';
 import { axisCovering } from '../core/axis';
 import { formatDate } from '../core/dates';
 import { datePrecision, moveSelection, nudgeStep, selectedStart } from './canvasMath';
@@ -24,7 +26,12 @@ import { Tutorial } from './Tutorial';
 import { appearanceStore, setTutorialDone } from '../store/appearance';
 import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
+import { CommandPalette } from './CommandPalette';
 import type { Mode } from './mode';
+import { focusCamera } from './presentationCamera';
+import { Quiz } from './Quiz';
+import { ShareDialog } from './ShareDialog';
+import { WikidataDialog } from './WikidataDialog';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
@@ -69,6 +76,9 @@ export function Editor(): JSX.Element {
   const [exporting, setExporting] = useState(false);
   const [agentSkill, setAgentSkill] = useState(false);
   const [setup, setSetup] = useState(false);
+  const [palette, setPalette] = useState<'all' | 'find' | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [wikidata, setWikidata] = useState(false);
   const [zoom, setZoom] = useState(1), [pan, setPan] = useState(0);
   const [sidebar, setSidebar] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
   const [inspector, setInspector] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
@@ -155,6 +165,9 @@ export function Editor(): JSX.Element {
       : EDITOR.periodAccessible(item.label, EDITOR.range(formatDate(item.start), formatDate(item.end)));
   }, [state.selection, state.document.items]);
   const worksheet = mode === 'worksheet';
+  // Plein écran : ce qui est dessous n'est plus atteignable — sans quoi Tab, ou un
+  // lecteur d'écran, y trouverait les réponses du quiz.
+  const covered = mode === 'present' || mode === 'quiz';
   const changeMode = (next: Mode) => { setMode(next); setTool('auto'); if (next !== 'worksheet') setAnswerKey(false); };
   const error = useCallback((cause: unknown) => {
     editorStore.setState({ error: cause instanceof Error ? cause.message : EDITOR.fileError });
@@ -186,6 +199,18 @@ export function Editor(): JSX.Element {
   }), [error, fit, preserveCurrent]);
   const edited = isEdited(state);
   useEffect(() => { platform().setWindowState({ title: state.document.meta.title, edited }); }, [state.document.meta.title, edited]);
+  const createNew = useCallback(async () => {
+    if (!await preserveCurrent()) return;
+    editorStore.getState().replace(createDocument());
+    fit(); setSetup(true);
+  }, [fit, preserveCurrent]);
+  // Trouver un élément, c'est le voir : la caméra de la présentation le cadre.
+  const showItem = (item: Item): void => {
+    if (state.document.lanes.some((lane) => lane.id === item.laneId && lane.collapsed)) state.dispatch({ name: 'updateLane', laneId: item.laneId, patch: { collapsed: false } });
+    state.select([item.id]); setLaneId(null);
+    setZoom(focusCamera(state.document, item, canvasWidth, insets).zoom);
+    setFocusItem((previous) => ({ id: item.id, serial: (previous?.serial ?? 0) + 1 }));
+  };
   const remove = useCallback(() => {
     const current = editorStore.getState();
     if (current.selection.length >= 2) setDeleting(current.selection);
@@ -248,16 +273,19 @@ export function Editor(): JSX.Element {
   const ready = state.ready, editMode = mode === 'edit', idle = state.preview === null;
   const hasSelection = state.selection.length > 0;
   const handlers: CommandHandlers = {
+    'file.new': { run: () => { void createNew(); }, enabled: ready },
     'file.library': { run: () => setLibrary((value) => !value), enabled: ready, checked: library },
     'file.open': { run: () => { void open(); }, enabled: ready },
     'file.save': { run: () => { void save(); }, enabled: ready },
     'file.saveAs': { run: () => { void save(true); }, enabled: ready },
     'file.export': { run: () => setExporting(true), enabled: ready },
+    'file.share': { run: () => setSharing(true), enabled: ready },
     'edit.undo': { run: state.undo, enabled: state.history.past.length > 0 && idle },
     'edit.redo': { run: state.redo, enabled: state.history.future.length > 0 && idle },
     'edit.duplicate': { run: duplicate, enabled: hasSelection && editMode },
     'edit.delete': { run: remove, enabled: hasSelection && editMode },
     'edit.selectAll': { run: () => state.select(state.document.items.map((item) => item.id)), enabled: ready },
+    'edit.find': { run: () => setPalette('find'), enabled: ready },
     'edit.deselect': { run: () => { state.select([]); setTool('auto'); } },
     'selection.earlier': { run: () => nudge(-1, 1), enabled: editMode },
     'selection.later': { run: () => nudge(1, 1), enabled: editMode },
@@ -268,9 +296,12 @@ export function Editor(): JSX.Element {
     'tool.navigate': { run: () => setTool('auto'), checked: tool === 'auto' },
     'tool.event': { run: () => setTool((value) => value === 'event' ? 'auto' : 'event'), enabled: ready && editMode, checked: tool === 'event' },
     'tool.period': { run: () => setTool((value) => value === 'period' ? 'auto' : 'period'), enabled: ready && editMode, checked: tool === 'period' },
+    'insert.wikidata': { run: () => setWikidata(true), enabled: ready && editMode },
     'mode.edit': { run: () => changeMode('edit'), enabled: ready, checked: mode === 'edit' },
     'mode.present': { run: () => changeMode('present'), enabled: ready, checked: mode === 'present' },
     'mode.worksheet': { run: () => changeMode('worksheet'), enabled: ready, checked: mode === 'worksheet' },
+    'mode.quiz': { run: () => changeMode('quiz'), enabled: ready, checked: mode === 'quiz' },
+    'view.palette': { run: () => setPalette('all'), enabled: ready },
     'view.sidebar': { run: toggleSidebar, checked: sidebar },
     'view.inspector': { run: toggleInspector, checked: inspector },
     'view.zoomIn': { run: () => stepZoom(1.5), enabled: zoom < 5000 },
@@ -309,7 +340,7 @@ export function Editor(): JSX.Element {
   };
 
   return <div className={styles.app}>
-    <header className={styles.toolbar} aria-label={TOOLBAR.toolbar}>
+    <header className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
       <div ref={toolbarRow} className={styles.toolbarContent} data-compact={compact}>
       {command('view.sidebar')}
       {title === null ? <button data-toolbar-title className={`${styles.title} ${styles.tip}`} data-tip={EDITOR.renameTitle} onClick={() => setTitle(state.document.meta.title)}>{state.document.meta.title}</button> :
@@ -325,6 +356,7 @@ export function Editor(): JSX.Element {
         <span data-tour="event-tool">{command('tool.event', { segment: true })}</span>
         {command('tool.period', { segment: true })}
       </div>
+      {command('insert.wikidata')}
       <span data-toolbar-spacer className={styles.spacer} />
       <div className={styles.desktopCommands} inert={compact}>
       <div className={styles.group} role="group" aria-label={WORKSHEET.mode}>
@@ -336,6 +368,7 @@ export function Editor(): JSX.Element {
       {command('file.open')}
       {command('file.save')}
       {command('file.export')}
+      {command('file.share')}
       </div>
       <CommandOverflow compact={compact} handlers={handlers} />
       </div>
@@ -344,7 +377,7 @@ export function Editor(): JSX.Element {
         {command('view.inspector', { atEnd: true })}
       </div>
     </header>
-    <div className={styles.workspace}>
+    <div className={styles.workspace} inert={covered}>
       <aside className={styles.sidebar} style={sidebar ? { width: sidebarWidth } : undefined} data-open={sidebar} aria-hidden={!sidebar} inert={!sidebar}>
         <div className={styles.panelContent}>
           <header className="panelHeader"><h2>{EDITOR.sidebar}</h2></header>
@@ -363,7 +396,7 @@ export function Editor(): JSX.Element {
         <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} /></> : <p>{EDITOR.loading}</p>}</main>
       <aside className={styles.inspector} data-open={inspector} aria-hidden={!inspector} inert={!inspector}><Inspector laneId={laneId} onLane={setLaneId} fit={fit} mode={mode} answerKey={answerKey} onAnswerKey={setAnswerKey} /></aside>
     </div>
-    <footer className={styles.footer}>
+    <footer className={styles.footer} inert={covered}>
       <span className={styles.status} role="status">
         {state.selection.length
           ? <><Icon name="navigate" />{selectedLabel ?? EDITOR.selected(state.selection.length)}</>
@@ -373,11 +406,15 @@ export function Editor(): JSX.Element {
       </span>
       <span className={styles.hint}>{worksheet ? WORKSHEET.hint : <><span className={styles.desktopHint}>{EDITOR.hint}</span><span className={styles.touchHint}>{EDITOR.touchHint}</span></>}</span>
       <AppearancePicker />
+      {command('view.palette', { above: true })}
       {command('help.tutorial', { above: true })}
       <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
-    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || mode === 'present' || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
+    {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
+    {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
     {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onDone={setNotice} />}
@@ -385,6 +422,7 @@ export function Editor(): JSX.Element {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
     {mode === 'present' && state.ready && <Presentation onExit={() => changeMode('edit')} />}
+    {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     {tutorial && <Tutorial mode={mode} />}
     {(state.error || notice) && <div className={styles.notification} data-kind={state.error ? 'error' : 'notice'} role={state.error ? 'alert' : 'status'}>
       <Icon name={state.error ? 'close' : 'check'} />
@@ -416,7 +454,7 @@ function IconButton({ icon, label, hint, pressed, disabled, onClick, segment = f
   ><Icon name={icon} /></button>;
 }
 
-const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet'] as const satisfies readonly CommandId[];
+const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet', 'mode.quiz'] as const satisfies readonly CommandId[];
 
 /** Le menu « Autres commandes » de la barre étroite, tiré du registre. */
 function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: CommandHandlers }): JSX.Element {
@@ -428,6 +466,7 @@ function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: Co
       overflowAction(handlers, 'file.save'),
       overflowAction(handlers, 'file.saveAs'),
       overflowAction(handlers, 'file.export'),
+      overflowAction(handlers, 'file.share'),
     ] },
   ]} />;
 }

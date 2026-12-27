@@ -1,0 +1,21 @@
+/* Mode quiz — DESIGN.md §14. La scène et la barre viennent de Presentation. */
+.frise { flex: 1; min-height: 0; overflow: auto; }
+.frise[data-armed=true] [data-item-id] { cursor: pointer; }
+.frise [data-item-id]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+.target { fill: none; stroke: var(--accent); stroke-width: 2px; pointer-events: none; }
+.message { flex: none; margin: 0; padding: var(--space-2) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--chrome-bg); border-top: 1px solid var(--hairline); }
+.tray { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); max-height: 30%; overflow-y: auto; padding: var(--space-1) var(--space-4) var(--space-4); background: var(--chrome-bg); }
+.label {
+  height: 32px; max-width: 320px; padding: 0 var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
+  color: var(--text-primary); background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.label:hover { background: var(--chrome-hover); }
+.label[aria-pressed=true] { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
+.label[data-wrong=true] { border-color: var(--danger); }
+.label[data-lifted=true] { visibility: hidden; }
+.ghost { position: fixed; z-index: 30; display: grid; place-items: center; pointer-events: none; box-shadow: var(--shadow-drag); opacity: .95; }
+/* Pendant le quiz la barre sert à chaque instant : elle ne s'efface pas. */
+.bar { opacity: 1; flex-wrap: nowrap; overflow-x: auto; }
+.bar button { white-space: nowrap; }
+@media (pointer: coarse) { .label { height: 44px; } }
