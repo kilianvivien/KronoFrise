@@ -89,13 +89,23 @@ La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le 
 
 « Louis XIV », et la période s'insère avec ses dates, son portrait et sa licence. Seul le texte de votre recherche part vers Wikidata, jamais votre frise.
 
-### 7. Importer / Exporter — sans friction
+### 7. Relire — avant d'imprimer
+
+Éléments hors de l'axe, doublons, libellés oubliés : la **relecture** les liste, un clic y mène. Elle ne juge pas les dates, seulement la mise en forme.
+
+### 8. Réunir — la frise de la classe
+
+Chaque groupe rend son fichier ou son lien ; déposez-les tous ensemble. Une bande par groupe, un axe commun, et les dates sur lesquelles deux groupes ne s'accordent pas ressortent.
+
+### 9. Importer / Exporter — sans friction
 
 | Entrée | Sortie |
 |---|---|
 | **Fichier `.krono`** (format natif) | **PDF vectoriel** — A4/A3, portrait/paysage, frise murale paginée (recouvrement 1 cm + repères de coupe) |
 | **Export MiCetF** (migration en un dépôt de fichier, couleurs converties) | **Page web interactive** autonome (`.html` unique, offline, navigable) |
 | **CSV / TSV** ou **collage direct** depuis Excel/Sheets (`date; libellé; description`) | **SVG** et **PNG** 1×/2×/3× (fond transparent optionnel) |
+| | **Texte** (lecteur d'écran, braille, copier-coller) et **tableau `.csv`** que KronoFrise sait relire |
+| | **Cartes à réviser** recto/verso, 8 ou 10 par page A4 |
 | *Dates intelligentes* : `1515`, `-52`, `14/07/1789`, `v. 800`, `XVIᵉ siècle` | *Fidélité garantie* : tous les exports passent par la même scène que l'écran |
 
 Les lignes illisibles à l'import sont signalées sans bloquer le reste, et tout import est annulable (`⌘Z`).

@@ -8,6 +8,7 @@ import { formatDate } from '../core/dates';
 import { datePrecision, moveSelection, nudgeStep, selectedStart } from './canvasMath';
 import { csvItems } from '../core/importers';
 import { newId } from '../core/ids';
+import { fold } from '../core/search';
 import { editorStore } from '../store/editor';
 import { isEdited, isPreserved, loadFile, openDocument, saveDocument } from '../store/documentFile';
 import { platform } from '../platform';
@@ -29,13 +30,14 @@ import { Inspector } from './Inspector';
 import { CommandPalette } from './CommandPalette';
 import type { Mode } from './mode';
 import { focusCamera } from './presentationCamera';
-import { Quiz, ShareDialog, WikidataDialog } from './lazy';
+import { MergeDialog, Quiz, ShareDialog, WikidataDialog } from './lazy';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
 import { AgentSkillDialog } from './AgentSkillDialog';
 import { SetupDialog } from './SetupDialog';
 import { Outline } from './Outline';
+import { Review } from './Review';
 import { Minimap } from './Minimap';
 import { PwaPrompts } from './PwaPrompts';
 import { ToolbarOverflow } from './ToolbarOverflow';
@@ -77,6 +79,8 @@ export function Editor(): JSX.Element {
   const [palette, setPalette] = useState<'all' | 'find' | null>(null);
   const [sharing, setSharing] = useState(false);
   const [wikidata, setWikidata] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [zoom, setZoom] = useState(1), [pan, setPan] = useState(0);
   const [sidebar, setSidebar] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
   const [inspector, setInspector] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
@@ -87,6 +91,10 @@ export function Editor(): JSX.Element {
   const toggleInspector = useCallback(() => {
     setInspector((value) => !value);
     if (window.matchMedia('(max-width: 1100px)').matches) setSidebar(false);
+  }, []);
+  const review = useCallback(() => {
+    setReviewing(true); setSidebar(true);
+    if (window.matchMedia('(max-width: 1100px)').matches) setInspector(false);
   }, []);
   const revealInspector = useCallback(() => {
     setInspector(true);
@@ -253,7 +261,7 @@ export function Editor(): JSX.Element {
       const laneId = current.document.lanes[0]?.id;
       if (!current.ready || laneId === undefined) return;
       try {
-        const { items, skipped } = csvItems(text, laneId);
+        const { items, skipped } = csvItems(text, (name) => current.document.lanes.find((lane) => name !== '' && fold(lane.name) === fold(name))?.id ?? laneId);
         if (items.length === 0) return;
         event.preventDefault();
         // Les éléments collés hors de l'axe l'étendent : sinon ils seraient
@@ -277,6 +285,7 @@ export function Editor(): JSX.Element {
     'file.save': { run: () => { void save(); }, enabled: ready },
     'file.saveAs': { run: () => { void save(true); }, enabled: ready },
     'file.export': { run: () => setExporting(true), enabled: ready },
+    'file.merge': { run: () => setMerging(true), enabled: ready && editMode },
     'file.share': { run: () => setSharing(true), enabled: ready },
     'edit.undo': { run: state.undo, enabled: state.history.past.length > 0 && idle },
     'edit.redo': { run: state.redo, enabled: state.history.future.length > 0 && idle },
@@ -300,6 +309,7 @@ export function Editor(): JSX.Element {
     'mode.worksheet': { run: () => changeMode('worksheet'), enabled: ready, checked: mode === 'worksheet' },
     'mode.quiz': { run: () => changeMode('quiz'), enabled: ready, checked: mode === 'quiz' },
     'view.palette': { run: () => setPalette('all'), enabled: ready },
+    'view.review': { run: () => { if (reviewing && sidebar) setReviewing(false); else review(); }, enabled: ready, checked: reviewing && sidebar },
     'view.sidebar': { run: toggleSidebar, checked: sidebar },
     'view.inspector': { run: toggleInspector, checked: inspector },
     'view.zoomIn': { run: () => stepZoom(1.5), enabled: zoom < 5000 },
@@ -381,7 +391,9 @@ export function Editor(): JSX.Element {
       <aside className={styles.sidebar} style={sidebar ? { width: sidebarWidth } : undefined} data-open={sidebar} aria-hidden={!sidebar} inert={!sidebar}>
         <div className={styles.panelContent}>
           <h2 className="srOnly">{EDITOR.sidebar}</h2>
-          <Outline onLane={(id) => { setLaneId(id); revealInspector(); }} onFocus={(id) => { setLaneId(null); revealInspector(); setFocusItem({ id, serial: Date.now() }); }} />
+          {reviewing ? <Review editable={editMode} onClose={() => setReviewing(false)} onTitle={() => setTitle(state.document.meta.title)}
+            onItem={(item) => { showItem(item); if (window.matchMedia('(max-width: 1100px)').matches) setSidebar(false); }} /> :
+          <Outline onLane={(id) => { setLaneId(id); revealInspector(); }} onFocus={(id) => { setLaneId(null); revealInspector(); setFocusItem({ id, serial: Date.now() }); }} />}
         </div>
       </aside>
       {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={360} aria-valuenow={sidebarWidth} tabIndex={0}
@@ -408,22 +420,24 @@ export function Editor(): JSX.Element {
       </span>
       <span className={styles.hint}>{worksheet ? WORKSHEET.hint : <><span className={styles.desktopHint}>{EDITOR.hint}</span><span className={styles.touchHint}>{EDITOR.touchHint}</span></>}</span>
       <AppearancePicker />
+      {command('view.review', { above: true })}
       {command('view.palette', { above: true })}
       {command('help.tutorial', { above: true })}
       <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
-    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
     <Suspense>
     {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
+    {merging && <MergeDialog onClose={() => setMerging(false)} onMerged={(message) => { setMerging(false); setNotice(message); fit(); review(); }} />}
     {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     </Suspense>
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
-    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onDone={setNotice} />}
-    {library && <Library onClose={() => setLibrary(false)} onImported={setNotice} onCreated={() => setSetup(true)} onOpen={(replace) => {
+    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onDone={setNotice} />}
+    {library && <Library onMerge={() => { setLibrary(false); changeMode('edit'); setMerging(true); }} onClose={() => setLibrary(false)} onImported={setNotice} onCreated={() => setSetup(true)} onOpen={(replace) => {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
     {mode === 'present' && state.ready && <Presentation onExit={() => changeMode('edit')} />}
@@ -476,6 +490,8 @@ function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: Co
       overflowAction(handlers, 'file.open'),
       overflowAction(handlers, 'file.save'),
       overflowAction(handlers, 'file.saveAs'),
+      overflowAction(handlers, 'file.merge'),
+      overflowAction(handlers, 'view.review'),
       overflowAction(handlers, 'file.export'),
       overflowAction(handlers, 'file.share'),
     ] },

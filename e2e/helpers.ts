@@ -29,7 +29,7 @@ export async function createEvent(page: Page, canvas: Locator, label: string, at
   const input = page.getByRole('textbox', { name: 'Libellé' });
   await input.fill(label);
   await input.press('Enter');
-  const event = eventNamed(page, label);
+  const event = eventNamed(page, label).last();
   await expect(event).toBeVisible();
   return event;
 }

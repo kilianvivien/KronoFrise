@@ -36,6 +36,10 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
       platform.prompts.open++;
       return Promise.resolve(platform.openAnswers.shift() ?? null);
     },
+    openFiles: () => {
+      platform.prompts.open++;
+      return Promise.resolve(platform.openAnswers.splice(0).filter((file) => file !== null));
+    },
     saveFile: (text: string, suggestedName: string, target: DocumentFile | null): Promise<SaveResult> => {
       if (target !== null && saveInPlace) {
         platform.disk.set(target.name, text);

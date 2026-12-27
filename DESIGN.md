@@ -310,3 +310,21 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 - The standard 540px dialog, search row as in §13. A result is a 48px row: name, description in `--fs-caption` / `--text-secondary` on one line.
 - The chosen entity shows its portrait (64px, `--radius-card`), then one row per available time span, each with its dates and an « Insérer » button. The dialog stays open after an insertion: a lesson needs several actors.
 - The attribution line is always visible before inserting, never behind a hover.
+
+## 17. Relecture (v2 §5.12)
+
+- Replaces the outline inside the left panel, never the canvas: the list stays in view while the teacher fixes things, and a settled point leaves it at once. A `panelBack` button returns to the outline.
+- One section per kind of point: title and count, one line of explanation, then outline rows with the full date. Two items with the same label add their lane under it. Choosing a row selects and frames the item.
+- It never edits by itself. A section may carry one explicit button (« Donner un titre », « Étendre l’axe pour les inclure »).
+- The closing line always states what is *not* checked: the facts.
+- The export dialog shows the count and a « Relire » button when there is something to check. It never blocks an export.
+
+## 18. Réunir des frises (v2 §5.13)
+
+- The standard 540px dialog: a dashed drop area that is also the file button, a field for pasted share links, then one row per group (name field, item count, remove).
+- Unreadable files are named one by one and never block the others. The primary button states the count: « Réunir 3 frises ». The review opens once the frises are merged.
+
+## 19. Export dialog additions (v2 §5.14, §5.15)
+
+- Six formats on a 3 × 2 grid. The PDF offers three contents as a segmented choice: « La frise », « À découper », « Cartes à réviser ».
+- Cards: A4 portrait, 8 or 10 per page, 6mm padding, label at 17pt and dates at 20pt at most, shrinking to 8pt and then cut with « … ». A 2pt rule in the item’s colour on the front. Dashed cut lines on the front only.

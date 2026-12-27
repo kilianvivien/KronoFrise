@@ -48,7 +48,18 @@
 .span > span { flex: 1; min-width: 0; }
 .span small { display: block; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .entityFoot { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+/* Réunir des frises — DESIGN.md §18. */
+.drop { display: grid; justify-items: center; gap: 2px; width: 100%; padding: var(--space-4); color: var(--text-secondary); background: transparent; border: 1px dashed var(--text-tertiary); border-radius: var(--radius-card); font: inherit; cursor: pointer; }
+.drop:hover { background: var(--chrome-hover); }
+.drop[data-dropping=true] { background: var(--accent-tint); border-color: var(--accent); }
+.drop b { font-weight: 500; color: var(--text-primary); }
+.drop small { font-size: var(--fs-caption); }
+.groups { margin: var(--space-3) 0; padding: 0; max-height: 240px; overflow-y: auto; list-style: none; }
+.groups li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; border-top: 1px solid var(--hairline); }
+.groups input { flex: 1; min-width: 0; height: var(--control-height); padding: 0 var(--space-2); color: var(--text-primary); background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); font: inherit; }
+.groups small { flex-shrink: 0; color: var(--text-secondary); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) {
+  .groups input { height: 44px; font-size: 16px; }
   .option { height: 44px; }
   .linkRow input, .linkRow button, .span button { height: 44px; }
 }

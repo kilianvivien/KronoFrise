@@ -46,6 +46,7 @@ export const COMMANDS = {
   'file.open': { label: EDITOR.open, group: 'file', icon: 'open', keys: [{ key: 'o', mod: true }] },
   'file.save': { label: EDITOR.save, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: false }] },
   'file.saveAs': { label: EDITOR.saveAs, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: true }] },
+  'file.merge': { label: COMMAND_LABELS.merge, group: 'file', icon: 'merge' },
   'file.export': { label: EXPORT.open, group: 'file', icon: 'export', keys: [{ key: 'e', mod: true }] },
   'file.share': { label: COMMAND_LABELS.share, group: 'file', icon: 'share' },
 
@@ -75,6 +76,7 @@ export const COMMANDS = {
   'mode.quiz': { label: COMMAND_LABELS.quiz, group: 'mode', icon: 'quiz' },
 
   'view.palette': { label: COMMAND_LABELS.palette, group: 'view', icon: 'search', keys: [{ key: 'k', mod: true }] },
+  'view.review': { label: COMMAND_LABELS.review, group: 'view', icon: 'review' },
   'view.sidebar': { label: EDITOR.sidebarToggle, group: 'view', icon: 'sidebar', keys: [{ key: '1', mod: true }] },
   'view.inspector': { label: EDITOR.inspectorToggle, group: 'view', icon: 'inspector', keys: [{ key: '2', mod: true }] },
   'view.zoomIn': { label: TOOLBAR.zoomIn, group: 'view', icon: 'zoomIn', keys: [{ key: '=', mod: true }, { key: '+', mod: true }] },

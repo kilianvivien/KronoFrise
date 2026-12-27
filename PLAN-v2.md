@@ -500,6 +500,9 @@ separate Keynote path.
 
 ### 5.12 « Relecture de la frise », ≈ 3 days ★★★ (added 2026-12-27)
 
+**Built 2026-12-27.** Not included: periods against related events (the format
+has no such relation) and missing sources (§5.10).
+
 A checklist a teacher runs before printing, deterministic and offline: items
 outside the axis, duplicates, labels left at their default, periods that end
 before a related event, missing sources once §5.10 exists. Each line selects
@@ -510,12 +513,17 @@ axis, which is how the gap was noticed.
 
 ### 5.13 « Frise collective », ≈ 1 week ★★☆ (added 2026-12-27)
 
+**Built 2026-12-27**, files and share links. Limits in docs/spec-gaps.md §16.
+
 Each group of students builds one theme and hands in a `.krono` file or a share
 link. The teacher drops them all at once: one lane per group, one common axis,
 one undoable command. It is the classroom use of collaboration, without the
 server or accounts that real-time editing needs.
 
 ### 5.14 Accessible outputs, ≈ 1 week ★★☆ (added 2026-12-27)
+
+**Text and CSV exports built 2026-12-27.** The theme for dyslexic readers waits
+for Kilian's choice of font.
 
 - A theme for dyslexic readers: larger text, wider spacing, no patterns behind
   text. Choosing its font needs Kilian's approval.
@@ -524,6 +532,8 @@ server or accounts that real-time editing needs.
 - A **CSV export**, the counterpart of the existing import.
 
 ### 5.15 « Cartes à réviser », ≈ 3 days ★★☆ (added 2026-12-27)
+
+**Built 2026-12-27.** Not yet printed on a real duplex printer.
 
 A double-sided PDF: event on the front, date on the back, 8 or 10 cards per
 A4 sheet with cut marks, mirrored for duplex printing. Reuses the exercise
@@ -543,7 +553,8 @@ export and pdf-lib.
 ## 6. Suggested sequencing
 
 > Status 2026-12-27: §5.1, §5.4, §5.5 (serverless) and §5.8 were built ahead of
-> Phase 2, which waits for D1. Next without any decision: §5.12, §5.14, §5.15.
+> Phase 2, which waits for D1. §5.12, §5.13, §5.15 and the text and CSV parts of
+> §5.14 followed the same day.
 
 ```
 Phase 0 ─┬─ Phase 1 ─┬─ Phase 2 ── Phase 3 ── Phase 4 (needs D3) ── Phase 5…

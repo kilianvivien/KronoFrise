@@ -5,9 +5,12 @@
  * frise murale répartie sur plusieurs feuilles à assembler. SVG et PNG sortent
  * de la même scène. La fiche élève s'exporte telle qu'elle s'affiche.
  */
-import { useState, type JSX } from 'react';
+import { useMemo, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { editorStore } from '../store/editor';
+import { exportCsv, exportText } from '../core/exporters';
+import { findingCount, reviewDocument } from '../core/review';
+import { cardPageCount, type CardsPerSheet } from '../export/cardLayout';
 import { platform } from '../platform';
 import { exportFilename, exportPng, exportScene, exportSvg } from '../export/render';
 import { paginate, sceneHeightFor, sceneWidthFor, type Orientation, type PageSize } from '../export/paper';
@@ -15,10 +18,11 @@ import { canvasMeasurer } from './measureText';
 import { Check, Choices } from './fields';
 import { Modal } from './Modal';
 import { Icon, type IconName } from './icons';
-import { EXPORT } from './strings';
+import { EXPORT, REVIEW } from './strings';
 import styles from './Editor.module.css';
 
-type Format = 'pdf' | 'html' | 'svg' | 'png';
+type Format = 'pdf' | 'html' | 'svg' | 'png' | 'text' | 'csv';
+type PdfContent = 'frise' | 'exercise' | 'cards';
 
 /** Largeur de scène des exports d'image, en pixels CSS (DESIGN.md §3.6). */
 const IMAGE_WIDTH = 1600;
@@ -28,12 +32,15 @@ const FORMATS: { value: Format; label: string; icon: IconName }[] = [
   { value: 'html', label: EXPORT.html, icon: 'web' },
   { value: 'svg', label: EXPORT.svg, icon: 'vector' },
   { value: 'png', label: EXPORT.png, icon: 'raster' },
+  { value: 'text', label: EXPORT.text, icon: 'text' },
+  { value: 'csv', label: EXPORT.csv, icon: 'table' },
 ];
 
-export function ExportDialog({ worksheet, onClose, onDone }: {
+export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
   worksheet: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
+  onReview: () => void;
 }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
   const hasGradient = doc.items.some((item) => item.fillStyle === 'gradient');
@@ -45,7 +52,12 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
   const [ratio, setRatio] = useState(2);
   const [transparent, setTransparent] = useState(false);
   const [answerKey, setAnswerKey] = useState(false);
-  const [exercise, setExercise] = useState(false);
+  const [content, setContent] = useState<PdfContent>('frise');
+  const [perSheet, setPerSheet] = useState<CardsPerSheet>(8);
+  const toCheck = useMemo(() => findingCount(reviewDocument(doc)), [doc]);
+  const exercise = content === 'exercise', cards = content === 'cards';
+  // Une liste, un tableau ou des cartes de rien n'auraient aucun sens.
+  const blank = doc.items.length === 0 && (format === 'text' || format === 'csv' || (format === 'pdf' && cards));
   const [quiz, setQuiz] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +73,15 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
     setBusy(true);
     setError(null);
     try {
-      if (format === 'pdf') {
+      if (format === 'text' || format === 'csv') {
+        const text = format === 'text' ? exportText(doc, { masked: worksheet }) : exportCsv(doc);
+        const [mime, extension, description] = format === 'text' ? ['text/plain', 'txt', EXPORT.text] as const : ['text/csv', 'csv', EXPORT.csv] as const;
+        if (await platform().exportFile(new Blob([text], { type: mime }), { filename: exportFilename(doc, extension, 'frise'), description, mime, extension: `.${extension}` })) onDone(EXPORT.done);
+      } else if (format === 'pdf' && cards) {
+        const { exportCards } = await import('../export/cards');
+        const blob = new Blob([await exportCards(doc, { perSheet }) as unknown as BlobPart], { type: 'application/pdf' });
+        if (await platform().exportFile(blob, { filename: exportFilename(doc, 'pdf', 'frise'), description: EXPORT.pdf, mime: 'application/pdf', extension: '.pdf' })) onDone(EXPORT.done);
+      } else if (format === 'pdf') {
         // pdf-lib et le rendu headless ne se chargent qu'à l'export : la
         // première ouverture de l'éditeur n'a pas à les payer.
         const [{ exportPdf }, { exportExercise }] = await Promise.all([import('../export/pdf'), import('../export/exercise')]);
@@ -89,7 +109,7 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
     finally { setBusy(false); }
   };
 
-  const scene = format === 'pdf' || format === 'html' ? null : exportScene(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
+  const scene = format !== 'svg' && format !== 'png' ? null : exportScene(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
 
   return <Modal title={EXPORT.title} className={styles.fitted} onClose={onClose}>
     <div className="exportForm">
@@ -101,7 +121,14 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
           </button>)}
       </fieldset>
 
-      {format === 'pdf' && <>
+      {format === 'pdf' && <Choices label={EXPORT.content} value={content} onChange={setContent}
+        options={[{ value: 'frise' as const, label: EXPORT.frise }, { value: 'exercise' as const, label: EXPORT.exercise }, { value: 'cards' as const, label: EXPORT.cards }]} />}
+      {format === 'pdf' && cards && <>
+        <Choices label={EXPORT.cardsPerSheet} value={String(perSheet)} onChange={(value) => setPerSheet(value === '10' ? 10 : 8)}
+          options={['8', '10'].map((value) => ({ value, label: value }))} />
+        <p className="note"><Icon name="cards" />{EXPORT.cardsHint}</p>
+      </>}
+      {format === 'pdf' && !cards && <>
         <Choices label={EXPORT.pageSize} value={size} onChange={setSize}
           options={[{ value: 'a4' as const, label: EXPORT.a4, text: EXPORT.a4 }, { value: 'a3' as const, label: EXPORT.a3, text: EXPORT.a3 }]} />
         <Choices label={EXPORT.orientation} value={orientation} onChange={setOrientation}
@@ -113,7 +140,6 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
           </label>
           <p className="note"><Icon name="wall" />{EXPORT.wallHint}</p>
         </>}
-        <Check wide label={EXPORT.exercise} value={exercise} onChange={setExercise} />
         {exercise && <p className="note"><Icon name="scissors" />{EXPORT.exerciseHint}</p>}
         {worksheet && !exercise && <>
           <Check wide label={EXPORT.answerKey} value={answerKey} onChange={setAnswerKey} />
@@ -131,18 +157,24 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
         <Check wide label={EXPORT.quiz} value={quiz} onChange={setQuiz} />
         <p className="note"><Icon name={quiz ? 'quiz' : 'web'} />{quiz ? EXPORT.quizHint : EXPORT.htmlHint}</p>
       </>}
+      {format === 'text' && <p className="note"><Icon name="text" />{EXPORT.textHint}</p>}
+      {format === 'csv' && <p className="note"><Icon name="table" />{worksheet ? EXPORT.csvComplete : EXPORT.csvHint}</p>}
       {/* PLAN.md M4 (ajout 3) : l'écart entre le dégradé de l'écran et les
           bandes du PDF doit être *annoncé*, pas découvert à l'impression. */}
-      {format === 'pdf' && hasGradient && <p className="note"><Icon name="bar" />{EXPORT.gradientHint}</p>}
-      {worksheet && !(format === 'html' && quiz) && <p className="note"><Icon name="mask" />{EXPORT.worksheetHint}</p>}
-      <p className="summary" role="status">{format === 'pdf'
-        ? EXPORT.pages(sheet.pages.length * (answerKey && worksheet && !exercise ? 2 : 1) + (exercise ? 1 : 0))
+      {format === 'pdf' && !cards && hasGradient && <p className="note"><Icon name="bar" />{EXPORT.gradientHint}</p>}
+      {worksheet && !(format === 'html' && quiz) && format !== 'csv' && !(format === 'pdf' && cards) && <p className="note"><Icon name="mask" />{EXPORT.worksheetHint}</p>}
+      <p className="summary" role="status">{blank ? EXPORT.empty : format === 'pdf'
+        ? cards ? EXPORT.pages(cardPageCount(doc.items.length, perSheet)) : EXPORT.pages(sheet.pages.length * (answerKey && worksheet && !exercise ? 2 : 1) + (exercise ? 1 : 0))
         : scene === null ? '' : EXPORT.size(Math.round(scene.width * (format === 'png' ? ratio : 1)), Math.round(scene.height * (format === 'png' ? ratio : 1)))}</p>
+      {toCheck > 0 && <p className="toReview"><Icon name="review" /><span>{REVIEW.before(toCheck)}</span><button type="button" className={styles.button} onClick={onReview}>{REVIEW.show}</button></p>}
       {error !== null && <p className="exportError" role="alert">{error}</p>}
     </div>
     <div className={styles.dialogActions}>
+      {format === 'text' && <button className={styles.button} disabled={blank} onClick={() => {
+        void platform().copyText(exportText(doc, { masked: worksheet })).then((copied) => { if (copied) { onDone(EXPORT.copied); onClose(); } else setError(EXPORT.copyFailed); });
+      }}>{EXPORT.copyText}</button>}
       <button className={styles.button} onClick={onClose}>{EXPORT.cancel}</button>
-      <button className={styles.primary} disabled={busy} onClick={() => { void run(); }}>{busy ? EXPORT.working : EXPORT.action}</button>
+      <button className={styles.primary} disabled={busy || blank} onClick={() => { void run(); }}>{busy ? EXPORT.working : EXPORT.action}</button>
     </div>
   </Modal>;
 }

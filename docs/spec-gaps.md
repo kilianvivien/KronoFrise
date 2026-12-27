@@ -860,3 +860,21 @@ per school level) ». Ce qui a été décidé en l'écrivant :
 - **Libellés dans la barre d'outils** : la décision du 31 août 2026 (icônes
   seules) tient pour les commandes. Les quatre modes et l'export montrent leur
   nom à partir de 1 280 px. **À confirmer par Kilian.**
+
+## 16. Relecture, frise collective, texte, tableau et cartes (décembre 2026)
+
+- **Relecture** : pas de contrôle « période qui finit avant un événement lié »,
+  évoqué dans PLAN-v2.md : le format ne relie pas les éléments entre eux, et le
+  deviner donnerait de fausses alertes. Une période coupée par le bord de l'axe
+  n'est pas signalée non plus, c'est souvent voulu.
+- **Même libellé, autres dates** : signalé sans être tenu pour une erreur. C'est
+  ce qui fait ressortir les désaccords entre groupes d'élèves.
+- **Frise collective** : les bandes d'un même groupe sont fondues en une seule,
+  les masques et les empilements manuels ne sont pas repris. Le nom proposé est
+  celui du fichier, ou l'auteur puis le titre pour un lien.
+- **Axe commun** : si la frise ouverte est vide et que tous les groupes ont le
+  même axe, il est repris avec ses coupures ; sinon il est linéaire.
+- **Bornes** : la marge ajoutée autour d'éléments importés ne sort plus de
+  −10 000 000 … 10 000. Un tableau remontant à la Préhistoire était refusé.
+- **Cartes** : A4 portrait seulement. Pas de numéro : dans l'ordre du temps, il
+  donnerait la réponse.

@@ -1,5 +1,5 @@
 // SPEC? Shared pure data keeps core/layout independent of ui; see docs/spec-gaps.md §1.
-import { DATES } from "../shared/strings";
+import { DATES, NEW_ITEM_LABELS } from "../shared/strings";
 export * from "../shared/strings";
 
 export const EDITOR = {
@@ -14,7 +14,7 @@ export const EDITOR = {
     skipped === 0
       ? `${count} élément${count > 1 ? 's' : ''} collé${count > 1 ? 's' : ''} dans la frise.`
       : `${count} élément${count > 1 ? 's' : ''} collé${count > 1 ? 's' : ''}, ${skipped} ligne${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''}.`, defaultFilename: 'frise',
-  title: 'Titre de la frise', renameTitle: 'Renommer la frise', label: 'Libellé', event: 'Nouvel événement', period: 'Nouvelle période',
+  title: 'Titre de la frise', renameTitle: 'Renommer la frise', label: 'Libellé', event: NEW_ITEM_LABELS.event, period: NEW_ITEM_LABELS.period,
   canvas: 'Frise chronologique', sidebar: 'Structure', inspector: 'Inspecteur',
   sidebarHint: 'Les bandes et le plan de la frise seront disponibles ici.',
   inspectorHint: 'Double-cliquez sur un élément pour modifier son libellé. Faites glisser ses bords pour ajuster une période.',
@@ -57,6 +57,47 @@ export const COMMAND_LABELS = {
   palette: 'Palette de commandes', find: 'Rechercher un élément…',
   newDocument: 'Nouvelle frise', share: 'Partager par un lien…',
   wikidata: 'Insérer depuis Wikidata…', quiz: 'Quiz',
+  review: 'Relire la frise', merge: 'Réunir des frises…',
+} as const;
+
+/** Relecture — PLAN-v2.md §5.12. */
+const points = (count: number): string => `${count} point${count > 1 ? 's' : ''} à vérifier`;
+export const REVIEW = {
+  title: 'Relecture', back: 'Structure',
+  count: (findings: readonly { items: readonly unknown[] }[]): string =>
+    points(findings.reduce((sum, { items }) => sum + Math.max(1, items.length), 0)),
+  before: (count: number): string => `${points(count)} avant d’imprimer`, show: 'Relire',
+  nothing: 'Rien à signaler',
+  noLabel: 'Sans libellé', rename: 'Donner un titre', extend: 'Étendre l’axe pour les inclure',
+  limits: 'La relecture contrôle la mise en forme : éléments hors cadre, oubliés ou répétés. Elle ne vérifie pas l’exactitude des dates.',
+  kinds: {
+    untitled: { title: 'Frise sans titre', help: 'Le titre par défaut sera aussi celui des fichiers exportés.' },
+    outside: { title: 'Hors de l’axe', help: 'Au-delà des bornes de la frise : ils débordent ou disparaissent à l’impression.' },
+    collapsed: { title: 'Dans une bande repliée', help: 'Absents de l’impression tant que la bande est repliée.' },
+    unnamed: { title: 'Sans libellé propre', help: 'Le libellé est vide, ou celui donné à la création.' },
+    duplicate: { title: 'En double', help: 'Même libellé et mêmes dates.' },
+    conflict: { title: 'Même libellé, autres dates', help: 'Normal si le fait s’est répété ; sinon, une des dates est à corriger.' },
+  },
+} as const;
+
+/** Frise collective — PLAN-v2.md §5.13. */
+export const MERGE = {
+  title: 'Réunir des frises',
+  intro: 'Chaque frise devient une bande de la frise ouverte, sur un axe commun. Un nom par groupe suffit ; tout s’annule en une fois.',
+  choose: 'Choisir des fichiers…', drop: 'ou déposez-les ici',
+  links: 'Coller un ou plusieurs liens de partage', addLinks: 'Ajouter',
+  noLink: 'Ce texte ne contient aucun lien de partage KronoFrise.',
+  link: (index: number): string => `Lien ${index}`,
+  groups: 'Frises à réunir',
+  group: (index: number): string => `Groupe ${index}`,
+  groupName: (index: number): string => `Nom du groupe ${index}`,
+  items: (count: number): string => `${count} élément${count > 1 ? 's' : ''}`,
+  remove: (name: string): string => `Retirer « ${name} »`,
+  colors: 'Une couleur par groupe',
+  failed: (name: string, reason: string): string => `${name} : ${reason}`,
+  cancel: 'Annuler',
+  action: (count: number): string => count < 2 ? 'Réunir' : `Réunir ${count} frises`,
+  done: (groups: number, items: number): string => `${groups} frise${groups > 1 ? 's' : ''} réunie${groups > 1 ? 's' : ''}, ${items} élément${items > 1 ? 's' : ''}.`,
 } as const;
 
 /** Palette de commandes et recherche — PLAN-v2.md §5.8. */
@@ -297,7 +338,16 @@ export const EXPORT = {
   answerKey: 'Ajouter le corrigé à la suite',
   answerKeyPage: 'Corrigé',
   answerKeyHint: 'La fiche puis la même frise complète : un seul PDF, prêt en recto/verso.',
-  exercise: 'Fiche d’exercice à découper',
+  content: 'Contenu', frise: 'La frise', exercise: 'À découper',
+  cards: 'Cartes à réviser', cardsPerSheet: 'Cartes par page',
+  cardsHint: 'L’élément au recto, sa date au verso. Imprimez en recto/verso, retournement sur le bord long, sur A4 en portrait et à 100 %.',
+  cardsTitle: (title: string): string => `${title} (cartes)`,
+  text: 'Texte', csv: 'Tableau',
+  textHint: 'La liste chronologique, pour un lecteur d’écran, une plage braille ou un copier-coller dans un cours.',
+  csvHint: 'Un fichier .csv pour Excel ou LibreOffice, que KronoFrise sait relire. Il garde dates, textes, couleurs et bandes ; pas les images ni la mise en forme.',
+  csvComplete: 'Le tableau contient toutes les réponses : les masques de la fiche n’y sont pas appliqués.',
+  copyText: 'Copier le texte', copied: 'Texte copié', copyFailed: 'Le texte n’a pas pu être copié. Exportez le fichier.',
+  empty: 'La frise ne contient encore aucun élément.',
   exerciseHint: 'La frise sans les libellés, puis les étiquettes mélangées à découper et à replacer.',
   exerciseTitle: 'Découpez les étiquettes et placez-les au bon endroit sur la frise.',
   worksheetHint: 'La fiche élève est exportée telle qu’elle s’affiche, masques compris.',

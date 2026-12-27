@@ -64,6 +64,8 @@ export interface Platform {
   readonly capabilities: PlatformCapabilities;
   /** Fait choisir un fichier ; null si l'utilisateur renonce. */
   openFile(): Promise<RawFile | null>;
+  /** Fait choisir plusieurs fichiers, à lire seulement ; vide si l'utilisateur renonce. */
+  openFiles(): Promise<RawFile[]>;
   /**
    * Écrit un document. Avec `target`, réécrit ce fichier sans rien demander
    * quand la plateforme le permet ; sans, demande où enregistrer.

@@ -40,6 +40,19 @@ export const DOC = {
   importedTitle: 'Frise importée',
 } as const;
 
+/** Libellés donnés à la création : la relecture signale ceux qui sont restés. */
+export const NEW_ITEM_LABELS = { event: 'Nouvel événement', period: 'Nouvelle période' } as const;
+
+/** Export en texte : liste chronologique. */
+export const TEXT_EXPORT = {
+  summary: (start: string, end: string, count: number): string =>
+    `De ${start} à ${end}, ${count} élément${count > 1 ? 's' : ''}`,
+  period: 'période', blank: '…………', colon: '\u00A0: ',
+} as const;
+
+/** En-tête du tableau exporté : les noms de colonnes que l'import reconnaît. */
+export const CSV_HEADER = ['Date', 'Fin', 'Libellé', 'Description', 'Couleur', 'Bande'];
+
 export const TOOLBAR = {
   undo: 'Annuler',
   redo: 'Rétablir',

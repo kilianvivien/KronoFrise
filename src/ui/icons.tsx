@@ -17,6 +17,7 @@ import {
   ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Ellipsis, FileImage,
   CircleQuestionMark, FileCode2, FileText, FolderOpen, Frame, Globe, Image, LayoutGrid, Minus, MonitorPlay, MousePointer2,
   PanelLeft, PanelRight, Pencil, Pin, Plus, Redo2, Save, Scissors, Search, SkipBack,
+  Combine, Layers, ListChecks, Table, TextAlignStart,
   BookSearch, Link, Puzzle, Spline, Trash2, Undo2, Upload, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -32,7 +33,7 @@ export type IconName =
   | 'bar' | 'bracket' | 'arrow' | 'image' | 'pin' | 'lane' | 'preset' | 'check'
   | 'close' | 'first' | 'last' | 'mask' | 'back'
   | 'pdf' | 'web' | 'vector' | 'raster' | 'wall' | 'scissors' | 'fit' | 'help' | 'github' | 'agentSkill'
-  | 'share' | 'quiz' | 'wikidata';
+  | 'share' | 'quiz' | 'wikidata' | 'review' | 'merge' | 'text' | 'table' | 'cards';
 
 /** Glyphes génériques : Lucide, tel quel. */
 const LUCIDE: Partial<Record<IconName, LucideIcon>> = {
@@ -50,6 +51,7 @@ const LUCIDE: Partial<Record<IconName, LucideIcon>> = {
   first: SkipBack, last: ChevronRight, fit: Frame,
   pdf: FileText, web: Globe, vector: Spline, raster: FileImage, scissors: Scissors,
   share: Link, quiz: Puzzle, wikidata: BookSearch,
+  review: ListChecks, merge: Combine, text: TextAlignStart, table: Table, cards: Layers,
 };
 
 interface Glyph {

@@ -138,3 +138,64 @@ test('insère un personnage depuis Wikidata (réponses simulées)', async ({ pag
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /^Période : Jules César, .*100 av\. J\.-C\..*44 av\. J\.-C\./ })).toBeVisible();
 });
+
+test('la relecture suit les corrections', async ({ page }) => {
+  await threeEvents(page);
+  await createEvent(page, page.getByRole('region', { name: 'Frise chronologique' }), 'Pavie', 0.65);
+  await page.getByRole('button', { name: 'Relire la frise' }).click();
+  const review = page.getByRole('region', { name: 'Relecture' });
+  await expect(review.getByRole('status')).toHaveText('3 points à vérifier');
+  await review.getByRole('button', { name: /^Pavie/ }).first().click();
+  await page.getByRole('region', { name: 'Frise chronologique' }).press('Delete');
+  await expect(review.getByRole('status')).toHaveText('1 point à vérifier');
+  await review.getByRole('button', { name: 'Donner un titre' }).click();
+  await page.getByRole('textbox', { name: 'Titre de la frise' }).fill('Renaissance');
+  await page.keyboard.press('Enter');
+  await expect(review.getByRole('status')).toHaveText('Rien à signaler');
+});
+
+test('réunit les frises de deux groupes, puis annule d’un coup', async ({ page }) => {
+  await openEditor(page);
+  const file = (name: string, text: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+  const files = [
+    file('groupe-1.csv', 'date;nom\n1515;Marignan\n1525;Pavie'),
+    file('groupe-2.csv', 'date;nom\n1530;Pavie\n1804;Sacre'),
+    file('photo.krono', '{"pas":"une frise"}'),
+  ];
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByRole('combobox').fill('reunir');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Réunir des frises' });
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: /Choisir des fichiers/ }).click();
+  await (await chooser).setFiles(files);
+  await expect(dialog.getByRole('alert')).toContainText('photo.krono');
+  await dialog.getByRole('textbox', { name: 'Nom du groupe 2' }).fill('Les arts');
+  await dialog.getByRole('button', { name: 'Réunir 2 frises' }).click();
+  await expect(eventNamed(page, 'Marignan')).toBeVisible();
+  await expect(eventNamed(page, 'Sacre')).toBeVisible();
+  // Les deux groupes ne datent pas Pavie de la même année : la relecture s'ouvre là-dessus.
+  await expect(page.getByRole('region', { name: 'Même libellé, autres dates' })).toContainText('Les arts');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(eventNamed(page, 'Marignan')).toHaveCount(0);
+});
+
+test('exporte un tableau, un texte et des cartes', async ({ page }) => {
+  await threeEvents(page);
+  const save = async (): Promise<Buffer> => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exporter', exact: true }).last().click();
+    return readFile(await (await download).path());
+  };
+  const dialog = page.getByRole('dialog', { name: 'Exporter la frise' });
+  await page.keyboard.press('ControlOrMeta+e');
+  await dialog.getByRole('button', { name: 'Tableau' }).click();
+  expect((await save()).toString('utf8')).toContain('Date;Fin;Libellé');
+  await page.keyboard.press('ControlOrMeta+e');
+  await dialog.getByRole('button', { name: 'Texte', exact: true }).click();
+  expect((await save()).toString('utf8')).toContain(': Marignan');
+  await page.keyboard.press('ControlOrMeta+e');
+  await dialog.getByRole('button', { name: 'Cartes à réviser' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('2 pages');
+  expect((await save()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
+});

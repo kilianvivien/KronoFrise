@@ -202,13 +202,21 @@ All imported items go to a single unnamed lane. Title: "Frise importée". Any un
 
 ### 8.2 CSV / clipboard (`csv.ts`)
 
-Accept `;`, `,`, or tab as separator (auto-detect on the first line). Columns by header (case/accent-insensitive): `date` (or `début`/`debut`), `fin` (optional), `libellé`/`titre`/`nom`, `description` (optional), `couleur` (optional palette name). A row with `fin` becomes a period; without, an event. Dates go through `parseDateInput()` — so `v. 800`, `-52`, `XVIe siècle` (→ `year: 1501, circa: true`) all work. Rows that fail to parse are collected and reported ("3 lignes ignorées : …"), never abort the whole import.
+Accept `;`, `,`, or tab as separator (auto-detect on the first line). Columns by header (case/accent-insensitive): `date` (or `début`/`debut`), `fin` (optional), `libellé`/`titre`/`nom`, `description` (optional), `couleur` (optional palette name or `#rrggbb`), `bande` (optional; one lane per name. When pasting, an unknown name goes to the first lane). A quoted cell may contain separators and line breaks. A row with `fin` becomes a period; without, an event. Dates go through `parseDateInput()` — so `v. 800`, `-52`, `XVIe siècle` (→ `year: 1501, circa: true`) all work. Rows that fail to parse are collected and reported ("3 lignes ignorées : …"), never abort the whole import.
 
 ## 9. Exports — the fidelity rule
 
 Every export (SVG, PNG, PDF) is produced by the **same** pipeline as the screen: `layout(document, exportWidth)` → SceneGraph → SVG string. PNG = that SVG rasterized in an offscreen canvas at 1×/2×/3×. PDF = that SVG's primitives drawn into pdf-lib (text as embedded font glyphs, not paths). Forbidden: any export-only drawing code, any DOM screenshotting (`html2canvas` etc.).
 
 Page layouts for PDF: A4/A3 × portrait/landscape, 12mm margins. If the frise is wider than the page at the chosen scale, paginate horizontally with a 10mm overlap and print faint scissors-and-dashes assembly marks in the overlap zone, plus "page 2/6" in the bottom-right corner in `--fs-caption` gray.
+
+### 9.1 Text, table and cards
+
+These three are not pictures of the frise, so the fidelity rule does not apply to them.
+
+- **Text** (`core/exporters.ts`): title, extent, then one paragraph per item in chronological order. In worksheet mode the masks apply, and a masked item loses its description too.
+- **CSV** (`core/exporters.ts`): `Date;Fin;Libellé;Description;Couleur;Bande`, UTF-8 with BOM, CRLF. The importer of §8.2 reads it back: dates, texts, colours and lanes survive; images, period shapes, fuzzy ends, axis and theme do not. A cell that a spreadsheet would run as a formula gets a leading `'`, removed on import.
+- **Cards** (`export/cards.ts`): each front page is followed by its back, columns mirrored for long-edge duplex.
 
 ## 10. Test fixtures (`core/fixtures/`)
 

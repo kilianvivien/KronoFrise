@@ -13,6 +13,8 @@
 | Quiz HTML exporté, hors connexion | Playwright, sur le fichier produit |
 | Wikidata | Tests unitaires et Playwright, **réponses simulées** |
 | Rangées, chiffres tabulaires | Tests unitaires |
+| Relecture, réunion de frises, texte, tableau, cartes | Tests unitaires et Playwright ; pages des cartes relues en image |
+| Aller-retour du tableau | Trois frises de référence exportées puis réimportées |
 | Interface | Captures avant / après : clair, sombre, neutre ; 1 400, 1 160, 820 et 390 px |
 
 ## Non vérifié
@@ -23,11 +25,14 @@
   passer sur une vraie connexion.
 - **Le QR code avec un vrai téléphone**, projeté au fond d'une classe. Une frise
   de vingt éléments donne un code dense : c'est le point le plus fragile.
+- **Les cartes sur une vraie imprimante recto/verso** : le miroir est vérifié par
+  le calcul, pas sur papier.
+- **Le tableau dans Excel ou LibreOffice** : relu par KronoFrise seulement.
 - **Safari et iPad réels.** Tout a été vu dans Chromium, écran tactile émulé.
 - **L'impression** après le resserrement des rangées : le PDF passe par la même
   scène, mais aucune feuille n'a été imprimée.
 
 ## Taille
 
-Quiz, partage et Wikidata se chargent à leur première ouverture. Le fichier
-principal pèse 561 ko (179 ko compressé).
+Quiz, partage, Wikidata et réunion de frises se chargent à leur première ouverture. Le fichier
+principal pèse 573 ko (183 ko compressé).

@@ -141,7 +141,7 @@ function drawAssembly(page: ReturnType<PDFDocument['addPage']>, width: number, h
 }
 
 /** Les images du document sont des data URL ; une image illisible est ignorée. */
-async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
+export async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
   const images = new Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>();
   for (const source of new Set(sources)) {
     try {
