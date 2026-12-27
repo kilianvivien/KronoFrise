@@ -37,8 +37,8 @@ export async function exportExercise(doc: KronoDocument, options: PdfOptions): P
     pageDimensions(options.size, options.orientation).width,
     pageDimensions(options.size, options.orientation).height,
   ]);
-  const ink = toRgb01('var(--text-primary)');
-  const hairline = toRgb01('var(--text-tertiary)');
+  const ink = toRgb01('var(--ink)');
+  const hairline = toRgb01('var(--ink-faint)');
   const width = page.getWidth() - MARGIN * 2;
 
   page.drawText(toPdfText(EXPORT.exerciseTitle), {

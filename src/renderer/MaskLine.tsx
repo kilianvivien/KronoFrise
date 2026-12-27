@@ -14,7 +14,7 @@ export function MaskLine({ x, y, width }: { x: number; y: number; width: number 
       x2={x + width}
       y1={y + BASELINE_DROP}
       y2={y + BASELINE_DROP}
-      stroke="var(--text-tertiary)"
+      stroke="var(--ink-faint)"
       strokeWidth={1}
     />
   );

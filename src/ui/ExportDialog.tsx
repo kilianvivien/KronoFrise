@@ -5,7 +5,7 @@
  * frise murale répartie sur plusieurs feuilles à assembler. SVG et PNG sortent
  * de la même scène. La fiche élève s'exporte telle qu'elle s'affiche.
  */
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { editorStore } from '../store/editor';
 import { platform } from '../platform';
@@ -13,6 +13,7 @@ import { exportFilename, exportPng, exportScene, exportSvg } from '../export/ren
 import { paginate, sceneHeightFor, sceneWidthFor, type Orientation, type PageSize } from '../export/paper';
 import { canvasMeasurer } from './measureText';
 import { Check, Choices } from './fields';
+import { Modal } from './Modal';
 import { Icon, type IconName } from './icons';
 import { EXPORT } from './strings';
 import styles from './Editor.module.css';
@@ -36,7 +37,6 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
 }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
   const hasGradient = doc.items.some((item) => item.fillStyle === 'gradient');
-  const dialog = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<Format>('pdf');
   const [size, setSize] = useState<PageSize>('a4');
   const [orientation, setOrientation] = useState<Orientation>('landscape');
@@ -49,8 +49,6 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
   const [quiz, setQuiz] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => { dialog.current?.showModal(); }, []);
 
   const paper = { size, orientation, wall };
   const sheet = paginate(
@@ -93,8 +91,7 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
 
   const scene = format === 'pdf' || format === 'html' ? null : exportScene(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
 
-  return <dialog ref={dialog} className={styles.dialog} onCancel={onClose} aria-labelledby="export-title">
-    <h2 id="export-title">{EXPORT.title}</h2>
+  return <Modal title={EXPORT.title} className={styles.fitted} onClose={onClose}>
     <div className="exportForm">
       <fieldset className="exportFormats">
         <legend className="srOnly">{EXPORT.format}</legend>
@@ -147,5 +144,5 @@ export function ExportDialog({ worksheet, onClose, onDone }: {
       <button className={styles.button} onClick={onClose}>{EXPORT.cancel}</button>
       <button className={styles.primary} disabled={busy} onClick={() => { void run(); }}>{busy ? EXPORT.working : EXPORT.action}</button>
     </div>
-  </dialog>;
+  </Modal>;
 }

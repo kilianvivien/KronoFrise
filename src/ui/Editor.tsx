@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { addItems, deleteItems, setLane } from '../core/commands';
 import { createDocument } from '../core/document';
@@ -13,7 +13,7 @@ import { isEdited, isPreserved, loadFile, openDocument, saveDocument } from '../
 import { platform } from '../platform';
 import { commandForKey, iconOf, isEnabled, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { APP_LINKS, CONFIRM, DOC, EDITOR, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
+import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
 import { useThumbnail } from './useThumbnail';
 import styles from './Editor.module.css';
@@ -29,9 +29,7 @@ import { Inspector } from './Inspector';
 import { CommandPalette } from './CommandPalette';
 import type { Mode } from './mode';
 import { focusCamera } from './presentationCamera';
-import { Quiz } from './Quiz';
-import { ShareDialog } from './ShareDialog';
-import { WikidataDialog } from './WikidataDialog';
+import { Quiz, ShareDialog, WikidataDialog } from './lazy';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
@@ -98,7 +96,7 @@ export function Editor(): JSX.Element {
   const [focusItem, setFocusItem] = useState<{ id: string; serial: number } | null>(null);
   const [canvasWidth, setCanvasWidth] = useState(800);
   const insets = useMemo(() => fitInsets(state.document, canvasWidth, canvasMeasurer), [state.document, canvasWidth]);
-  const [sidebarWidth, setSidebarWidth] = useState(240);
+  const [sidebarWidth, setSidebarWidth] = useState(264);
   const [title, setTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -330,7 +328,7 @@ export function Editor(): JSX.Element {
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
-  const command = (id: IconCommandId, options: { segment?: boolean; atEnd?: boolean; above?: boolean } = {}) =>
+  const command = (id: IconCommandId, options: CommandLook = {}) =>
     <CommandButton id={id} handlers={handlers} {...options} />;
   const finishTitle = (commit: boolean) => {
     if (finishingTitle.current) return;
@@ -343,32 +341,34 @@ export function Editor(): JSX.Element {
     <header className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
       <div ref={toolbarRow} className={styles.toolbarContent} data-compact={compact}>
       {command('view.sidebar')}
-      {title === null ? <button data-toolbar-title className={`${styles.title} ${styles.tip}`} data-tip={EDITOR.renameTitle} onClick={() => setTitle(state.document.meta.title)}>{state.document.meta.title}</button> :
+      {title === null ? <button data-toolbar-title className={styles.title} title={EDITOR.renameTitle} onClick={() => setTitle(state.document.meta.title)}>{state.document.meta.title}</button> :
         <input data-toolbar-title ref={titleInput} className={styles.titleInput} aria-label={EDITOR.title} value={title} onChange={(event) => setTitle(event.target.value)} onBlur={() => finishTitle(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') finishTitle(event.key === 'Enter'); }} />}
+      <div className={styles.editing}>
       <span className={styles.separator} />
       {command('edit.undo')}
       {command('edit.redo')}
       {command('edit.duplicate')}
       {command('edit.delete')}
       <span className={styles.separator} />
+      </div>
       <div className={styles.group} role="group" aria-label={TOOLBAR.tools}>
         {command('tool.navigate', { segment: true })}
         <span data-tour="event-tool">{command('tool.event', { segment: true })}</span>
         {command('tool.period', { segment: true })}
       </div>
-      {command('insert.wikidata')}
+      <div className={styles.editing}>{command('insert.wikidata')}</div>
       <span data-toolbar-spacer className={styles.spacer} />
       <div className={styles.desktopCommands} inert={compact}>
       <div className={styles.group} role="group" aria-label={WORKSHEET.mode}>
         {MODE_COMMANDS.map((id) =>
-          <span key={id} {...(id === 'mode.present' ? { 'data-tour': 'present-mode' } : {})}>{command(id, { segment: true })}</span>)}
+          <span key={id} {...(id === 'mode.present' ? { 'data-tour': 'present-mode' } : {})}>{command(id, { segment: true, text: spec(id).label })}</span>)}
       </div>
       <span className={styles.separator} />
       {command('file.library')}
       {command('file.open')}
       {command('file.save')}
-      {command('file.export')}
       {command('file.share')}
+      {command('file.export', { lead: true, text: EXPORT.action })}
       </div>
       <CommandOverflow compact={compact} handlers={handlers} />
       </div>
@@ -380,20 +380,22 @@ export function Editor(): JSX.Element {
     <div className={styles.workspace} inert={covered}>
       <aside className={styles.sidebar} style={sidebar ? { width: sidebarWidth } : undefined} data-open={sidebar} aria-hidden={!sidebar} inert={!sidebar}>
         <div className={styles.panelContent}>
-          <header className="panelHeader"><h2>{EDITOR.sidebar}</h2></header>
+          <h2 className="srOnly">{EDITOR.sidebar}</h2>
           <Outline onLane={(id) => { setLaneId(id); revealInspector(); }} onFocus={(id) => { setLaneId(null); revealInspector(); setFocusItem({ id, serial: Date.now() }); }} />
         </div>
       </aside>
-      {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={320} aria-valuenow={sidebarWidth} tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(Math.max(200, Math.min(320, sidebarWidth + (e.key === 'ArrowLeft' ? -10 : 10)))); } }}
-        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(320, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
-      <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} />
-        <div className={styles.zoomBubble} role="group" aria-label={TOOLBAR.zoom}>
-          {command('view.zoomOut')}
-          <button className={`${styles.zoom} ${styles.tip}`} aria-label={`${spec('view.zoomFit').label} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${spec('view.zoomFit').label} · ${shortcutLabel('view.zoomFit')}`} onClick={handlers['view.zoomFit'].run}>{EDITOR.zoomPercent(zoom)}</button>
-          {command('view.zoomIn', { atEnd: true })}
+      {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={360} aria-valuenow={sidebarWidth} tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(Math.max(200, Math.min(360, sidebarWidth + (e.key === 'ArrowLeft' ? -10 : 10)))); } }}
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(360, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
+      <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />
+        <div className={styles.navigator}>
+        <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} />
+        <div className={styles.zoomGroup} role="group" aria-label={TOOLBAR.zoom}>
+          {command('view.zoomOut', { above: true })}
+          <button className={`${styles.zoom} ${styles.tip} ${styles.tipAbove}`} aria-label={`${spec('view.zoomFit').label} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${spec('view.zoomFit').label} · ${shortcutLabel('view.zoomFit')}`} onClick={handlers['view.zoomFit'].run}>{EDITOR.zoomPercent(zoom)}</button>
+          {command('view.zoomIn', { atEnd: true, above: true })}
         </div>
-        <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} /></> : <p>{EDITOR.loading}</p>}</main>
+        </div></> : <p>{EDITOR.loading}</p>}</main>
       <aside className={styles.inspector} data-open={inspector} aria-hidden={!inspector} inert={!inspector}><Inspector laneId={laneId} onLane={setLaneId} fit={fit} mode={mode} answerKey={answerKey} onAnswerKey={setAnswerKey} /></aside>
     </div>
     <footer className={styles.footer} inert={covered}>
@@ -413,8 +415,11 @@ export function Editor(): JSX.Element {
     </footer>
     <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
+    <Suspense>
     {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
+    {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
+    </Suspense>
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
     {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onDone={setNotice} />}
@@ -422,7 +427,6 @@ export function Editor(): JSX.Element {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
     {mode === 'present' && state.ready && <Presentation onExit={() => changeMode('edit')} />}
-    {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     {tutorial && <Tutorial mode={mode} />}
     {(state.error || notice) && <div className={styles.notification} data-kind={state.error ? 'error' : 'notice'} role={state.error ? 'alert' : 'status'}>
       <Icon name={state.error ? 'close' : 'check'} />
@@ -435,23 +439,29 @@ export function Editor(): JSX.Element {
     </dialog>
   </div>;
 }
+interface CommandLook {
+  segment?: boolean; atEnd?: boolean; above?: boolean;
+  /** l'action pleine de la barre : une seule, l'export */
+  lead?: boolean;
+  /** libellé visible, quand la barre est assez large */
+  text?: string;
+}
 /**
  * Bouton d'icône : jamais d'icône sans nom accessible ni infobulle
  * (DESIGN.md §7). L'infobulle rappelle le raccourci, comme sous macOS.
  */
-function IconButton({ icon, label, hint, pressed, disabled, onClick, segment = false, atEnd = false, above = false }: {
+function IconButton({ icon, label, hint, pressed, disabled, onClick, segment = false, atEnd = false, above = false, lead = false, text }: CommandLook & {
   icon: IconName; label: string; hint?: string; pressed?: boolean; disabled?: boolean; onClick: () => void;
-  segment?: boolean; atEnd?: boolean; above?: boolean;
 }): JSX.Element {
   return <button
     type="button"
-    className={`${segment ? styles.segment : styles.icon} ${styles.tip} ${atEnd ? styles.tipEnd : ''} ${above ? styles.tipAbove : ''}`}
+    className={`${segment ? styles.segment : styles.icon} ${styles.tip} ${atEnd ? styles.tipEnd : ''} ${above ? styles.tipAbove : ''} ${lead ? styles.lead : ''}`}
     aria-label={label}
     data-tip={hint === undefined ? label : `${label} · ${hint}`}
     {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
     disabled={disabled === true}
     onClick={onClick}
-  ><Icon name={icon} /></button>;
+  ><Icon name={icon} />{text !== undefined && <span className={styles.text}>{text}</span>}</button>;
 }
 
 const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet', 'mode.quiz'] as const satisfies readonly CommandId[];
@@ -460,6 +470,7 @@ const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet', 'mode.quiz
 function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: CommandHandlers }): JSX.Element {
   return <ToolbarOverflow compact={compact} groups={[
     { label: WORKSHEET.mode, actions: MODE_COMMANDS.map((id) => overflowAction(handlers, id)) },
+    { label: TOOLBAR.editing, actions: (['edit.undo', 'edit.redo', 'edit.duplicate', 'edit.delete', 'insert.wikidata'] as const).map((id) => overflowAction(handlers, id)) },
     { label: M2.document, actions: [
       overflowAction(handlers, 'file.library', LIBRARY.title),
       overflowAction(handlers, 'file.open'),
@@ -481,14 +492,13 @@ function overflowAction(handlers: CommandHandlers, id: IconCommandId, label: str
 }
 
 /** Un bouton qui porte une commande du registre : nom, icône, raccourci et état en viennent. */
-function CommandButton({ id, handlers, segment, atEnd, above }: {
-  id: IconCommandId; handlers: CommandHandlers; segment?: boolean; atEnd?: boolean; above?: boolean;
+function CommandButton({ id, handlers, ...look }: CommandLook & {
+  id: IconCommandId; handlers: CommandHandlers;
 }): JSX.Element {
   const handler = handlers[id];
   const hint = shortcutLabel(id);
   return <IconButton
     icon={iconOf(id)} label={spec(id).label} disabled={!isEnabled(handlers, id)} onClick={handler.run}
     {...(hint === undefined ? {} : { hint })}
-    {...(handler.checked === undefined ? {} : { pressed: handler.checked })}
-    {...(segment === undefined ? {} : { segment })} {...(atEnd === undefined ? {} : { atEnd })} {...(above === undefined ? {} : { above })} />;
+    {...(handler.checked === undefined ? {} : { pressed: handler.checked })} {...look} />;
 }

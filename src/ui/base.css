@@ -60,6 +60,20 @@ button, input, select, textarea, a {
  */
 
 textarea { font: inherit; color: inherit; }
+
+/* Une case à cocher unique, dans les deux modes. La coche est un masque : sa
+   couleur vient des jetons, comme tout le reste. */
+input[type=checkbox] {
+  appearance: none; display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; margin: 0;
+  background: var(--field-bg); border: 1px solid var(--text-tertiary); border-radius: 5px; cursor: pointer;
+}
+input[type=checkbox]:hover { border-color: var(--text-primary); }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::before {
+  content: ''; width: 10px; height: 10px; background: var(--on-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.4 4 7.8 8.5 2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (forced-colors: active) { input[type=checkbox] { appearance: auto; } }
 @media (pointer: coarse) {
   button { min-height: 40px; }
   input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px; min-height: 40px; }

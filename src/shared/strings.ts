@@ -50,6 +50,7 @@ export const TOOLBAR = {
   zoomFit: 'Ajuster à la fenêtre',
   toolbar: 'Barre d’outils',
   tools: 'Outils de création',
+  editing: 'Modifier',
   zoom: 'Zoom de la vue',
   modeEdit: 'Édition',
   modePresent: 'Présentation',
@@ -59,9 +60,13 @@ export const TOOLBAR = {
 } as const;
 
 export const CANVAS = {
-  emptyTitle: 'Votre frise est prête.',
-  emptyHint:
-    'Choisissez l’outil Événement ou Période dans la barre d’outils, puis cliquez sur la frise. Faites glisser le fond pour naviguer.',
+  emptyTitle: 'Votre frise commence ici.',
+  emptyHint: 'Ajoutez un premier événement ou une première période, ou partez d’une frise déjà faite.',
+  placeEvent: 'Où placer cet événement ?',
+  placeEventHint: 'Cliquez sur la feuille, à la bonne date. Vous écrirez son nom aussitôt.',
+  placePeriod: 'De quand à quand ?',
+  placePeriodHint: 'Faites glisser sur la feuille, du début à la fin de la période.',
+  fromTemplate: 'Partir d’un modèle',
 } as const;
 
 export const START = {

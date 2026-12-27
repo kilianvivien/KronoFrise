@@ -6,7 +6,7 @@
 .message { flex: none; margin: 0; padding: var(--space-2) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--chrome-bg); border-top: 1px solid var(--hairline); }
 .tray { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); max-height: 30%; overflow-y: auto; padding: var(--space-1) var(--space-4) var(--space-4); background: var(--chrome-bg); }
 .label {
-  height: 32px; max-width: 320px; padding: 0 var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
+  height: 34px; max-width: 320px; box-shadow: var(--shadow-panel); padding: 0 var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
   color: var(--text-primary); background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control);
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
@@ -15,7 +15,6 @@
 .label[data-wrong=true] { border-color: var(--danger); }
 .label[data-lifted=true] { visibility: hidden; }
 .ghost { position: fixed; z-index: 30; display: grid; place-items: center; pointer-events: none; box-shadow: var(--shadow-drag); opacity: .95; }
-/* Pendant le quiz la barre sert à chaque instant : elle ne s'efface pas. */
-.bar { opacity: 1; flex-wrap: nowrap; overflow-x: auto; }
-.bar button { white-space: nowrap; }
+/* Pendant le quiz la barre sert à chaque instant : elle prend sa place sous les étiquettes, sans flotter. */
+.bar { align-self: stretch; justify-content: safe center; max-width: none; margin: 0; overflow-x: auto; background: var(--chrome-bg); border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 @media (pointer: coarse) { .label { height: 44px; } }

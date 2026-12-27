@@ -227,3 +227,10 @@ export function cachedMeasurer(inner: Measurer): Measurer {
     },
   };
 }
+
+/**
+ * Dates et graduations sont dessinées en chiffres tabulaires (renderer/style.ts),
+ * que le canevas 2D ne sait pas demander. Tous les chiffres y ont la largeur du
+ * zéro : sans cette substitution, « 18 juin 1815 » débordait de son étiquette.
+ */
+export const tabular = (text: string): string => text.replace(/\d/g, '0');

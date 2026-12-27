@@ -151,7 +151,7 @@ function drawLine(context: PdfContext, x1: number, y1: number, x2: number, y2: n
     start: { x: x(frame, x1), y: y(frame, y1) },
     end: { x: x(frame, x2), y: y(frame, y2) },
     thickness: (options.lineWidth ?? 1) * frame.scale,
-    color: color(options.stroke ?? 'var(--text-primary)'),
+    color: color(options.stroke ?? 'var(--ink)'),
     ...(options.dash === undefined ? {} : { dashArray: options.dash.map((value) => value * frame.scale) }),
     ...(options.opacity === undefined ? {} : { opacity: options.opacity }),
   });
@@ -375,7 +375,7 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
     ? themeColors(period.color, theme).text
     : paint.text;
   const width = Math.max(period.x1 - period.x0, 1);
-  const stroke = masked ? 'var(--text-tertiary)' : base;
+  const stroke = masked ? 'var(--ink-faint)' : base;
   const dash = masked ? [3, 3] : undefined;
 
   if (period.shape === 'bracket') {
@@ -453,7 +453,7 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
     ...(gradient ? {} : patterned || fill === 'transparent'
       ? { fill: masked ? theme.paper : themeColors(event.color, theme).fill }
       : { fill }),
-    stroke: masked ? 'var(--text-tertiary)' : base,
+    stroke: masked ? 'var(--ink-faint)' : base,
     lineWidth: 1,
     radius: chipRadius,
     ...(masked ? { dash: [3, 3] } : {}),
@@ -499,7 +499,7 @@ function drawConnector(context: PdfContext, event: SceneEvent): void {
 
 function drawMaskLine(context: PdfContext, px: number, py: number, width: number): void {
   drawLine(context, px, py + MASK_BASELINE_DROP, px + width, py + MASK_BASELINE_DROP, {
-    stroke: 'var(--text-tertiary)', lineWidth: 1,
+    stroke: 'var(--ink-faint)', lineWidth: 1,
   });
 }
 

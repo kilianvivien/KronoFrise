@@ -1,9 +1,10 @@
 /* Frise partagée — DESIGN.md §15. */
-.toolbar { display: flex; flex: 0 0 48px; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); overflow-x: auto; background: var(--chrome-bg); border-bottom: 1px solid var(--hairline); }
+.toolbar { display: flex; flex: 0 0 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); overflow-x: auto; }
+.main { padding-bottom: var(--space-2); }
 .toolbar h1 { min-width: 80px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-title); font-weight: 600; }
 .toolbar button { display: inline-flex; align-items: center; gap: 6px; }
-.readOnly { flex-shrink: 0; color: var(--text-secondary); }
-.card { bottom: var(--space-5); }
+.readOnly { flex-shrink: 0; padding: 2px var(--space-2); color: var(--text-secondary); background: var(--chrome-bg-inset); border-radius: 999px; font-size: var(--fs-caption); }
+.card { top: var(--space-4); }
 .card > button { float: right; }
 .notice { display: grid; place-content: center; justify-items: center; gap: var(--space-3); height: 100dvh; padding: var(--space-5); text-align: center; color: var(--text-secondary); }
 .notice h1 { margin: 0; font-size: var(--fs-display); color: var(--text-primary); }

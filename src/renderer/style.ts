@@ -23,23 +23,23 @@ export const FS_UI = 13;
 export const FS_CAPTION = 11;
 
 export const baselineStyle: CSSProperties = {
-  stroke: 'var(--text-primary)',
+  stroke: 'var(--ink)',
   strokeWidth: 1.5,
   strokeLinecap: 'butt',
 };
 
 export const tickMajorStyle: CSSProperties = {
-  stroke: 'var(--text-primary)',
+  stroke: 'var(--ink)',
   strokeWidth: 1,
 };
 
 export const tickMinorStyle: CSSProperties = {
-  stroke: 'var(--text-tertiary)',
+  stroke: 'var(--ink-faint)',
   strokeWidth: 1,
 };
 
 export const tickLabelStyle: CSSProperties = {
-  fill: 'var(--text-secondary)',
+  fill: 'var(--ink-muted)',
   fontFamily: FONT_DOC,
   fontSize: FS_CAPTION,
   fontVariantNumeric: 'tabular-nums',
@@ -48,18 +48,18 @@ export const tickLabelStyle: CSSProperties = {
 
 /** Élément masqué (fiche élève) — DESIGN.md §5 : papier, bord 1 px en tirets. */
 export const maskedChipStyle = {
-  stroke: 'var(--text-tertiary)',
+  stroke: 'var(--ink-faint)',
   strokeDasharray: MASK_DASH,
 } as const;
 
 export const coupureStyle: CSSProperties = {
-  stroke: 'var(--text-secondary)',
+  stroke: 'var(--ink-muted)',
   strokeWidth: 1.5,
   strokeLinecap: 'round',
 };
 
 export const laneNameStyle: CSSProperties = {
-  fill: 'var(--text-tertiary)',
+  fill: 'var(--ink-faint)',
   fontFamily: FONT_DOC,
   fontSize: FS_CAPTION,
   fontWeight: 600,
@@ -120,20 +120,20 @@ export function periodDatesStyle(color: string): CSSProperties {
  * qu'un titre posé sur *Craie* s'écrit à la craie sans règle propre.
  */
 export const titleStyle: CSSProperties = {
-  fill: 'var(--text-primary)',
+  fill: 'var(--ink)',
   fontFamily: FONT_DOC,
   fontSize: TITLE_FONT_SIZE,
   fontWeight: 600,
 };
 
 export const titleSubtitleStyle: CSSProperties = {
-  fill: 'var(--text-secondary)',
+  fill: 'var(--ink-muted)',
   fontFamily: FONT_DOC,
   fontSize: TITLE_SUBTITLE_SIZE,
 };
 
 export const titleMetaStyle: CSSProperties = {
-  fill: 'var(--text-tertiary)',
+  fill: 'var(--ink-faint)',
   fontFamily: FONT_DOC,
   fontSize: TITLE_META_SIZE,
   fontVariantNumeric: 'tabular-nums',

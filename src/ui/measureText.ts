@@ -11,8 +11,9 @@
  * recalculait ensuite. La fonte du système, elle, n'a pas de fichier : le
  * canevas reste le seul moyen de la mesurer juste.
  */
-import { approximateMeasurer, cachedMeasurer, type Measurer } from '../layout/measure';
+import { approximateMeasurer, cachedMeasurer, tabular, type Measurer } from '../layout/measure';
 import { DEFAULT_FACE, faceById } from '../shared/faces';
+import { CAPTION_FONT_SIZE } from '../layout/ticks';
 import { FONT_UI } from '../renderer/style';
 
 function createCanvasMeasurer(): Measurer {
@@ -23,7 +24,7 @@ function createCanvasMeasurer(): Measurer {
     measure(text, fontSize, weight = 400, face = DEFAULT_FACE) {
       if (faceById(face).table !== undefined) return approximateMeasurer.measure(text, fontSize, weight, face);
       context.font = `${weight} ${fontSize}px ${uiFamily === '' ? FONT_UI : uiFamily}`;
-      return context.measureText(text).width;
+      return context.measureText(fontSize === CAPTION_FONT_SIZE ? tabular(text) : text).width;
     },
   };
 }

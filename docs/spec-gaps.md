@@ -31,6 +31,12 @@ l'échelle d'espacement de §2 : bande = 120 px, rangée d'empilement = 28 px,
 axe placé sous les bandes, marge de canevas = `--space-5` (24 px). Constantes
 nommées dans `layout/metrics.ts`.
 
+**Révision (décembre 2026) :** chaque rangée prend la hauteur de *son* plus grand
+élément. La bande entière prenait celle de la plus haute carte : une seule
+image dans « La Révolution française » portait quatorze rangées à 48 px et
+poussait l'axe hors de l'écran. Les fichiers ne changent pas, seule la
+disposition se resserre.
+
 ## 4. Fixture d'import MiCetF — relevée en M3
 
 Le format réel a été relevé sur micetf.fr/frise (clé `micetf.frise.v1`) et

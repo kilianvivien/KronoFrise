@@ -6,35 +6,31 @@
 .highlight { fill: none; stroke: var(--accent); stroke-width: 2.5px; pointer-events: none; }
 
 .card {
-  position: absolute; left: var(--space-5); bottom: 72px; max-width: 420px; padding: var(--space-4);
+  /* En haut à droite : une frise s'empile depuis l'axe, le bas est toujours pris. */
+  position: absolute; top: var(--space-5); right: var(--space-5); max-width: 380px; padding: 20px;
   background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-panel);
   box-shadow: var(--shadow-popover); color: var(--text-primary);
 }
-.card h2 { margin: 0 0 var(--space-1); font-size: var(--fs-display); font-weight: 600; }
+.card h2 { margin: 0 0 var(--space-1); font-size: var(--fs-display); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
 .card p { margin: 0 0 var(--space-2); color: var(--text-secondary); }
 .card img { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius-card); margin: var(--space-3) 0; }
 .dates { font-variant-numeric: tabular-nums; }
 
 .bar {
-  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
-  height: 48px; flex: 0 0 48px; padding: 0 var(--space-3);
-  background: var(--chrome-bg); border-top: 1px solid var(--hairline); opacity: .55; transition: opacity var(--motion-ui) var(--ease-ui);
+  display: flex; flex: none; align-items: center; align-self: center; justify-content: center; gap: var(--space-1);
+  height: 46px; max-width: calc(100% - 24px); margin: var(--space-1) 0 var(--space-3); padding: 0 var(--space-2);
+  background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-panel); box-shadow: var(--shadow-popover);
 }
-.bar:hover, .bar:focus-within { opacity: 1; }
 .bar button {
-  min-width: 28px; height: 28px; padding: 0 var(--space-3); color: var(--text-primary);
-  background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-width: var(--control-height); height: var(--control-height); padding: 0 var(--space-3);
+  color: var(--text-primary); background: transparent; border: 0; border-radius: var(--radius-control); font-weight: 500; white-space: nowrap; cursor: pointer;
 }
 .bar button:hover { background: var(--chrome-hover); }
-.bar button[aria-pressed=true] { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
-.bar button:disabled { opacity: .4; pointer-events: none; }
-.counter { min-width: 120px; text-align: center; font-size: var(--fs-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-
-@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
-
-/* Barre de commandes : icônes, séparateur, alignement centré. */
-.bar button { display: inline-flex; align-items: center; gap: 6px; }
-.bar .icon { width: 28px; padding: 0; justify-content: center; color: var(--text-secondary); }
-.bar .icon:hover:not(:disabled) { color: var(--text-primary); }
-.bar .separator { width: 1px; height: 16px; margin: 0 var(--space-2); background: var(--hairline); }
+.bar button[aria-pressed=true] { color: var(--accent); background: var(--accent-tint); }
+.bar button:disabled { opacity: .36; pointer-events: none; }
 .bar button svg { flex: 0 0 16px; }
+.bar .icon { width: var(--control-height); padding: 0; justify-content: center; color: var(--text-secondary); }
+.bar .icon:hover:not(:disabled) { color: var(--text-primary); }
+.bar .separator { flex: 0 0 1px; height: 18px; margin: 0 var(--space-2); background: var(--hairline); }
+.counter { min-width: 104px; text-align: center; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .bar { height: 56px; } .bar button { height: 44px; min-width: 44px; } }

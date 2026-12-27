@@ -4,7 +4,7 @@
  * Le même canevas que l'éditeur, en lecture seule. Rien n'est enregistré sur
  * l'appareil tant que le lecteur ne demande pas sa propre copie.
  */
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { Suspense, useEffect, useMemo, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { itemDatesText } from '../core/search';
 import { fitInsets } from '../layout/fit';
@@ -15,7 +15,7 @@ import { EditorCanvas } from './EditorCanvas';
 import { Icon } from './icons';
 import { canvasMeasurer } from './measureText';
 import { Presentation } from './Presentation';
-import { Quiz } from './Quiz';
+import { Quiz } from './lazy';
 import { EDITOR, SHARE } from './strings';
 import editorStyles from './Editor.module.css';
 import stage from './Presentation.module.css';
@@ -42,7 +42,7 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
       <button className={editorStyles.button} onClick={() => setMode('quiz')}><Icon name="quiz" />{SHARE.quiz}</button>
       <button className={editorStyles.primary} onClick={onEdit}><Icon name="edit" />{SHARE.edit}</button>
     </header>
-    <main className={editorStyles.main}>
+    <main className={`${editorStyles.main} ${styles.main}`}>
       <EditorCanvas readOnly tool="auto" setTool={noTool} insets={insets} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setWidth} focusItem={null} />
       {item && <aside className={`${stage.card} ${styles.card}`} aria-live="polite">
         <button className={editorStyles.icon} aria-label={SHARE.cardClose} title={SHARE.cardClose} onClick={() => editorStore.getState().select([])}><Icon name="close" /></button>
@@ -54,6 +54,6 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
     <footer className={editorStyles.footer}><span className={editorStyles.hint}><span className={editorStyles.desktopHint}>{SHARE.hint}</span><span className={editorStyles.touchHint}>{SHARE.touchHint}</span></span>
       <span>{EDITOR.zoomPercent(zoom)}</span></footer>
     {mode === 'present' && <Presentation onExit={back} />}
-    {mode === 'quiz' && <Quiz onExit={back} />}
+    {mode === 'quiz' && <Suspense><Quiz onExit={back} /></Suspense>}
   </div>;
 }

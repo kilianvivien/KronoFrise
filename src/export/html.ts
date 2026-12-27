@@ -132,9 +132,9 @@ export async function exportHtml(doc: KronoDocument, options: HtmlOptions): Prom
   #frise [data-item-id] { cursor: pointer; }
   .krono-highlight { fill: none; stroke: var(--accent, ${token('--accent')}); stroke-width: 2.5px; pointer-events: none; }
   #krono-card {
-    position: fixed; left: 24px; bottom: 64px; max-width: min(380px, calc(100vw - 48px)); padding: 16px;
+    position: fixed; top: 24px; right: 24px; max-width: min(380px, calc(100vw - 48px)); padding: 16px;
     background: var(--field-bg, ${token('--field-bg')}); border: 1px solid var(--hairline, ${token('--hairline')});
-    border-radius: 10px; box-shadow: 0 4px 16px rgba(44, 41, 37, .14);
+    border-radius: 14px; box-shadow: 0 2px 6px rgba(44, 41, 37, .08), 0 12px 32px rgba(44, 41, 37, .16);
   }
   #krono-card h2 { margin: 0 0 4px; font-size: 20px; }
   #krono-card p { margin: 0 0 8px; color: var(--text-secondary, ${token('--text-secondary')}); }
