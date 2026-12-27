@@ -19,6 +19,7 @@ import { Quiz } from './lazy';
 import { EDITOR, SHARE } from './strings';
 import editorStyles from './Editor.module.css';
 import stage from './Presentation.module.css';
+import { useCamera } from './useCamera';
 import styles from './SharedView.module.css';
 
 const noTool = (): void => {};
@@ -27,7 +28,8 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
   const doc = useStore(editorStore, (state) => state.document);
   const selection = useStore(editorStore, (state) => state.selection);
   const [mode, setMode] = useState<'view' | 'present' | 'quiz'>(start);
-  const [zoom, setZoom] = useState(1), [pan, setPan] = useState(0), [width, setWidth] = useState(800);
+  const { zoom, pan, setZoom, setPan, glide } = useCamera();
+  const [width, setWidth] = useState(800);
   const insets = useMemo(() => fitInsets(doc, width, canvasMeasurer), [doc, width]);
   useEffect(() => { platform().setWindowState({ title: doc.meta.title, edited: false }); }, [doc.meta.title]);
   const item = selection.length === 1 ? doc.items.find((candidate) => candidate.id === selection[0]) : undefined;
@@ -43,7 +45,7 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
       <button className={editorStyles.primary} onClick={onEdit}><Icon name="edit" />{SHARE.edit}</button>
     </header>
     <main className={`${editorStyles.main} ${styles.main}`}>
-      <EditorCanvas readOnly tool="auto" setTool={noTool} insets={insets} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setWidth} focusItem={null} />
+      <EditorCanvas readOnly tool="auto" setTool={noTool} insets={insets} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setWidth} focusItem={null} glide={glide} />
       {item && <aside className={`${stage.card} ${styles.card}`} aria-live="polite">
         <button className={editorStyles.icon} aria-label={SHARE.cardClose} title={SHARE.cardClose} onClick={() => editorStore.getState().select([])}><Icon name="close" /></button>
         <h2>{item.label}</h2>

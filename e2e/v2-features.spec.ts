@@ -199,3 +199,49 @@ test('exporte un tableau, un texte et des cartes', async ({ page }) => {
   await expect(dialog.getByRole('status')).toHaveText('2 pages');
   expect((await save()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
 });
+
+test('la première visite ouvre l’accueil, qui mène à la prise en main', async ({ page }) => {
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Découvrir KronoFrise' });
+  await expect(dialog.getByRole('heading', { name: 'Bienvenue dans KronoFrise' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Suivant' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('heading', { name: 'Cliquez, nommez, déplacez' })).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.getByRole('heading', { name: 'Bienvenue dans KronoFrise' })).toBeVisible();
+  for (let i = 0; i < 6; i++) await dialog.getByRole('button', { name: 'Suivant' }).click();
+  await expect(dialog.getByRole('button', { name: /^Essayer pas à pas/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.modalGhost')).toHaveCount(0);
+  expect(await page.evaluate(() => window.localStorage.getItem('kronofrise:tutorial'))).not.toBe('done');
+});
+
+test('fermer l’accueil suffit : il ne revient que sur demande', async ({ page }) => {
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Découvrir KronoFrise' });
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(4, 300);
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Frise chronologique' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: /^Découvrir KronoFrise/ }).click();
+  await expect(dialog).toBeVisible();
+});
+
+test('des zooms rapides s’additionnent, puis tout afficher revient à 100 %', async ({ page }) => {
+  await openEditor(page);
+  const zoom = page.getByRole('button', { name: /^Tout afficher|^Ajuster/ });
+  const plus = page.getByRole('button', { name: 'Zoomer', exact: true });
+  await plus.click();
+  await expect(zoom).not.toHaveText('100 %');
+  await page.waitForTimeout(400);
+  const once = parseFloat((await zoom.innerText()).replace(/\s/g, '')) / 100;
+  await zoom.click();
+  await expect(zoom).toHaveText('100 %');
+  await plus.evaluate((button: HTMLElement) => { button.click(); button.click(); });
+  await expect.poll(async () => parseFloat((await zoom.innerText()).replace(/\s/g, '')) / 100).toBeCloseTo(once * once, 1);
+});

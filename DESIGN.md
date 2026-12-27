@@ -254,7 +254,16 @@ Picker UI: 6×2 grid of 20px circles, 6px gap, selected = 2px `--accent` ring at
 | Period edge, coupure handle | `ew-resize` / `col-resize` |
 | Panning (Space held) | `grab`/`grabbing` |
 
-Motion rules: UI transitions 140ms `ease-out` (panel collapse, hover fades). Camera moves (zoom-to-fit, presentation steps) 240ms `cubic-bezier(0.2, 0, 0, 1)`; presentation-mode step transitions 600ms same curve. Layout reflow after a drop animates item positions 140ms. Nothing else animates. No spring physics, no scale-on-hover, no parallax.
+Motion rules. Motion explains where something came from or went; it is never decoration, never loops, and never delays an action.
+
+- **Tokens only** (`tokens.css`): 140ms for state changes (hover, focus, fades), 240ms `--ease-camera` for anything that travels, 600ms for a presentation step, 700ms for the onboarding scene. No other durations except stagger delays (≤ 150ms in total) and the empty-page drawing.
+- **A command travels, a gesture does not.** Zoom buttons, « Tout afficher » and find glide the camera in 240ms around the centre of the view. Wheel, pinch, drag and minimap apply directly, and cancel any glide.
+- **Arrivals**: surfaces fade in with an 8px rise and 1.5% of scale; dialogs also fade out (an inert copy, 140ms, the app underneath already responds). A created or restored item fades in on the canvas. Library tiles stagger by 30ms.
+- **Exclusive choices**: the thumb of a segmented control slides to the new choice.
+- **Press**: a button shrinks to 97% while held. No other scale change, none on hover.
+- Layout reflow after a drop: 140ms. Panels collapse in 240ms.
+- No springs, no bounce, no parallax. Exports never contain motion.
+- `prefers-reduced-motion`: everything lands on its final state at once.
 
 ## 9. Voice & microcopy (`strings.ts`)
 
@@ -328,3 +337,14 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 
 - Six formats on a 3 × 2 grid. The PDF offers three contents as a segmented choice: « La frise », « À découper », « Cartes à réviser ».
 - Cards: A4 portrait, 8 or 10 per page, 6mm padding, label at 17pt and dates at 20pt at most, shrinking to 8pt and then cut with « … ». A 2pt rule in the item’s colour on the front. Dashed cut lines on the front only.
+
+## 20. Onboarding (« Découvrir KronoFrise »)
+
+- Shown on the first visit, and again from the « ? » button. An 820px dialog; a click on the backdrop does not close it, Escape and × do.
+- **One frise, seven chapters.** The illustration is a single mini-frise that is never unmounted: it builds itself, gets a new event, stretches to Prehistory, is presented, blanked and refilled, then becomes a printed sheet. Continuity between chapters is the point; never cut to a different picture.
+- It is drawn with the app's own paper, palette and wording, so what is learned here is recognised in the editor.
+- Each chapter plays once (5s at most) and holds a still that is meaningful alone; « Revoir » replays it. With reduced motion only that still is shown.
+- Text: a title and two lines at most, under the illustration. The drawing is `aria-hidden`; the text says the same thing and is announced.
+- Navigation: « Suivant » (focused), « Précédent », dots, ← →, swipe on a touch screen. The dialog keeps its height, so buttons do not move under the pointer.
+- On a phone the scene shows a narrower window that follows the action, rather than shrinking the text.
+- The last chapter offers three ways in: the hands-on tutorial (four gestures), the templates, an empty page.

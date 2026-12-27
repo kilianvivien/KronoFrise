@@ -29,8 +29,10 @@ import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
 import { CommandPalette } from './CommandPalette';
 import type { Mode } from './mode';
+import { useCamera } from './useCamera';
+import { Segments } from './Segments';
 import { focusCamera } from './presentationCamera';
-import { MergeDialog, Quiz, ShareDialog, WikidataDialog } from './lazy';
+import { MergeDialog, Onboarding, Quiz, ShareDialog, WikidataDialog } from './lazy';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
@@ -81,7 +83,9 @@ export function Editor(): JSX.Element {
   const [wikidata, setWikidata] = useState(false);
   const [merging, setMerging] = useState(false);
   const [reviewing, setReviewing] = useState(false);
-  const [zoom, setZoom] = useState(1), [pan, setPan] = useState(0);
+  const { zoom, pan, setZoom, setPan, glide, target } = useCamera();
+  /** l'accueil montre, puis la prise en main fait faire */
+  const [practice, setPractice] = useState(false);
   const [sidebar, setSidebar] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
   const [inspector, setInspector] = useState(() => !window.matchMedia('(max-width: 1100px)').matches);
   const toggleSidebar = useCallback(() => {
@@ -101,7 +105,7 @@ export function Editor(): JSX.Element {
     if (window.matchMedia('(max-width: 1100px)').matches) setSidebar(false);
   }, []);
   const [laneId, setLaneId] = useState<string | null>(null);
-  const [focusItem, setFocusItem] = useState<{ id: string; serial: number } | null>(null);
+  const [focusItem, setFocusItem] = useState<{ id: string; serial: number; zoom?: number } | null>(null);
   const [canvasWidth, setCanvasWidth] = useState(800);
   const insets = useMemo(() => fitInsets(state.document, canvasWidth, canvasMeasurer), [state.document, canvasWidth]);
   const [sidebarWidth, setSidebarWidth] = useState(264);
@@ -151,14 +155,16 @@ export function Editor(): JSX.Element {
   const scale = useMemo(() => makeScale(state.document.axis, canvasWidth, pan, zoom, insets), [state.document.axis, canvasWidth, pan, zoom, insets]);
   const scaleRef = useRef(scale);
   useLayoutEffect(() => { scaleRef.current = scale; }, [scale]);
-  const fit = useCallback(() => { setZoom(1); setPan(0); }, []);
+  const fit = useCallback(() => glide({ zoom: 1, pan: 0 }, scaleRef.current.width), [glide]);
   const stepZoom = useCallback((factor: number) => {
     // SPEC? Toolbar zoom anchors the viewport centre; wheel zoom anchors the pointer.
     const current = scaleRef.current, width = current.width;
-    const next = Math.max(1, Math.min(5000, current.zoom * factor));
+    const next = Math.max(1, Math.min(5000, target().zoom * factor));
     const nextScale = makeScale(editorStore.getState().document.axis, width, 0, next, insets);
-    setPan(clampPan(nextScale, nextScale.timeToX(current.xToTime(width / 2)) - width / 2)); setZoom(next);
-  }, [insets]);
+    const { pan: aimed, zoom: from } = target();
+    const centre = makeScale(editorStore.getState().document.axis, width, aimed, from, insets).xToTime(width / 2);
+    glide({ zoom: next, pan: clampPan(nextScale, nextScale.timeToX(centre) - width / 2) }, width);
+  }, [glide, insets, target]);
   // La barre d'état est un `role="status"` : nommer l'élément unique y fait
   // annoncer sa date à chaque décalage aux flèches, sinon le clavier déplaçait
   // en silence.
@@ -214,8 +220,8 @@ export function Editor(): JSX.Element {
   const showItem = (item: Item): void => {
     if (state.document.lanes.some((lane) => lane.id === item.laneId && lane.collapsed)) state.dispatch({ name: 'updateLane', laneId: item.laneId, patch: { collapsed: false } });
     state.select([item.id]); setLaneId(null);
-    setZoom(focusCamera(state.document, item, canvasWidth, insets).zoom);
-    setFocusItem((previous) => ({ id: item.id, serial: (previous?.serial ?? 0) + 1 }));
+    const { zoom } = focusCamera(state.document, item, canvasWidth, insets);
+    setFocusItem((previous) => ({ id: item.id, zoom, serial: (previous?.serial ?? 0) + 1 }));
   };
   const remove = useCallback(() => {
     const current = editorStore.getState();
@@ -315,7 +321,7 @@ export function Editor(): JSX.Element {
     'view.zoomIn': { run: () => stepZoom(1.5), enabled: zoom < 5000 },
     'view.zoomOut': { run: () => stepZoom(1 / 1.5), enabled: zoom > 1 },
     'view.zoomFit': { run: fit },
-    'help.tutorial': { run: () => setTutorialDone(false), enabled: ready },
+    'help.tutorial': { run: () => { changeMode('edit'); setPractice(false); setTutorialDone(false); }, enabled: ready },
   };
   // Le clavier passe par le registre (ui/commands.ts) : un raccourci y est
   // déclaré une fois, pour l'infobulle comme pour la touche. Un seul
@@ -361,18 +367,18 @@ export function Editor(): JSX.Element {
       {command('edit.delete')}
       <span className={styles.separator} />
       </div>
-      <div className={styles.group} role="group" aria-label={TOOLBAR.tools}>
+      <Segments className={styles.group} label={TOOLBAR.tools}>
         {command('tool.navigate', { segment: true })}
         <span data-tour="event-tool">{command('tool.event', { segment: true })}</span>
         {command('tool.period', { segment: true })}
-      </div>
+      </Segments>
       <div className={styles.editing}>{command('insert.wikidata')}</div>
       <span data-toolbar-spacer className={styles.spacer} />
       <div className={styles.desktopCommands} inert={compact}>
-      <div className={styles.group} role="group" aria-label={WORKSHEET.mode}>
+      <Segments className={styles.group} label={WORKSHEET.mode}>
         {MODE_COMMANDS.map((id) =>
           <span key={id} {...(id === 'mode.present' ? { 'data-tour': 'present-mode' } : {})}>{command(id, { segment: true, text: spec(id).label })}</span>)}
-      </div>
+      </Segments>
       <span className={styles.separator} />
       {command('file.library')}
       {command('file.open')}
@@ -399,7 +405,7 @@ export function Editor(): JSX.Element {
       {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={360} aria-valuenow={sidebarWidth} tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(Math.max(200, Math.min(360, sidebarWidth + (e.key === 'ArrowLeft' ? -10 : 10)))); } }}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(360, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
-      <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />
+      <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} glide={glide} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />
         <div className={styles.navigator}>
         <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} />
         <div className={styles.zoomGroup} role="group" aria-label={TOOLBAR.zoom}>
@@ -441,7 +447,9 @@ export function Editor(): JSX.Element {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
     {mode === 'present' && state.ready && <Presentation onExit={() => changeMode('edit')} />}
-    {tutorial && <Tutorial mode={mode} />}
+    {tutorial && practice && <Tutorial mode={mode} />}
+    {tutorial && !practice && <Suspense><Onboarding onClose={() => setTutorialDone(true)} onPractice={() => setPractice(true)}
+      onTemplates={() => { setTutorialDone(true); setLibrary(true); }} /></Suspense>}
     {(state.error || notice) && <div className={styles.notification} data-kind={state.error ? 'error' : 'notice'} role={state.error ? 'alert' : 'status'}>
       <Icon name={state.error ? 'close' : 'check'} />
       <span>{state.error || notice}</span>

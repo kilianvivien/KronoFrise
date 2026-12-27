@@ -23,6 +23,7 @@ import { canvasMeasurer } from './measureText';
 import { Icon } from './icons';
 import { PALETTE } from './palette';
 import { moveSelection, precisionAt, selectedStart, snapDate } from './canvasMath';
+import type { Camera } from './presentationCamera';
 import { useReflow } from './useReflow';
 import styles from './Editor.module.css';
 
@@ -30,7 +31,7 @@ import { backgroundIntent, createsEvent, type Tool } from './gesturePolicy';
 import { CanvasPointers, pinchZoom } from './canvasPointers';
 export type { Tool } from './gesturePolicy';
 interface Props {
-  insets: ScaleInsets; onWidth: (width: number) => void; focusItem: { id: string; serial: number } | null;
+  insets: ScaleInsets; onWidth: (width: number) => void; focusItem: { id: string; serial: number; zoom?: number } | null; glide: (to: Camera, width: number) => void;
   tool: Tool; setTool: (tool: Tool) => void; zoom: number; setZoom: (zoom: number) => void; pan: number; setPan: (pan: number) => void;
   /** fiche élève : les masques deviennent des lignes à compléter */
   worksheet?: boolean;
@@ -48,7 +49,7 @@ interface Gesture {
 }
 interface Editing { id: string; value: string; created?: Item }
 
-export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, insets, worksheet = false, readOnly = false, onTemplates }: Props): JSX.Element {
+export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, glide, insets, worksheet = false, readOnly = false, onTemplates }: Props): JSX.Element {
   const state = useStore(editorStore);
   const doc = state.preview ?? state.document;
   const theme = themeById(doc.themeId);
@@ -95,8 +96,8 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     if (!item) return;
     const start = toFractionalYear(item.kind === 'event' ? item.date : item.start);
     const time = item.kind === 'event' ? start : (start + toFractionalYear(item.end)) / 2;
-    const unpanned = makeScale(state.document.axis, size.width, 0, zoom, insets);
-    setPan(clampPan(unpanned, unpanned.timeToX(time) - size.width / 2));
+    const unpanned = makeScale(state.document.axis, size.width, 0, focusItem.zoom ?? zoom, insets);
+    glide({ zoom: focusItem.zoom ?? zoom, pan: clampPan(unpanned, unpanned.timeToX(time) - size.width / 2) }, size.width);
     const lane = scene.lanes.find((lane) => lane.id === item.laneId);
     if (lane && host.current) host.current.scrollTop = Math.max(0, lane.anchorY - size.height + 80);
     // A focus request is one camera action, not a camera lock on each render.

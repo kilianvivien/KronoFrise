@@ -17,7 +17,17 @@
 | Aller-retour du tableau | Trois frises de référence exportées puis réimportées |
 | Interface | Captures avant / après : clair, sombre, neutre ; 1 400, 1 160, 820 et 390 px |
 
+## Accueil et animations
+
+- Les sept chapitres vus image par image (enregistrement de l'écran), en clair,
+  en sombre, sur téléphone (390 px) et avec les animations réduites.
+- Tests : `onboardingScene.test.ts` (image finale complète, durée, cadrage),
+  `presentationCamera.test.ts` (voyage de la caméra), trois parcours Playwright.
+
 ## Non vérifié
+
+- **La fluidité sur une vraie tablette ou un vieux poste de classe** : vue
+  seulement dans le Chromium de l'environnement de travail.
 
 - **Wikidata en vrai.** Le réseau de l'environnement de travail bloque
   `www.wikidata.org` et Wikimedia Commons. Le critère de sortie (« Jules
@@ -34,5 +44,5 @@
 
 ## Taille
 
-Quiz, partage, Wikidata et réunion de frises se chargent à leur première ouverture. Le fichier
-principal pèse 573 ko (183 ko compressé).
+Quiz, partage, Wikidata, réunion de frises et accueil se chargent à leur première ouverture.
+Le fichier principal pèse 579 ko (185 ko compressé), l'accueil 15 ko (6 ko).

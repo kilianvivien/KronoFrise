@@ -297,6 +297,10 @@ dialog:has(.setupForm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
 /* La poignée de redimensionnement s'allume sous le pointeur. */
 .sidebarResize { transition: background-color var(--motion-ui) var(--ease-ui); }
 
+/* Relecture : un groupe de points arrive en fondu. */
+.reviewGroup { transition: opacity var(--motion-camera) var(--ease-ui), transform var(--motion-camera) var(--ease-camera); }
+@starting-style { .reviewGroup { opacity: 0; transform: translateY(var(--motion-rise)); } }
+
 /* Le popover de l'axe surgit là où l'on a cliqué : un fondu suffit à le relier
    au geste, sans le faire glisser depuis le bord. */
 .axisPopover { transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-ui) var(--ease-ui); opacity: 1; }

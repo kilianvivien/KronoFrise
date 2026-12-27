@@ -428,12 +428,40 @@ export const FILLS = {
 } as const;
 
 /** Tutoriel d'accueil — PLAN.md M4 (ajout 1). Vouvoiement, verbes d'abord. */
+/** Accueil illustré — DESIGN.md §20. */
+export const ONBOARDING = {
+  title: 'Découvrir KronoFrise', progress: 'Chapitres',
+  next: 'Suivant', previous: 'Précédent', skip: 'Fermer l’accueil', replay: 'Revoir',
+  chapters: {
+    welcome: { title: 'Bienvenue dans KronoFrise', text: 'Des événements, des périodes, un axe : une frise se construit en quelques gestes. Aucun compte, et vos frises restent sur cet appareil.' },
+    place: { title: 'Cliquez, nommez, déplacez', text: 'Touche E, puis un clic : l’événement se pose à la date visée. Faites-le glisser, la date suit. Touche P pour une période.' },
+    elastic: { title: 'Un axe qui s’étire', text: 'De la Préhistoire à nos jours, une échelle régulière écrase tout. Une coupure ⫽ rend à chaque époque la place qu’elle mérite.' },
+    present: { title: 'Racontez au tableau', text: 'La Présentation passe en plein écran et va d’un élément au suivant avec les flèches. Avec « Révéler », la frise s’écrit au rythme du cours.' },
+    practice: { title: 'Faites-les travailler', text: 'La Fiche élève masque les libellés ou les dates, corrigé compris. Le Quiz fait replacer les étiquettes, et montre aussitôt les erreurs.' },
+    share: { title: 'Imprimez, partagez', text: 'Un PDF à la taille de la feuille ou du mur, un lien à projeter en QR code, des cartes à réviser. Le lien contient la frise : aucun serveur ne la reçoit.' },
+    start: { title: 'Par où commencer ?', text: 'Pour revoir cet accueil : le point d’interrogation, en bas à droite.' },
+  },
+  choices: {
+    practice: { title: 'Essayer pas à pas', text: 'Quatre gestes, sur votre frise.' },
+    template: { title: 'Partir d’un modèle', text: 'Du CM1 à la 3ᵉ, prêts à compléter.' },
+    blank: { title: 'Commencer librement', text: 'Une feuille blanche.' },
+  },
+  /** textes de l'illustration */
+  stage: {
+    marignan: 'Marignan', nantes: 'Édit de Nantes', bastille: 'Prise de la Bastille',
+    renaissance: 'Renaissance', louis: 'Louis XIV', prehistory: 'Préhistoire',
+    ancient: '3\u202F000\u202F000 av. J.-C.', fresh: NEW_ITEM_LABELS.event,
+    squeezed: 'Cinq siècles tiennent dans un pixel', overview: 'Vue d’ensemble',
+    sheet: 'PDF', link: 'Lien et QR code', cards: 'Cartes',
+  },
+} as const;
+
 export const TUTORIAL = {
   title: 'Prise en main',
   step: (index: number, total: number): string => `Étape ${index} sur ${total}`,
   skip: 'Passer',
   finish: 'Terminer',
-  restart: 'Revoir la prise en main',
+  restart: 'Découvrir KronoFrise',
   completed: 'Terminé',
   doneTitle: 'Vous savez construire une frise',
   done: 'Il ne reste qu’à l’exporter : ⌘E propose le PDF, la page web, le SVG et le PNG.',

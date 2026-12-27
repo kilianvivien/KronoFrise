@@ -127,3 +127,13 @@
   .header .close { width: 44px; height: 44px; }
   .header .secondary, .actions button, .levels button, .dialogActions button { min-height: 44px; }
 }
+
+/* Les vignettes arrivent l'une après l'autre, dans l'ordre de lecture. */
+.grid > * { animation: arrive var(--motion-camera) var(--ease-camera) backwards; }
+.grid > *:nth-child(2) { animation-delay: 30ms; }
+.grid > *:nth-child(3) { animation-delay: 60ms; }
+.grid > *:nth-child(4) { animation-delay: 90ms; }
+.grid > *:nth-child(5) { animation-delay: 120ms; }
+.grid > *:nth-child(n+6) { animation-delay: 150ms; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .grid > * { animation-delay: 0ms !important; } }

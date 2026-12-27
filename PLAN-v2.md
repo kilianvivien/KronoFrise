@@ -539,6 +539,13 @@ A double-sided PDF: event on the front, date on the back, 8 or 10 cards per
 A4 sheet with cut marks, mirrored for duplex printing. Reuses the exercise
 export and pdf-lib.
 
+### 5.16 Illustrated onboarding and motion pass ★★★ (added 2026-12-27, asked by Kilian)
+
+Shipped. Seven animated chapters around one mini-frise, then three ways in
+(hands-on tutorial, templates, empty page). The editor gains a travelling
+camera, sliding segmented controls, dialogs that fade out and items that fade
+in. Rules: DESIGN.md §8 and §20; choices: docs/spec-gaps.md §17.
+
 ### Explicitly **not** in v2
 
 - Real-time collaborative editing (CRDT): too large, and it needs a backend.

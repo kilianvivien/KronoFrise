@@ -530,6 +530,8 @@ préchargé par le service worker, si bien qu'exporter hors ligne fonctionne.
 
 ### 13.10 Transitions de l'interface (demande de Kilian, 31 août 2026)
 
+> Révisé en décembre 2026 : voir §17 et DESIGN.md §8.
+
 DESIGN.md §8 fixe déjà les règles — 140 ms `ease-out` pour l'interface, 240 ms
 pour la caméra, 600 ms pour un pas de présentation, « rien d'autre ne bouge » —
 mais elles n'étaient appliquées qu'à trois endroits, et à deux durées
@@ -878,3 +880,19 @@ per school level) ». Ce qui a été décidé en l'écrivant :
   −10 000 000 … 10 000. Un tableau remontant à la Préhistoire était refusé.
 - **Cartes** : A4 portrait seulement. Pas de numéro : dans l'ordre du temps, il
   donnerait la réponse.
+
+## 17. Accueil illustré et mouvement (demande de Kilian, décembre 2026)
+
+- **Deux temps** : l'accueil montre, la prise en main de §13.8 fait faire. Elle
+  n'est plus lancée d'office, c'est le premier des trois choix de fin. Fermer
+  l'accueil vaut « déjà vu ».
+- **DESIGN.md §8 assoupli** : l'ancienne règle, « rien d'autre ne bouge »,
+  interdisait ce qui est demandé. Restent proscrits les rebonds, les boucles et
+  tout mouvement qui ferait attendre.
+- **Caméra** : c'est le centre de la vue qui s'interpole, avec un zoom
+  géométrique. Des clics rapides sur « + » s'additionnent, car chacun part du
+  cadrage visé et non de l'image en cours.
+- **Fermeture des boîtes** : React les retire d'un coup ; une copie inerte
+  s'estompe à leur place. Pas de bibliothèque d'animation (liste fermée).
+- **Dates de l'illustration** : Renaissance 1492–1610 est une convention
+  d'illustration, comme Louis XIV 1643–1715 (règne).

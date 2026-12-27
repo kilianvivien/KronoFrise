@@ -4,7 +4,7 @@ import { antiquite, grandesPeriodes, revolution } from '../core/fixtures/index';
 import { makeScale } from '../layout/scale';
 import { toFractionalYear } from '../core/dates';
 import { itemEnd, itemStart } from '../core/document';
-import { easeCamera, focusCamera, interpolate, OVERVIEW } from './presentationCamera';
+import { easeCamera, focusCamera, glide, interpolate, OVERVIEW } from './presentationCamera';
 
 const WIDTH = 1200;
 const INSETS = { left: 16, right: 16 };
@@ -61,5 +61,18 @@ describe('caméra de présentation', () => {
     expect(easeCamera(0.5)).toBeGreaterThan(0.5);
     expect(easeCamera(-1)).toBe(0);
     expect(easeCamera(2)).toBe(1);
+  });
+});
+
+describe('voyage de la caméra dans l’éditeur', () => {
+  const centre = ({ zoom, pan }: { zoom: number; pan: number }): number => (pan + WIDTH / 2) / zoom;
+  it('garde le centre immobile quand on zoome sur place', () => {
+    const from = { zoom: 2, pan: 700 }, zoom = 5, to = { zoom, pan: centre(from) * zoom - WIDTH / 2 };
+    for (const progress of [0, 0.2, 0.5, 0.9]) expect(centre(glide(from, to, progress, WIDTH))).toBeCloseTo(centre(from), 6);
+  });
+  it('part du départ et arrive exactement à l’arrivée', () => {
+    const from = { zoom: 1, pan: 0 }, to = { zoom: 40, pan: 12_345 };
+    expect(glide(from, to, 0, WIDTH).pan).toBeCloseTo(0, 6);
+    expect(glide(from, to, 1, WIDTH)).toBe(to);
   });
 });

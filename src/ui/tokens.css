@@ -35,15 +35,17 @@
   /* ---- mouvement (DESIGN.md §8) ----
      Un seul endroit pour les durées, comme tokens.css l'est pour les couleurs :
      140 ms pour l'interface, 240 ms pour la caméra, 600 ms pour un pas de
-     présentation. `prefers-reduced-motion` les ramène toutes à zéro dans
-     base.css. Rien d'autre ne bouge. */
+     présentation, 700 ms pour la scène de l'accueil. `prefers-reduced-motion` les ramène toutes à zéro dans
+     base.css. */
   --motion-ui: 140ms;
   --motion-camera: 240ms;
   --motion-step: 600ms;
+  --motion-scene: 700ms;
+  --ease-scene: cubic-bezier(0.4, 0, 0.1, 1);
   --ease-ui: ease-out;
   --ease-camera: cubic-bezier(0.2, 0, 0, 1);
   /* Décalage d'entrée d'un panneau surgissant : discret, jamais un rebond. */
-  --motion-rise: 4px;
+  --motion-rise: 8px;
 
   --tooltip-bg: #2C2925;
   /* ---- chrome, light ---- */
@@ -79,6 +81,7 @@
   --shadow-panel:     0 1px 2px rgba(44, 41, 37, 0.10);
   --shadow-popover:   0 2px 6px rgba(44, 41, 37, 0.08), 0 12px 32px rgba(44, 41, 37, 0.16);
   --shadow-sheet:     0 1px 2px rgba(44, 41, 37, 0.06), 0 4px 16px rgba(44, 41, 37, 0.06); /* la feuille posée sur le chrome */
+  --shadow-sheet-drop: 0 3px 6px rgba(44, 41, 37, 0.14); /* la même, pour un filtre SVG */
   --shadow-modal:     0 4px 12px rgba(44, 41, 37, 0.10), 0 24px 64px rgba(44, 41, 37, 0.24);
   --shadow-drag:      0 6px 20px rgba(44, 41, 37, 0.18); /* item while dragging */
   --modal-backdrop:   rgba(44, 41, 37, 0.32);

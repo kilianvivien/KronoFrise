@@ -89,7 +89,7 @@
 .main { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 1px var(--space-2) 0; }
 .sidebar, .inspector {
   flex-shrink: 0; overflow-x: hidden; overflow-y: auto; background: var(--chrome-bg);
-  scrollbar-width: thin; scrollbar-color: var(--hairline) transparent; transition: width var(--motion-ui) var(--ease-ui);
+  scrollbar-width: thin; scrollbar-color: var(--hairline) transparent; transition: width var(--motion-camera) var(--ease-camera);
 }
 .sidebar { width: 240px; }
 .inspector { width: 280px; }
@@ -105,6 +105,10 @@
 .canvas:focus-visible { box-shadow: 0 0 0 2px var(--accent), var(--shadow-sheet); }
 .canvas[data-tool=event], .canvas[data-tool=period] { cursor: crosshair; }
 .canvas [data-item-id] { cursor: grab; }
+.canvas [data-item-id], .selection { transition: opacity var(--motion-camera) var(--ease-ui); }
+/* Un élément créé, ou rétabli, arrive en fondu : on voit où. */
+@starting-style { .canvas [data-item-id], .canvas .selection { opacity: 0; } }
+.canvas[data-dragging=true] [data-item-id] { transition: none; }
 .canvas [data-item-id] > rect { transition: stroke-width var(--motion-ui) var(--ease-ui); }
 .canvas [data-item-id]:hover > rect { stroke-width: 1.5px; }
 .canvas[data-tool=pan], .canvas[data-tool=pan] [data-item-id] { cursor: grab; }
@@ -226,4 +230,10 @@
   .hint { display: none; }
   .status { flex: 1 1 0; max-width: none; min-width: 0; }
 }
+/* L'illustration de la feuille vide se dessine une fois. */
+.emptyArt > * { animation: draw 600ms var(--ease-camera) backwards; }
+.emptyArt > *:nth-child(2) { animation-delay: 160ms; }
+@keyframes draw { from { opacity: 0; transform: translateY(6px); } }
+.notification > svg { animation: stamp var(--motion-camera) var(--ease-camera) 80ms backwards; }
+@keyframes stamp { from { opacity: 0; scale: .5; } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .7; } }

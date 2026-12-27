@@ -148,6 +148,8 @@ Ouvrez http://localhost:5173 — `/` est l'éditeur, `/?fixtures` affiche la gal
 
 > **Raccourcis qui changent tout** : `E` armer un événement · `P` armer une période · `⌘Z` / `⇧⌘Z` annuler/refaire · `⌘D` dupliquer · flèches pour décaler d'un cran (`⇧` ×10) · `Espace` + glisser pour naviguer · `⌘K` toutes les commandes · `⌘F` trouver un élément · `⌘1` / `⌘2` basculer plan/inspecteur.
 
+À la première ouverture, un accueil animé présente l'essentiel en sept étapes. Le bouton « ? », en bas à droite, le rouvre.
+
 ### Commandes disponibles
 
 | Commande | Effet |
