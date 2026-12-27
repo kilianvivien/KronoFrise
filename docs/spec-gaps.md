@@ -896,3 +896,27 @@ per school level) ». Ce qui a été décidé en l'écrivant :
   s'estompe à leur place. Pas de bibliothèque d'animation (liste fermée).
 - **Dates de l'illustration** : Renaissance 1492–1610 est une convention
   d'illustration, comme Louis XIV 1643–1715 (règne).
+
+## 18. Thèmes dessinés, représentations, film et guides (demande de Kilian, décembre 2026)
+
+- **`figure` reste dans `krono/1`** : champ optionnel, sans migration. Une
+  version antérieure de l'application refuserait toutefois un fichier qui le
+  contient si elle valide strictement ; la mise à jour est automatique.
+- **Représentations** : les bandes n'y sont pas dessinées (seul l'ordre des
+  éléments en tient compte), les motifs de remplissage sont simplifiés, et un
+  virage du serpentin ne compte pas de temps. Les coupures y sont signalées.
+- **Frise murale** : bandes et axe central seulement. Un cercle ou une spirale
+  se liraient mal en feuilles à assembler.
+- **Quiz, étiquettes, cartes** : toujours sur les bandes, dont les emplacements
+  sont faits pour cela.
+- **Film sans bibliothèque** : la liste des dépendances est fermée. Les
+  conteneurs MP4 et WebM et l'encodeur GIF sont écrits ici ; la compression
+  vidéo est celle du navigateur (WebCodecs). Sans elle, seul le GIF est proposé.
+- **Film muet** : ni musique, ni voix. Une narration enregistrée serait la suite
+  naturelle.
+- **GIF** : 12,5 images par seconde, 255 couleurs communes à tout le film, 480
+  pixels au plus. Au-delà, le fichier devient trop lourd pour un document.
+- **Conseils** : règles simples sur le document, sans mesure d'usage ni envoi.
+  Les délais sont un choix à éprouver en classe.
+- **Correction au passage** : l'épaisseur des traits du PDF était réduite deux
+  fois ; ils sont désormais comme à l'écran.

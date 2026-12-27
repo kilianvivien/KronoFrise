@@ -65,6 +65,7 @@
 .dot { stroke: var(--paper); stroke-width: 1.5; }
 .chip { transition: stroke-opacity var(--motion-camera) var(--ease-ui), filter var(--motion-ui) var(--ease-ui); }
 .chip[data-lifted=true] { filter: drop-shadow(var(--shadow-sheet-drop)); }
+.look { overflow: visible; filter: drop-shadow(var(--shadow-sheet-drop)); }
 .blank { fill: var(--paper); stroke: var(--ink-faint); stroke-dasharray: 4 3; }
 .tag { fill: var(--paper); stroke: var(--ink-faint); }
 .card { fill: var(--paper); stroke: var(--hairline); filter: drop-shadow(var(--shadow-sheet-drop)); }

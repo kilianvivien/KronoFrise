@@ -119,6 +119,10 @@
 
 /* La couleur et l'ombre se fondent, jamais la géométrie : la mise en page la
    calcule, et elle doit rester exacte à l'image près pendant un glissement. */
+.figureCanvas { overflow: hidden; }
+.figurePaper { position: absolute; inset: 0; pointer-events: none; }
+.figureCanvas [data-item-id] { outline: none; }
+.figureNote { display: flex; align-items: center; gap: 6px; flex: 1; margin: 0; padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption); }
 .selection {
   fill: none; stroke: var(--accent); stroke-width: 2px; pointer-events: none;
   transition: stroke var(--motion-ui) var(--ease-ui), opacity var(--motion-ui) var(--ease-ui), filter var(--motion-ui) var(--ease-ui);

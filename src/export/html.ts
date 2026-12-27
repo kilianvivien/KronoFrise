@@ -12,11 +12,10 @@
 import { chronological, itemEnd, itemStart } from '../core/document';
 import { formatDate } from '../core/dates';
 import type { Item, KronoDocument } from '../core/types';
-import { itemBoxes, type SceneGraph } from '../layout/scene';
 import { EDITOR, VIEWER } from '../ui/strings';
 import { resolveToken } from '../ui/tokenValues';
 import type { IconName } from '../ui/icons';
-import { exportScene, exportSvg, type SceneOptions } from './render';
+import { exportBounds, exportSvg, type DrawingBounds, type SceneOptions } from './render';
 
 export interface HtmlOptions extends SceneOptions {
   /** fiche élève : la page exportée porte les mêmes masques */
@@ -67,8 +66,7 @@ function itemDates(item: Item): string {
 }
 
 /** Les éléments de la page, dans l'ordre chronologique du parcours. */
-export function viewerItems(doc: KronoDocument, scene: SceneGraph, masked: boolean): ViewerItem[] {
-  const boxes = itemBoxes(scene);
+export function viewerItems(doc: KronoDocument, { boxes }: Pick<DrawingBounds, 'boxes'>, masked: boolean): ViewerItem[] {
   return chronological(doc.items).flatMap((item) => {
     const box = boxes.get(item.id);
     if (box === undefined) return [];
@@ -94,14 +92,14 @@ export async function exportHtml(doc: KronoDocument, options: HtmlOptions): Prom
   // l'application : elles sont rendues ici en balisage, jamais redessinées.
   const icons = await iconMarkup(['back', 'chevronRight', 'zoomOut', 'zoomIn', 'fit', 'present']);
   const page = { ...options, width: options.width };
-  const scene = exportScene(doc, page);
+  const scene = exportBounds(doc, page);
   const svg = await exportSvg(doc, page);
   const data = {
     width: scene.width,
     height: scene.height,
     // Le visionneur garde la ligne du temps dans le cadre : sans elle, un zoom
     // sur un élément ne dit plus à quelle époque on se trouve.
-    baseline: scene.baselineY,
+    baseline: scene.baseline ?? null,
     items: viewerItems(doc, scene, page.worksheet === true),
     strings: {
       overview: VIEWER.overview,

@@ -209,7 +209,7 @@ test('la première visite ouvre l’accueil, qui mène à la prise en main', asy
   await expect(dialog.getByRole('heading', { name: 'Cliquez, nommez, déplacez' })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(dialog.getByRole('heading', { name: 'Bienvenue dans KronoFrise' })).toBeVisible();
-  for (let i = 0; i < 6; i++) await dialog.getByRole('button', { name: 'Suivant' }).click();
+  for (let i = 0; i < 7; i++) await dialog.getByRole('button', { name: 'Suivant' }).click();
   await expect(dialog.getByRole('button', { name: /^Essayer pas à pas/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
@@ -228,7 +228,8 @@ test('fermer l’accueil suffit : il ne revient que sur demande', async ({ page 
   await page.reload();
   await expect(page.getByRole('region', { name: 'Frise chronologique' })).toBeVisible();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: /^Découvrir KronoFrise/ }).click();
+  await page.getByRole('button', { name: 'Guides et raccourcis' }).click();
+  await page.getByRole('button', { name: 'Découvrir KronoFrise' }).click();
   await expect(dialog).toBeVisible();
 });
 

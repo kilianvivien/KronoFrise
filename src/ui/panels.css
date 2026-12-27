@@ -165,11 +165,13 @@
 .axisHandle:focus-visible rect { stroke: var(--accent); stroke-width: 3px; }
 
 /* ---- thèmes du document : aperçus plutôt qu'une liste déroulante ---- */
-.themeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
-.themeCard { display: flex; flex-direction: column; gap: 6px; padding: 5px 5px 6px !important; border-radius: var(--radius-card) !important; }
+.themeGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.themeCard { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px 4px 5px !important; border-radius: var(--radius-card) !important; }
 .themeCard svg { display: block; width: 100%; height: auto; border-radius: 6px; }
 .inspectorContent .themeCard[aria-pressed=true] { background: var(--field-bg); box-shadow: 0 0 0 1px var(--accent); font-weight: 500; }
 .themeCard span { font-size: var(--fs-caption); }
+
+.figureHint { margin-top: var(--space-2) !important; }
 
 /* ---- fiche élève ---- */
 .worksheetActions { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; border: 0; }
@@ -319,3 +321,14 @@ dialog:has(.setupForm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
   .minimap { touch-action: none; }
   .axisHandle { touch-action: none; }
 }
+
+/* Film, depuis l'export (DESIGN.md §23) : une porte, pas un format de plus. */
+.exportFormats .filmLink { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3) !important; text-align: left; }
+.filmLink > span { flex: 1; }
+.filmLink b { display: block; color: var(--text-primary); font-size: var(--fs-body, 13px); font-weight: 500; }
+.filmLink small { font-size: var(--fs-caption); }
+
+/* Un réglage montré du doigt (DESIGN.md §24) : l'anneau d'accent, deux pulsations, puis plus rien. */
+[data-spotlight=true] { border-radius: var(--radius-control); outline: 2px solid transparent; outline-offset: 5px; animation: spotlight 1.2s var(--ease-ui) 2; }
+@keyframes spotlight { 0%, 100% { outline-color: transparent; } 35% { outline-color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { [data-spotlight=true] { animation: none; outline-color: var(--accent); } }

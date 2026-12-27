@@ -544,7 +544,7 @@ function titleBlockHeight(doc: KronoDocument): number {
  * ailleurs dans la scène, si bien que le SVG et le PDF les emploient telles
  * quelles sans recalculer un centrage chacun de son côté.
  */
-function titleBlock(doc: KronoDocument, width: number): SceneTitle | undefined {
+export function titleBlock(doc: KronoDocument, width: number): SceneTitle | undefined {
   const block = doc.titleBlock;
   if (block === undefined) return undefined;
   const { subtitle, meta } = titleLines(doc);

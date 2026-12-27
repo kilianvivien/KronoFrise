@@ -37,7 +37,7 @@ export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onF
       <input type="search" aria-label={M2.search} placeholder={M2.search} value={search} onChange={(event) => setSearch(event.target.value)} />
     </div>
 
-    <div className="sectionHeading">
+    <div className="sectionHeading" data-guide="lanes">
       <h3>{M2.lanes}</h3>
       <button aria-label={M2.addLane} title={M2.addLane} onClick={() => {
         const lane = { id: newId(), name: M2.newLane };

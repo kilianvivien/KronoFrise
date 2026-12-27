@@ -9,6 +9,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import tokensCss from '../ui/tokens.css?inline';
 import type { SceneGraph } from '../layout/scene';
+import { FigureView, type FigureViewProps } from './FigureView';
+import type { Mark } from '../shared/marks';
+import { Marks } from './Marks';
 import { Frise, type FriseProps } from './Frise';
 
 /**
@@ -24,6 +27,16 @@ export function renderToSvgString(props: FriseProps, fontFace = ''): string {
   const markup = renderToStaticMarkup(createElement(Frise, props));
   const style = `<style>${fontFace}${tokensCss}</style>`;
   return markup.replace(/^(<svg[^>]*>)/, `$1${style}`);
+}
+
+export function figureToSvgString(props: FigureViewProps, fontFace = ''): string {
+  return renderToStaticMarkup(createElement(FigureView, props)).replace(/^(<svg[^>]*>)/, `$1<style>${fontFace}${tokensCss}</style>`);
+}
+
+/** Des marques seules : le papier d'un film, peint une fois pour toutes. */
+export function marksToSvgString(marks: readonly Mark[], width: number, height: number): string {
+  return renderToStaticMarkup(createElement('svg', { xmlns: 'http://www.w3.org/2000/svg', width: width * 2, height: height * 2, viewBox: `0 0 ${width} ${height}` }, createElement(Marks, { marks })))
+    .replace(/^(<svg[^>]*>)/, `$1<style>${tokensCss}</style>`);
 }
 
 /** Raccourci : scène + titre, thème par défaut. */

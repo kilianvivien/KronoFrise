@@ -8,7 +8,7 @@ import { M2 } from './strings';
 export function AxisEditor({ axis }: { axis: Axis }): JSX.Element {
   const [split, setSplit] = useState('');
   const change = (next: Axis) => commit({ name: 'setAxis', axis: next });
-  return <section className="panelSection"><h3>{M2.axis}</h3>
+  return <section className="panelSection" data-guide="axis"><h3>{M2.axis}</h3>
     <DateField label={M2.start} value={axis.start} onChange={(date) => change(setAxisBounds(axis, date, axis.end))} />
     <DateField label={M2.end} value={axis.end} hint onChange={(date) => change(setAxisBounds(axis, axis.start, date))} />
     {axis.segments.length > 1 && axis.segments.map((segment, index) => <div className="segment" key={index}>

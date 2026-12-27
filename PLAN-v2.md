@@ -546,6 +546,27 @@ Shipped. Seven animated chapters around one mini-frise, then three ways in
 camera, sliding segmented controls, dialogs that fade out and items that fade
 in. Rules: DESIGN.md §8 and §20; choices: docs/spec-gaps.md §17.
 
+### 5.17 Drawn themes and representations ★★★ (added 2026-12-27, asked by Kilian)
+
+Shipped. Six more themes with vector papers (twelve in all), and six ways to
+draw the same document besides the bands: central axis, column, serpentine,
+dial, spiral, cards. All editable, undoable, presentable and exportable.
+Rules: DESIGN.md §21 and §22.
+
+### 5.18 Film export ★★★ (added 2026-12-27, asked by Kilian)
+
+Shipped. Guided tour, unveiling or travelling shot, in 16:9, square or 9:16,
+as MP4, WebM or GIF, made on the device without a new dependency.
+Rules: DESIGN.md §23.
+
+Next, in order of use in class: a recorded narration per item, a choice of the
+items to include, and a pause per item read from the length of its description.
+
+### 5.19 Guides and contextual advice ★★☆ (added 2026-12-27, asked by Kilian)
+
+Shipped. Eighteen illustrated guides with search, a shortcut sheet generated
+from the command registry, and one-at-a-time advice. Rules: DESIGN.md §24.
+
 ### Explicitly **not** in v2
 
 - Real-time collaborative editing (CRDT): too large, and it needs a backend.

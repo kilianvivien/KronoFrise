@@ -54,6 +54,13 @@ describe('commandes : chaque mutation a un inverse exact', () => {
     expect((after.items[0] as EventItem).date).toEqual({ year: 1790 });
   });
 
+  it('change de représentation, et y revient', () => {
+    const after = expectExactInverse(doc, { name: 'setFigure', figure: 'spiral' });
+    expect(after.figure).toBe('spiral');
+    expect('figure' in expectExactInverse(after, { name: 'setFigure', figure: null })).toBe(false);
+    expect(parseDocument(JSON.parse(JSON.stringify(after))).figure).toBe('spiral');
+  });
+
   it('redimensionne une période', () => {
     const after = expectExactInverse(doc, resizePeriod('p1', { year: 1799 }, { year: 1815 }));
     expect((after.items[1] as PeriodItem).end).toEqual({ year: 1815 });

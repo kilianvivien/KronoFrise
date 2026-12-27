@@ -13,7 +13,7 @@ import { fillPaint, FillPattern } from './FillPattern';
 import { themeColors } from './themeColors';
 import { MaskLine } from './MaskLine';
 import {
-  CARD_RADIUS, CHIP_PADDING_X, CHIP_RADIUS, CIRCA_DASH, CONNECTOR_OPACITY,
+  CHIP_PADDING_X, CHIP_RADIUS, CIRCA_DASH, CONNECTOR_OPACITY,
   chipDateBaseline, chipLabelBaseline,
 } from './shapes';
 import { chipDateStyle, chipTextStyle, maskedChipStyle } from './style';
@@ -27,6 +27,7 @@ export function EventConnector({ event, theme = MANUEL_SCOLAIRE }: { event: Scen
   const { base } = themeColors(event.color, theme);
   return (
     <line
+      data-under={event.itemId}
       x1={event.x}
       x2={event.x}
       y1={event.dotY}
@@ -46,7 +47,7 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
   // et le texte caché laisse une ligne à compléter.
   const masked = event.maskLabel === true || event.maskDate === true;
   const { base, fill, text } = masked
-    ? { base: paint.base, fill: 'var(--paper)', text: themeColors(event.color, theme).text }
+    ? { base: paint.base, fill: 'var(--paper)', text: themeColors(event.color, theme).onPaper }
     : paint;
   const hasImage = event.imageSrc !== undefined;
   const textLeft = event.chip.x + CHIP_PADDING_X + (hasImage ? EVENT_IMAGE_SIZE + ROW_GAP : 0);
@@ -64,16 +65,16 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
         y={event.chip.y}
         width={event.chip.width}
         height={event.chip.height}
-        rx={hasImage ? CARD_RADIUS : CHIP_RADIUS}
+        rx={hasImage ? theme.shape.card : theme.shape.chip}
         fill={fill}
-        strokeWidth={1}
+        strokeWidth={theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
       />
 
       {hasImage && (
         <image
           href={event.imageSrc}
-          filter={theme.id === 'journal' ? 'url(#journal-monochrome)' : undefined}
+          filter={theme.monochrome === true ? 'url(#journal-monochrome)' : undefined}
           x={event.chip.x + ROW_GAP}
           y={event.chip.y + ROW_GAP}
           width={EVENT_IMAGE_SIZE}

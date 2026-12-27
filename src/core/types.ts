@@ -106,6 +106,14 @@ export interface TitleBlock {
   date?: boolean;
 }
 
+/**
+ * Représentation du document — docs/format.md §2. Absente, c'est la frise à
+ * bandes de toujours. Les autres dessinent les mêmes données autrement ; en
+ * changer ne modifie ni les éléments ni l'axe.
+ */
+export const FIGURE_IDS = ['median', 'column', 'serpentine', 'dial', 'spiral', 'cards'] as const;
+export type FigureId = typeof FIGURE_IDS[number];
+
 export interface DocumentMeta {
   title: string;
   author?: string;
@@ -125,6 +133,8 @@ export interface KronoDocument {
   themeId: string;
   /** ajout M4 ; absent = pas de bloc de titre sur le canevas */
   titleBlock?: TitleBlock;
+  /** ajout décembre 2026 ; absent = la frise à bandes */
+  figure?: FigureId;
   /** ≥ 1 */
   lanes: Lane[];
   items: Item[];

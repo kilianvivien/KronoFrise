@@ -39,12 +39,15 @@ interface KronoDocument {
   };
   axis: Axis;
   themeId: string;                   // e.g. "manuel-scolaire" (default)
+  figure?: "median" | "column" | "serpentine" | "dial" | "spiral" | "cards"; // absent = classic bands
   titleBlock?: TitleBlock;           // M4; absent = no title drawn on the canvas
   lanes: Lane[];                     // ≥ 1; a new doc has one lane {name: ""}
   items: Item[];
   pedagogy: Pedagogy;
 }
 ```
+
+`figure` is additive and optional, so the schema stays `krono/1`. It only says how the document is drawn: axis, lanes and items are untouched, and removing it gives back the bands. Set through the undoable command `setFigure` (`null` removes it).
 
 ## 3. Axis & segments (elastic time)
 
@@ -209,6 +212,10 @@ Accept `;`, `,`, or tab as separator (auto-detect on the first line). Columns by
 Every export (SVG, PNG, PDF) is produced by the **same** pipeline as the screen: `layout(document, exportWidth)` → SceneGraph → SVG string. PNG = that SVG rasterized in an offscreen canvas at 1×/2×/3×. PDF = that SVG's primitives drawn into pdf-lib (text as embedded font glyphs, not paths). Forbidden: any export-only drawing code, any DOM screenshotting (`html2canvas` etc.).
 
 Page layouts for PDF: A4/A3 × portrait/landscape, 12mm margins. If the frise is wider than the page at the chosen scale, paginate horizontally with a 10mm overlap and print faint scissors-and-dashes assembly marks in the overlap zone, plus "page 2/6" in the bottom-right corner in `--fs-caption` gray.
+
+A document with a `figure` goes through `buildFigure()` instead of `layout()`: a list of vector marks that `renderer/Marks.tsx` draws on screen and in SVG/PNG, and `export/pdfMarks.ts` in PDF. A figure fits on one sheet; only `median` can be printed as a wall frise. Quiz, cut-out labels and cards always use the bands.
+
+**Film** (`src/film/`): MP4 (H.264), WebM (VP9 or VP8) or GIF. Each item is rendered once by the pipeline above, then composited under a moving camera; encoding uses the browser's WebCodecs, and the containers are written in-house. No sound track.
 
 ### 9.1 Text, table and cards
 

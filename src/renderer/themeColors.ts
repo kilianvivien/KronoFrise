@@ -1,21 +1,29 @@
 import { contrastText, mix, readableInk, resolveBase, tint } from '../shared/palette';
 import { resolveToken } from '../ui/tokenValues';
 import type { Theme } from '../themes';
-export function themeColors(color: string, theme: Theme) {
-  const source = resolveBase(color), paper = resolveToken(theme.paper);
-  if (theme.id === 'journal') return { base: resolveToken(theme.axisInk), fill: paper, text: resolveToken(theme.axisInk) };
-  if (theme.id === 'craie') return { base: mix(source, resolveToken(theme.axisInk), .65), fill: mix(source, paper, .8), text: resolveToken(theme.axisInk) };
-  if (theme.id === 'parchemin') { const fill = mix(source, paper, .88); return { base: source, fill, text: readableInk(source, fill) }; }
-  // Frise officielle : des bandes franchement colorées, comme sur les frises
-  // des programmes, et non la teinte légère du manuel. Le texte suit le
-  // contraste réel du remplissage, jamais une couleur choisie à l'œil.
-  if (theme.id === 'officielle') {
-    const fill = mix(source, paper, .3);
-    return { base: mix(source, resolveToken(theme.axisInk), .2), fill, text: contrastText(fill) };
+
+export interface ThemeColors {
+  /** contour, pastille, connecteur */
+  base: string;
+  fill: string;
+  /** texte posé sur `fill` */
+  text: string;
+  /** texte posé à même le papier : accolade, libellé sorti d'une barre étroite */
+  onPaper: string;
+}
+
+/** La couleur d'un élément, vue par un thème : `theme.paint` dit les proportions. */
+export function themeColors(color: string, theme: Theme): ThemeColors {
+  const source = resolveBase(color), paper = resolveToken(theme.paper), axisInk = resolveToken(theme.axisInk);
+  if (theme.monochrome === true) return { base: axisInk, fill: paper, text: axisInk, onPaper: axisInk };
+  if (theme.paint === undefined) {
+    const text = readableInk(source, tint(source));
+    return { base: source, fill: tint(source), text, onPaper: text };
   }
-  // Tableau blanc : la saturation d'un feutre sur un papier froid. Le
-  // remplissage doit franchement se distinguer de la teinte légère du manuel,
-  // sans quoi les deux thèmes se ressemblent.
-  if (theme.id === 'tableau') { const fill = mix(source, paper, .62); return { base: mix(source, resolveToken(theme.axisInk), .15), fill, text: readableInk(source, fill) }; }
-  return { base: source, fill: tint(source), text: readableInk(source, tint(source)) };
+  const { base, fill: lightness, text: mode } = theme.paint;
+  const fill = mix(source, paper, lightness);
+  const text = mode === 'ink' ? axisInk : mode === 'contrast' ? contrastText(fill) : readableInk(source, fill);
+  // Une encre pensée pour un aplat sombre disparaît sur le papier : hors de la
+  // forme, c'est le papier qui compte.
+  return { base: mix(source, axisInk, base), fill, text, onPaper: mode === 'contrast' ? readableInk(source, paper) : text };
 }
