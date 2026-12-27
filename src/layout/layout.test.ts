@@ -44,6 +44,25 @@ describe('mise en page', () => {
     expect(rows.get(0)!).toBeGreaterThan(rows.get(1) ?? -Infinity);
   });
 
+  it('ne grandit que la rangée d’une carte illustrée, pas toute la bande', () => {
+    const plain: KronoDocument = {
+      ...revolution,
+      items: revolution.items.map((item) => {
+        if (item.kind !== 'event') return item;
+        const bare = { ...item };
+        delete bare.image;
+        return bare;
+      }),
+    };
+    const pictured: KronoDocument = {
+      ...plain,
+      items: plain.items.map((item, index) => (index === 0 ? { ...item, image: { src: 'data:image/png;base64,AA==', width: 40, height: 40 } } : item)),
+    };
+    const grown = sceneOf(pictured).height - sceneOf(plain).height;
+    expect(grown).toBeGreaterThanOrEqual(0);
+    expect(grown).toBeLessThanOrEqual(48);
+  });
+
   it('respecte une rangée épinglée', () => {
     const pinned: KronoDocument = {
       ...revolution,

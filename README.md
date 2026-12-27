@@ -77,13 +77,35 @@ C'est le super-pouvoir pédagogique hérité (et décuplé) de [micetf.fr/frise]
 
 > **Principe cardinal** : masquer ne modifie jamais le document. Un bouton suffit pour tout restaurer.
 
-### 4. Importer / Exporter — sans friction
+### 4. Interroger — le mode Quiz
+
+Les étiquettes quittent la frise ; les élèves les remettent en place, au tableau ou au clavier. Le même quiz s'exporte en page web autocorrigée, pour la maison.
+
+### 5. Partager — un lien, un QR code
+
+La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le QR code, les élèves l'ouvrent sur leur tablette, en lecture seule.
+
+### 6. Chercher — Wikidata
+
+« Louis XIV », et la période s'insère avec ses dates, son portrait et sa licence. Seul le texte de votre recherche part vers Wikidata, jamais votre frise.
+
+### 7. Relire — avant d'imprimer
+
+Éléments hors de l'axe, doublons, libellés oubliés : la **relecture** les liste, un clic y mène. Elle ne juge pas les dates, seulement la mise en forme.
+
+### 8. Réunir — la frise de la classe
+
+Chaque groupe rend son fichier ou son lien ; déposez-les tous ensemble. Une bande par groupe, un axe commun, et les dates sur lesquelles deux groupes ne s'accordent pas ressortent.
+
+### 9. Importer / Exporter — sans friction
 
 | Entrée | Sortie |
 |---|---|
 | **Fichier `.krono`** (format natif) | **PDF vectoriel** — A4/A3, portrait/paysage, frise murale paginée (recouvrement 1 cm + repères de coupe) |
 | **Export MiCetF** (migration en un dépôt de fichier, couleurs converties) | **Page web interactive** autonome (`.html` unique, offline, navigable) |
 | **CSV / TSV** ou **collage direct** depuis Excel/Sheets (`date; libellé; description`) | **SVG** et **PNG** 1×/2×/3× (fond transparent optionnel) |
+| | **Texte** (lecteur d'écran, braille, copier-coller) et **tableau `.csv`** que KronoFrise sait relire |
+| | **Cartes à réviser** recto/verso, 8 ou 10 par page A4 |
 | *Dates intelligentes* : `1515`, `-52`, `14/07/1789`, `v. 800`, `XVIᵉ siècle` | *Fidélité garantie* : tous les exports passent par la même scène que l'écran |
 
 Les lignes illisibles à l'import sont signalées sans bloquer le reste, et tout import est annulable (`⌘Z`).
@@ -124,7 +146,9 @@ pnpm dev
 
 Ouvrez http://localhost:5173 — `/` est l'éditeur, `/?fixtures` affiche la galerie de contrôle.
 
-> **Raccourcis qui changent tout** : `E` armer un événement · `P` armer une période · `⌘Z` / `⇧⌘Z` annuler/refaire · `⌘D` dupliquer · flèches pour décaler d'un cran (`⇧` ×10) · `Espace` + glisser pour naviguer · `⌘1` / `⌘2` basculer plan/inspecteur.
+> **Raccourcis qui changent tout** : `E` armer un événement · `P` armer une période · `⌘Z` / `⇧⌘Z` annuler/refaire · `⌘D` dupliquer · flèches pour décaler d'un cran (`⇧` ×10) · `Espace` + glisser pour naviguer · `⌘K` toutes les commandes · `⌘F` trouver un élément · `⌘1` / `⌘2` basculer plan/inspecteur.
+
+À la première ouverture, un accueil animé présente l'essentiel en sept étapes. Le bouton « ? », en bas à droite, le rouvre.
 
 ### Commandes disponibles
 
@@ -221,6 +245,7 @@ Détails et limites connues : [`docs/verification-m1.md`](docs/verification-m1.m
 | [`PLAN.md`](PLAN.md) | Vision produit & jalons | Quoi, quand, et avec quelles règles |
 | [`DESIGN.md`](DESIGN.md) | Toute décision visuelle | Jetons, métriques, états, microcopie |
 | [`docs/format.md`](docs/format.md) | Contrat `core/` | Format `.krono`, commandes, importateurs, fixtures |
+| [`docs/verification-v2-features.md`](docs/verification-v2-features.md) | Fonctions v2 | Ce qui a été vérifié, et ce qui ne l'a pas été |
 | [`docs/spec-gaps.md`](docs/spec-gaps.md) | Points laissés ouverts | Comment chaque ambiguïté a été résolue |
 
 ---

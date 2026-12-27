@@ -16,7 +16,7 @@ import {
   type LibraryEntry,
 } from '../store/library';
 import { relativeTime } from './relativeTime';
-import { CONFIRM, EDITOR, LIBRARY, START } from './strings';
+import { COMMAND_LABELS, CONFIRM, EDITOR, LIBRARY, START } from './strings';
 import { Icon } from './icons';
 import { thumbnailSvg } from './useThumbnail';
 import styles from './Library.module.css';
@@ -24,11 +24,13 @@ import styles from './Library.module.css';
 /** Plus large qu'une tuile : un modèle se juge à sa forme d'ensemble, pas à ses premières étiquettes. */
 const TEMPLATE_PREVIEW_WIDTH = 900;
 
-export function Library({ onClose, onOpen, onImported, onCreated }: {
+export function Library({ onClose, onOpen, onImported, onCreated, onMerge }: {
   onClose: () => void;
   /** remplace le document courant, après avoir mis le travail en cours à l'abri */
   onOpen: (open: () => Promise<void>) => void;
   onImported: (message: string) => void;
+  /** réunir plusieurs frises dans celle qui est ouverte */
+  onMerge: () => void;
   /** une frise vide vient de naître : l'éditeur propose sa mise en route */
   onCreated: () => void;
 }): JSX.Element {
@@ -150,6 +152,7 @@ export function Library({ onClose, onOpen, onImported, onCreated }: {
         <p className={styles.subtitle}>{LIBRARY.subtitle}</p>
       </div>
       <span className={styles.spacer} />
+      <button className={styles.secondary} onClick={onMerge}><Icon name="merge" />{COMMAND_LABELS.merge}</button>
       <button className={styles.secondary} onClick={() => upload.current?.click()}><Icon name="open" />{LIBRARY.importFile}</button>
       <button className={styles.close} aria-label={LIBRARY.close} onClick={onClose}><Icon name="close" /></button>
     </header>

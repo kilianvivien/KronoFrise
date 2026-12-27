@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { revolution } from '../core/fixtures/index';
-import { exportExercise, shuffle } from './exercise';
+import { shuffle } from '../shared/shuffle';
+import { exportExercise } from './exercise';
 
 const A4 = { size: 'a4', orientation: 'landscape', wall: false } as const;
 

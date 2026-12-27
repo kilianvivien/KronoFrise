@@ -39,26 +39,30 @@ async function readText(file: File): Promise<string> {
 }
 
 async function openFile(): Promise<RawFile | null> {
+  return (await pick(false))[0] ?? null;
+}
+
+async function pick(multiple: boolean): Promise<RawFile[]> {
   const picker = pickers().showOpenFilePicker;
   if (picker) {
     try {
-      const [handle] = await picker({ types: OPEN_TYPES });
-      if (!handle?.getFile) return null;
-      const file = await handle.getFile();
-      // Seul un `.krono` se réécrit en place : enregistrer un import MiCetF ou
-      // un tableau à sa place écraserait le fichier d'origine dans un autre format.
-      const krono = file.name.toLowerCase().endsWith('.krono');
-      return { name: file.name, text: await readText(file), file: krono ? { name: file.name, handle } : null };
-    } catch (error) { if (isCancelled(error)) return null; throw error; }
+      const handles = await picker({ types: OPEN_TYPES, multiple });
+      return await Promise.all(handles.map(async (handle) => {
+        const file = await handle.getFile!();
+        // Seul un `.krono` se réécrit en place : enregistrer un import MiCetF ou
+        // un tableau à sa place écraserait le fichier d'origine dans un autre format.
+        const krono = file.name.toLowerCase().endsWith('.krono');
+        return { name: file.name, text: await readText(file), file: krono ? { name: file.name, handle } : null };
+      }));
+    } catch (error) { if (isCancelled(error)) return []; throw error; }
   }
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
-    input.type = 'file'; input.accept = OPEN_ACCEPT;
-    input.addEventListener('cancel', () => { input.remove(); resolve(null); }, { once: true });
+    input.type = 'file'; input.accept = OPEN_ACCEPT; input.multiple = multiple;
+    input.addEventListener('cancel', () => { input.remove(); resolve([]); }, { once: true });
     input.addEventListener('change', () => {
-      const file = input.files?.[0]; input.remove();
-      if (file) void readText(file).then((text) => resolve({ name: file.name, text, file: null }), reject);
-      else resolve(null);
+      const files = [...input.files ?? []]; input.remove();
+      void Promise.all(files.map(async (file) => ({ name: file.name, text: await readText(file), file: null }))).then(resolve, reject);
     }, { once: true });
     input.hidden = true; document.body.append(input); input.click();
   });
@@ -120,8 +124,13 @@ export const webPlatform: Platform = {
     fileAssociations: false,
   },
   openFile,
+  openFiles: () => pick(true),
   saveFile,
   exportFile,
   setWindowState,
+  copyText: async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
+  appUrl: () => `${window.location.origin}${window.location.pathname}`,
   onOpenFiles: () => () => {},
 };

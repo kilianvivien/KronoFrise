@@ -2,7 +2,7 @@
 .overlay {
   width: min(960px, calc(100vw - 48px)); max-width: none;
   max-height: calc(100dvh - 64px); padding: 0; overflow: hidden;
-  border: 1px solid var(--hairline); border-radius: var(--radius-panel); box-shadow: var(--shadow-popover);
+  border: 1px solid var(--hairline); border-radius: var(--radius-panel); box-shadow: var(--shadow-modal);
   background: var(--chrome-bg); color: var(--text-primary);
 }
 .overlay[open] { display: flex; flex-direction: column; }
@@ -10,24 +10,24 @@
 .overlay[data-dropping=true] { box-shadow: inset 0 0 0 2px var(--accent); }
 .content { min-height: 0; overflow-y: auto; padding: var(--space-5); }
 
-.header { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-3); padding: var(--space-5); border-bottom: 1px solid var(--hairline); }
-.header h1 { margin: 0; font-size: var(--fs-display); font-weight: 600; }
+.header { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-2); padding: 20px var(--space-5); border-bottom: 1px solid var(--hairline); }
+.header h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
 .spacer { flex: 1; }
 .secondary, .close {
-  height: 28px; padding: 0 var(--space-3); color: var(--text-primary);
+  height: var(--control-height); padding: 0 var(--space-3); color: var(--text-primary);
   background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer;
 }
 .secondary:hover, .close:hover { background: var(--chrome-hover); }
-.close { width: 28px; padding: 0; }
+.close { width: var(--control-height); padding: 0; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--space-4); max-width: 900px; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--space-5) 20px; max-width: 900px; margin: 0 auto; }
 
 .tile { display: flex; flex-direction: column; }
 .preview {
   position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; padding: 0; overflow: hidden;
-  background: var(--paper); border: 1px solid var(--hairline); border-radius: var(--radius-panel); cursor: pointer;
+  background: var(--paper); border: 1px solid var(--hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-panel); cursor: pointer;
 }
-.preview:hover { border-color: var(--accent); }
+.preview:hover { border-color: var(--accent); box-shadow: var(--shadow-popover); }
 .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .noThumbnail { display: grid; place-items: center; height: 100%; color: var(--text-tertiary); font-size: var(--fs-caption); }
 .badge {
@@ -38,7 +38,7 @@
 .newTile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
   aspect-ratio: 3 / 2; color: var(--accent); background: transparent;
-  border: 1px dashed var(--hairline); border-radius: var(--radius-panel); cursor: pointer;
+  border: 1px dashed var(--hairline); border-radius: var(--radius-card); font-weight: 500; cursor: pointer;
 }
 .newTile:hover { border-color: var(--accent); background: var(--accent-tint); }
 .plus { font-size: var(--fs-display); line-height: 1; }
@@ -46,9 +46,9 @@
 .meta { padding: var(--space-2) 2px 0; }
 .meta h2 { margin: 0; font-size: var(--fs-ui); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta p { margin: 2px 0 0; font-size: var(--fs-caption); color: var(--text-secondary); }
-.actions { display: flex; gap: var(--space-2); padding: var(--space-2) 2px 0; }
+.actions { display: flex; gap: 2px; margin-left: -6px; padding-top: var(--space-1); }
 .actions button {
-  height: 24px; padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption);
+  height: 26px; padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption);
   background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer;
 }
 .actions button:hover:not(:disabled) { color: var(--text-primary); background: var(--chrome-hover); border-color: var(--hairline); }
@@ -65,9 +65,9 @@
 }
 .dialog h2 { margin: 0 0 var(--space-2); font-size: var(--fs-title); }
 .dialog p { margin: 0 0 var(--space-5); color: var(--text-secondary); font-size: var(--fs-caption); }
-.dialog::backdrop { background: var(--accent-tint); }
+.dialog::backdrop { background: var(--modal-backdrop); }
 .dialogActions { display: flex; gap: var(--space-2); justify-content: flex-end; }
-.dialogActions button { height: 28px; padding: 0 var(--space-3); color: inherit; background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer; }
+.dialogActions button { height: var(--control-height); padding: 0 var(--space-3); color: inherit; background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer; }
 .danger { background: var(--danger); color: var(--on-accent); border-color: transparent; }
 .danger:hover { opacity: .85; }
 
@@ -83,11 +83,11 @@
 .newTile svg { width: 20px; height: 20px; }
 
 .templates { max-width: 900px; margin: var(--space-6) auto 0; padding-top: var(--space-5); border-top: 1px solid var(--hairline); }
-.templates > h2 { margin: 0 0 2px; font-size: var(--fs-caption); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.templates > h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 .templates > p { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--fs-caption); }
 .levels { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .levels button {
-  height: 28px; min-width: 44px; padding: 0 var(--space-3); color: var(--text-primary); font-size: var(--fs-caption);
+  height: var(--control-height); min-width: 44px; padding: 0 var(--space-3); color: var(--text-primary); font-size: var(--fs-caption);
   background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); cursor: pointer;
 }
 .levels button:hover { border-color: var(--accent); color: var(--accent); }
@@ -97,7 +97,8 @@
 .overlay { composes: appear from global; }
 .overlay::backdrop { transition: opacity var(--motion-ui) var(--ease-ui); opacity: 1; }
 @starting-style { .overlay::backdrop { opacity: 0; } }
-.preview, .newTile, .actions button, .levels button, .secondary, .close, .danger {
+.preview { transition: border-color var(--motion-ui) var(--ease-ui), box-shadow var(--motion-ui) var(--ease-ui); }
+.newTile, .actions button, .levels button, .secondary, .close, .danger {
   transition:
     color var(--motion-ui) var(--ease-ui),
     background-color var(--motion-ui) var(--ease-ui),
@@ -126,3 +127,13 @@
   .header .close { width: 44px; height: 44px; }
   .header .secondary, .actions button, .levels button, .dialogActions button { min-height: 44px; }
 }
+
+/* Les vignettes arrivent l'une après l'autre, dans l'ordre de lecture. */
+.grid > * { animation: arrive var(--motion-camera) var(--ease-camera) backwards; }
+.grid > *:nth-child(2) { animation-delay: 30ms; }
+.grid > *:nth-child(3) { animation-delay: 60ms; }
+.grid > *:nth-child(4) { animation-delay: 90ms; }
+.grid > *:nth-child(5) { animation-delay: 120ms; }
+.grid > *:nth-child(n+6) { animation-delay: 150ms; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .grid > * { animation-delay: 0ms !important; } }

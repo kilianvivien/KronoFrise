@@ -21,7 +21,9 @@ import { importImage } from './images';
 import { M2 } from './strings';
 import { canvasMeasurer } from './measureText';
 import { Icon } from './icons';
+import { PALETTE } from './palette';
 import { moveSelection, precisionAt, selectedStart, snapDate } from './canvasMath';
+import type { Camera } from './presentationCamera';
 import { useReflow } from './useReflow';
 import styles from './Editor.module.css';
 
@@ -29,12 +31,14 @@ import { backgroundIntent, createsEvent, type Tool } from './gesturePolicy';
 import { CanvasPointers, pinchZoom } from './canvasPointers';
 export type { Tool } from './gesturePolicy';
 interface Props {
-  insets: ScaleInsets; onWidth: (width: number) => void; focusItem: { id: string; serial: number } | null;
+  insets: ScaleInsets; onWidth: (width: number) => void; focusItem: { id: string; serial: number; zoom?: number } | null; glide: (to: Camera, width: number) => void;
   tool: Tool; setTool: (tool: Tool) => void; zoom: number; setZoom: (zoom: number) => void; pan: number; setPan: (pan: number) => void;
   /** fiche élève : les masques deviennent des lignes à compléter */
   worksheet?: boolean;
   /** fiche élève : on choisit les masques, on ne déplace rien */
   readOnly?: boolean;
+  /** ouvre les modèles depuis une feuille vide */
+  onTemplates?: () => void;
 }
 interface Point { x: number; y: number }
 interface Gesture {
@@ -45,7 +49,7 @@ interface Gesture {
 }
 interface Editing { id: string; value: string; created?: Item }
 
-export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, insets, worksheet = false, readOnly = false }: Props): JSX.Element {
+export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, glide, insets, worksheet = false, readOnly = false, onTemplates }: Props): JSX.Element {
   const state = useStore(editorStore);
   const doc = state.preview ?? state.document;
   const theme = themeById(doc.themeId);
@@ -92,8 +96,8 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     if (!item) return;
     const start = toFractionalYear(item.kind === 'event' ? item.date : item.start);
     const time = item.kind === 'event' ? start : (start + toFractionalYear(item.end)) / 2;
-    const unpanned = makeScale(state.document.axis, size.width, 0, zoom, insets);
-    setPan(clampPan(unpanned, unpanned.timeToX(time) - size.width / 2));
+    const unpanned = makeScale(state.document.axis, size.width, 0, focusItem.zoom ?? zoom, insets);
+    glide({ zoom: focusItem.zoom ?? zoom, pan: clampPan(unpanned, unpanned.timeToX(time) - size.width / 2) }, size.width);
     const lane = scene.lanes.find((lane) => lane.id === item.laneId);
     if (lane && host.current) host.current.scrollTop = Math.max(0, lane.anchorY - size.height + 80);
     // A focus request is one camera action, not a camera lock on each render.
@@ -338,7 +342,7 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     }}>
     <Frise scene={painted} title={doc.meta.title} theme={themeById(doc.themeId)}>
       {sceneBoxes.filter((box) => state.selection.includes(box.id)).map((box) => <rect key={box.id} className={styles.selection} x={box.x - 2} y={box.y - 2} width={Math.max(box.width, 1) + 4} height={box.height + 4} rx={5} />)}
-      {state.selection.length === 1 && !editing && scene.periods.filter((period) => state.selection.includes(period.itemId)).map((period) => <g key={period.itemId} data-item-id={period.itemId}>
+      {state.selection.length === 1 && !editing && !readOnly && scene.periods.filter((period) => state.selection.includes(period.itemId)).map((period) => <g key={period.itemId} data-item-id={period.itemId}>
         {(['start', 'end'] as const).map((edge) => <g key={edge} data-edge={edge} className={styles.edge}>
           <rect x={(edge === 'start' ? period.x0 : period.x1) - 12} y={period.y} width={24} height={24} fill="transparent" />
           <rect className={styles.handle} x={(edge === 'start' ? period.x0 : period.x1) - 4} y={period.y + 4} width={8} height={16} rx={4} />
@@ -349,12 +353,14 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
       {!readOnly && <AxisHandles axis={doc.axis} scale={scale} y={scene.baselineY} edit={(index, x) => setAxisMenu({ index, x, date: formatDate(doc.axis.segments[index]!.until) })} />}
     </Frise>
     {!doc.items.length && !readOnly && <div className={styles.empty} style={{ color: resolveToken(theme.rulerInk) }}>
-      <Icon name="event" />
-      <p className={styles.emptyTitle}>{CANVAS.emptyTitle}</p>
-      <p>{CANVAS.emptyHint}</p>
-      <p className={styles.emptyKeys}>
-        <kbd>E</kbd> {M2.event} <kbd>P</kbd> {M2.period}
-      </p>
+      <EmptyArt />
+      <p className={styles.emptyTitle} style={{ color: resolveToken(theme.axisInk) }}>{tool === 'event' ? CANVAS.placeEvent : tool === 'period' ? CANVAS.placePeriod : CANVAS.emptyTitle}</p>
+      <p>{tool === 'event' ? CANVAS.placeEventHint : tool === 'period' ? CANVAS.placePeriodHint : CANVAS.emptyHint}</p>
+      <div className={styles.emptyActions} onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+        <button className={styles.button} aria-pressed={tool === 'event'} onClick={() => setTool('event')}><Icon name="event" />{M2.event}<kbd aria-hidden="true">E</kbd></button>
+        <button className={styles.button} aria-pressed={tool === 'period'} onClick={() => setTool('period')}><Icon name="period" />{M2.period}<kbd aria-hidden="true">P</kbd></button>
+        {onTemplates && <button className={styles.button} onClick={onTemplates}><Icon name="library" />{CANVAS.fromTemplate}</button>}
+      </div>
     </div>}
     {editing && editBox && <input ref={input} className={styles.inline} aria-label={EDITOR.label}
       style={{ left: Math.max(4, Math.min(size.width - 244, editBox.x)), top: editBox.y, width: Math.max(160, Math.min(editBox.width, 320)) }}
@@ -377,4 +383,20 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     </div>}
     {tooltip && <div className={styles.tooltip} data-snapped={tooltip.guide !== null} style={{ left: Math.min(size.width - 180, tooltip.point.x + 16), top: tooltip.point.y - 36 }}>{tooltip.text}</div>}
   </div>;
+}
+
+/** Une frise en miniature, dans les couleurs des éléments : ce que la feuille attend. */
+function EmptyArt(): JSX.Element {
+  const base = (name: string): string => PALETTE.find((color) => color.id === name)!.base;
+  const brique = base('brique'), foret = base('foret');
+  return <svg className={styles.emptyArt} viewBox="0 0 216 72" aria-hidden="true">
+    <g fill="none" strokeWidth={1.25}>
+      <path d="M52 40V60M164 28V60" stroke="currentColor" opacity={0.35} />
+      {[{ x: 24, y: 24, width: 56, color: brique }, { x: 84, y: 40, width: 60, color: base('ocre') }, { x: 138, y: 12, width: 52, color: foret }].map((bar) =>
+        <rect key={bar.x} x={bar.x} y={bar.y} width={bar.width} height={16} rx={4} fill={bar.color} fillOpacity={0.14} stroke={bar.color} />)}
+      <path d="M8 60H208" stroke="currentColor" strokeWidth={1.5} />
+      <path d="M28 60v5M68 60v5M108 60v5M148 60v5M188 60v5" stroke="currentColor" opacity={0.5} />
+    </g>
+    <circle cx={52} cy={60} r={3.5} fill={brique} /><circle cx={164} cy={60} r={3.5} fill={foret} />
+  </svg>;
 }

@@ -36,7 +36,7 @@ export const MAX_MINOR_PER_MAJOR = 10;
 export const CANVAS_PADDING = 24;
 export const LANE_HEIGHT = 120;
 export const LANE_LABEL_HEIGHT = 16;
-/** Hauteur d'une rangée par défaut ; une bande adopte celle de son plus grand élément. */
+/** Hauteur minimale d'une rangée ; chacune adopte celle de son plus grand élément. */
 export const ROW_HEIGHT = 28;
 export const ROW_GAP = 4;
 

@@ -1,9 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Analytics } from '@vercel/analytics/react';
 import './ui/base.css';
 import { DevApp } from './ui/DevApp';
-import { Editor } from './ui/Editor';
+import { App } from './ui/App';
 import { startAppearance } from './store/appearance';
 import { registerServiceWorker } from './pwa/register';
 import { startInstallPrompt } from './pwa/prompts';
@@ -21,7 +20,6 @@ if (container === null) throw new Error('Élément racine introuvable.');
 // aucun composant ne voit jamais l'application sans elle.
 void initPlatform().then(() => createRoot(container).render(
   <StrictMode>
-    {new URLSearchParams(window.location.search).has('fixtures') ? <DevApp /> : <Editor />}
-    <Analytics />
+    {new URLSearchParams(window.location.search).has('fixtures') ? <DevApp /> : <App />}
   </StrictMode>,
 ));

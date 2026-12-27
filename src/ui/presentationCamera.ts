@@ -71,3 +71,15 @@ export function interpolate(from: Camera, to: Camera, progress: number): Camera 
     pan: from.pan + (to.pan - from.pan) * eased,
   };
 }
+
+/**
+ * Voyage entre deux cadrages dans l'éditeur : c'est le centre de la vue qui
+ * s'interpole, pas son bord. Un zoom sur place reste ainsi sur place.
+ */
+export function glide(from: Camera, to: Camera, progress: number, width: number): Camera {
+  if (progress >= 1) return to;
+  const eased = easeCamera(progress);
+  const centre = ({ zoom, pan }: Camera): number => (pan + width / 2) / zoom;
+  const zoom = from.zoom * Math.pow(to.zoom / from.zoom, eased);
+  return { zoom, pan: (centre(from) + (centre(to) - centre(from)) * eased) * zoom - width / 2 };
+}

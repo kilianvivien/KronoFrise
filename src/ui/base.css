@@ -29,8 +29,7 @@ button, a { touch-action: manipulation; }
 }
 
 /**
- * Transitions de l'interface — DESIGN.md §8 : 140 ms `ease-out`, et rien
- * d'autre ne bouge. La liste des propriétés est explicite : un `transition:
+ * Transitions de l'interface — DESIGN.md §8. La liste des propriétés est explicite : un `transition:
  * all` animerait aussi la géométrie et ferait glisser les panneaux au
  * redimensionnement.
  */
@@ -42,14 +41,17 @@ button, input, select, textarea, a {
     box-shadow var(--motion-ui) var(--ease-ui),
     opacity var(--motion-ui) var(--ease-ui);
 }
+/* Un bouton s'enfonce sous le doigt : la réponse la plus courte possible. */
+button { transition-property: border-color, background-color, color, box-shadow, opacity, scale; }
+button:active:not(:disabled) { scale: .97; }
+button[draggable=true]:active { scale: none !important; }
 /* Un anneau de focus apparaît sur-le-champ : il répond à une touche. */
 :focus-visible { transition-duration: 0ms; }
 
 /**
  * SPEC? DESIGN.md §8 ne dit rien de l'apparition d'un panneau. Retenu : le
- * même 140 ms `ease-out`, en fondu avec 4 px de montée — assez pour que l'œil
- * suive d'où vient la chose, trop peu pour qu'on parle d'animation. Aucun
- * rebond, aucune mise à l'échelle (§8 les proscrit).
+ * fondu de 140 ms, et une arrivée de 240 ms : quelques pixels de montée, un
+ * et demi pour cent d'échelle. Aucun rebond (§8).
  *
  * C'est une **transition** avec `@starting-style`, pas une animation par
  * `@keyframes` : les modules CSS renomment les keyframes qu'ils référencent,
@@ -60,6 +62,22 @@ button, input, select, textarea, a {
  */
 
 textarea { font: inherit; color: inherit; }
+
+/* Une case à cocher unique, dans les deux modes. La coche est un masque : sa
+   couleur vient des jetons, comme tout le reste. */
+input[type=checkbox] {
+  appearance: none; display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; margin: 0;
+  background: var(--field-bg); border: 1px solid var(--text-tertiary); border-radius: 5px; cursor: pointer;
+}
+input[type=checkbox]:hover { border-color: var(--text-primary); }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::before {
+  content: ''; width: 10px; height: 10px; background: var(--on-accent);
+  animation: tick var(--motion-ui) var(--ease-ui);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 5.4 4 7.8 8.5 2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@keyframes tick { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (forced-colors: active) { input[type=checkbox] { appearance: auto; } }
 @media (pointer: coarse) {
   button { min-height: 40px; }
   input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px; min-height: 40px; }
@@ -68,13 +86,26 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); opacity
 
 /** Apparition d'un panneau surgissant — voir la note ci-dessus. */
 .appear {
-  transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-ui) var(--ease-ui);
+  transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-camera) var(--ease-camera);
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 @starting-style {
-  .appear { opacity: 0; transform: translateY(var(--motion-rise)); }
+  .appear { opacity: 0; transform: translateY(var(--motion-rise)) scale(.985); }
 }
+/* La boîte qui se ferme (Modal.tsx) : une copie inerte, le temps d'un fondu. */
+.modalGhost { position: fixed; inset: 0; z-index: 100; background: var(--modal-backdrop); pointer-events: none; }
+
+/* Le repère d'un choix exclusif glisse vers le nouveau choix (Segments.tsx). */
+.segments { position: relative; }
+.segments[data-thumb=true]::before {
+  content: ''; position: absolute; top: var(--thumb-y); left: 0; width: var(--thumb-width); height: var(--thumb-height);
+  transform: translateX(var(--thumb-x)); background: var(--field-bg); border-radius: calc(var(--radius-control) - 1px); box-shadow: var(--shadow-panel); pointer-events: none;
+  transition: transform var(--motion-camera) var(--ease-camera), width var(--motion-camera) var(--ease-camera);
+}
+.segments.segments[data-thumb=true] button[aria-pressed=true] { background: transparent; box-shadow: none; }
+.segments.segments[data-thumb=true] button[aria-pressed=true]:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring); }
+.segments > * { position: relative; }
 .appearFade { transition: opacity var(--motion-ui) var(--ease-ui); opacity: 1; }
 @starting-style {
   .appearFade { opacity: 0; }

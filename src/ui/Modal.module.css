@@ -1,0 +1,65 @@
+.modal { width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.modal > h2 { margin-bottom: var(--space-2); }
+
+/* Ligne de recherche, partagée par la palette et Wikidata (DESIGN.md §13). */
+.searchRow { display: flex; align-items: center; gap: 10px; height: 48px; color: var(--text-secondary); }
+.searchRow input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text-primary); font-size: var(--fs-title); }
+.searchRow input:focus-visible { box-shadow: none; }
+
+/* Palette — DESIGN.md §13. */
+.palette { width: min(560px, calc(100vw - 32px)); margin-top: 12dvh; padding: 0; overflow: hidden; }
+.palette .searchRow { padding: 0 var(--space-4); border-bottom: 1px solid var(--hairline); }
+.options { max-height: 360px; overflow-y: auto; margin: 0; padding: var(--space-2); list-style: none; }
+.options h3 { margin: var(--space-2) var(--space-2) var(--space-1); font-size: var(--fs-caption); font-weight: 500; color: var(--text-tertiary); }
+.option { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 var(--space-2); border-radius: var(--radius-control); cursor: default; }
+.option > svg { flex: 0 0 16px; color: var(--text-secondary); }
+.option > i { flex: 0 0 10px; height: 10px; margin: 0 3px; border-radius: 50%; }
+.option > i[data-kind=period] { border-radius: 2px; }
+.option > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.option > small { flex-shrink: 0; font-size: var(--fs-caption); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.option[aria-selected=true] { background: var(--accent-tint); }
+.option[aria-selected=true] > svg { color: var(--accent); }
+.empty { margin: 0; padding: var(--space-4); color: var(--text-secondary); }
+
+/* Partage — DESIGN.md §15. */
+.intro { margin: 0 0 var(--space-4); color: var(--text-secondary); }
+.linkRow { display: flex; gap: var(--space-2); margin: var(--space-3) 0; }
+.linkRow input { flex: 1; min-width: 0; height: var(--control-height); padding: 0 var(--space-2); background: var(--chrome-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+.note { margin: 0 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption); }
+.error { margin: var(--space-2) 0; color: var(--danger); }
+.qr { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
+.qr svg { width: min(320px, 100%); height: auto; border: 1px solid var(--hairline); border-radius: var(--radius-card); }
+.qr .note { margin: 0; text-align: center; }
+
+/* Wikidata — DESIGN.md §16. */
+.field { padding: 0 var(--space-3); margin: var(--space-3) 0; border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.results { min-height: 120px; }
+.result { display: block; width: 100%; height: 48px; padding: 0 var(--space-3); text-align: left; background: transparent; border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.result:hover { background: var(--chrome-hover); }
+.result b, .result small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result b { font-weight: 500; }
+.result small { color: var(--text-secondary); font-size: var(--fs-caption); }
+.entity { display: flex; gap: var(--space-3); align-items: center; margin: var(--space-3) 0; }
+.entity img { width: 64px; height: 64px; object-fit: cover; object-position: top; border-radius: var(--radius-card); }
+.entity h3 { margin: 0; font-size: var(--fs-title); }
+.entity p { margin: 2px 0 0; color: var(--text-secondary); }
+.span { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; border-top: 1px solid var(--hairline); }
+.span > span { flex: 1; min-width: 0; }
+.span small { display: block; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.entityFoot { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+/* Réunir des frises — DESIGN.md §18. */
+.drop { display: grid; justify-items: center; gap: 2px; width: 100%; padding: var(--space-4); color: var(--text-secondary); background: transparent; border: 1px dashed var(--text-tertiary); border-radius: var(--radius-card); font: inherit; cursor: pointer; }
+.drop:hover { background: var(--chrome-hover); }
+.drop[data-dropping=true] { background: var(--accent-tint); border-color: var(--accent); }
+.drop b { font-weight: 500; color: var(--text-primary); }
+.drop small { font-size: var(--fs-caption); }
+.groups { margin: var(--space-3) 0; padding: 0; max-height: 240px; overflow-y: auto; list-style: none; }
+.groups li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; border-top: 1px solid var(--hairline); }
+.groups input { flex: 1; min-width: 0; height: var(--control-height); padding: 0 var(--space-2); color: var(--text-primary); background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-control); font: inherit; }
+.groups small { flex-shrink: 0; color: var(--text-secondary); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) {
+  .groups input { height: 44px; font-size: 16px; }
+  .option { height: 44px; }
+  .linkRow input, .linkRow button, .span button { height: 44px; }
+}

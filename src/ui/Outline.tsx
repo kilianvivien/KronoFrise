@@ -7,7 +7,7 @@ import { useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { setLane } from '../core/commands';
 import { itemStart } from '../core/document';
-import { compareDates, formatDate } from '../core/dates';
+import { compareDates, formatDate, formatYear } from '../core/dates';
 import { newId } from '../core/ids';
 import { editorStore } from '../store/editor';
 import { commit } from './fields';
@@ -71,8 +71,8 @@ export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onF
           <i style={{ background: resolveBase(lane.color ?? 'pierre') }} />
           <span>{lane.name || M2.unnamedLane}</span>
         </button>
-        <button className="iconOnly" aria-label={M2.moveUp} title={M2.moveUp} disabled={index === 0} onClick={() => move(index, -1)}><Icon name="arrowUp" /></button>
-        <button className="iconOnly" aria-label={M2.moveDown} title={M2.moveDown} disabled={index === doc.lanes.length - 1} onClick={() => move(index, 1)}><Icon name="arrowDown" /></button>
+        <button className="iconOnly" data-order aria-label={M2.moveUp} title={M2.moveUp} disabled={index === 0} onClick={() => move(index, -1)}><Icon name="arrowUp" /></button>
+        <button className="iconOnly" data-order aria-label={M2.moveDown} title={M2.moveDown} disabled={index === doc.lanes.length - 1} onClick={() => move(index, 1)}><Icon name="arrowDown" /></button>
       </div>
 
       {(!lane.collapsed || search !== '') && matches.filter((item) => item.laneId === lane.id).map((item) =>
@@ -83,7 +83,7 @@ export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onF
             state.select([item.id]); onFocus(item.id);
           }}>
           <i data-kind={item.kind} style={{ background: resolveBase(item.color) }} />
-          <span>{item.label}<small>{formatDate(itemStart(item))}</small></span>
+          <span>{item.label}</span><small title={formatDate(itemStart(item))}>{formatYear(itemStart(item).year)}</small>
         </button>)}
     </div>)}
 

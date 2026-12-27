@@ -8,6 +8,7 @@ import { serializeFile } from '../store/fileIO';
 import { editorStore } from '../store/editor';
 import { EDITOR, M2 } from './strings';
 import { PALETTE, resolveBase } from './palette';
+import { Segments } from './Segments';
 import { Icon, type IconName } from './icons';
 
 /**
@@ -90,12 +91,12 @@ export function Choices<T extends string>({ label, value, options, onChange }: {
 }): JSX.Element {
   return <div className="choiceRow">
     <span>{label}</span>
-    <div className="choices" role="group" aria-label={label}>
+    <Segments className="choices" label={label}>
       {options.map((option) => <button key={option.value} type="button" aria-label={option.label} data-tip={option.label} title={option.label}
         aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
         {option.icon ? <Icon name={option.icon} /> : option.text ?? option.label}
       </button>)}
-    </div>
+    </Segments>
   </div>;
 }
 export function Colors({ value, onChange, label = M2.color }: { value: string; onChange: (value: string) => void; label?: string }): JSX.Element {

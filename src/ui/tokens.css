@@ -3,7 +3,7 @@
 
 :root {
   color-scheme: light;
-  --chrome-hover: #EDE9E3;
+  --chrome-hover: #E5E0D7;
   --preview-terra: #E6D5C5;
   --preview-light: #F5F6F8;
   --preview-dark: #24262B;
@@ -35,25 +35,27 @@
   /* ---- mouvement (DESIGN.md §8) ----
      Un seul endroit pour les durées, comme tokens.css l'est pour les couleurs :
      140 ms pour l'interface, 240 ms pour la caméra, 600 ms pour un pas de
-     présentation. `prefers-reduced-motion` les ramène toutes à zéro dans
-     base.css. Rien d'autre ne bouge. */
+     présentation, 700 ms pour la scène de l'accueil. `prefers-reduced-motion` les ramène toutes à zéro dans
+     base.css. */
   --motion-ui: 140ms;
   --motion-camera: 240ms;
   --motion-step: 600ms;
+  --motion-scene: 700ms;
+  --ease-scene: cubic-bezier(0.4, 0, 0.1, 1);
   --ease-ui: ease-out;
   --ease-camera: cubic-bezier(0.2, 0, 0, 1);
   /* Décalage d'entrée d'un panneau surgissant : discret, jamais un rebond. */
-  --motion-rise: 4px;
+  --motion-rise: 8px;
 
   --tooltip-bg: #2C2925;
   /* ---- chrome, light ---- */
-  --chrome-bg:        #F3F0EB;   /* toolbar, sidebar, inspector, minimap */
-  --chrome-bg-inset:  #EAE6DF;   /* wells, active-tab background, canvas gutter */
+  --chrome-bg:        #EFEBE4;   /* toolbar, sidebar, inspector, minimap */
+  --chrome-bg-inset:  #E3DDD3;   /* wells, active-tab background, canvas gutter */
   --field-bg:         #FCFBF8;   /* inputs, dropdowns */
-  --hairline:         #DCD7CE;   /* all 1px borders and separators */
+  --hairline:         #D9D3C8;   /* all 1px borders and separators */
   --text-primary:     #2C2925;
-  --text-secondary:   #6F6A61;   /* labels, ruler text, secondary buttons */
-  --text-tertiary:    #A09A8F;   /* placeholders, disabled, minor ticks */
+  --text-secondary:   #575249;   /* labels, ruler text, secondary buttons */
+  --text-tertiary:    #6E675D;   /* placeholders, dates, shortcuts : 4,5:1 */
 
   /* ---- accent: terre cuite ---- */
   --accent:           #B24E33;
@@ -69,39 +71,51 @@
   /* ---- canvas (default theme "Manuel scolaire") ---- */
   --paper:            #FBFAF7;
   --paper-line:       #E9E5DC;   /* lane separators, guides at rest */
+  /* Encres du papier : elles appartiennent au document, jamais au chrome.
+     Aucun mode sombre ne les redéfinit (règle §1.8). */
+  --ink:              #2C2925;
+  --ink-muted:        #6F6A61;
+  --ink-faint:        #A09A8F;
 
   /* ---- elevation ---- */
-  --shadow-panel:     0 1px 3px rgba(44, 41, 37, 0.08);
-  --shadow-popover:   0 4px 16px rgba(44, 41, 37, 0.14);
+  --shadow-panel:     0 1px 2px rgba(44, 41, 37, 0.10);
+  --shadow-popover:   0 2px 6px rgba(44, 41, 37, 0.08), 0 12px 32px rgba(44, 41, 37, 0.16);
+  --shadow-sheet:     0 1px 2px rgba(44, 41, 37, 0.06), 0 4px 16px rgba(44, 41, 37, 0.06); /* la feuille posée sur le chrome */
+  --shadow-sheet-drop: 0 3px 6px rgba(44, 41, 37, 0.14); /* la même, pour un filtre SVG */
+  --shadow-modal:     0 4px 12px rgba(44, 41, 37, 0.10), 0 24px 64px rgba(44, 41, 37, 0.24);
   --shadow-drag:      0 6px 20px rgba(44, 41, 37, 0.18); /* item while dragging */
   --modal-backdrop:   rgba(44, 41, 37, 0.32);
 
   /* ---- geometry ---- */
-  --radius-control:   6px;    /* buttons, inputs, chips */
-  --radius-card:      8px;    /* event cards, popovers, list rows */
-  --radius-panel:     10px;   /* modals, start-screen tiles */
+  --radius-control:   7px;    /* buttons, inputs, chips */
+  --radius-card:      10px;    /* event cards, popovers, list rows */
+  --radius-panel:     14px;   /* modals, start-screen tiles */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
   --space-4: 16px; --space-5: 24px; --space-6: 32px;
 
   /* ---- type ---- */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text",
              "Segoe UI", system-ui, sans-serif;
-  --fs-caption: 11px;   /* ruler labels, badges, shortcuts hints */
+  --fs-caption: 12px;   /* ruler labels, badges, shortcuts hints */
   --fs-ui:      13px;   /* default: buttons, inputs, event labels, menus */
   --fs-title:   15px;   /* panel headers, document title */
   --fs-display: 24px;   /* frise title on canvas (default theme) */
+
+  /* ---- contrôles ---- */
+  --control-height: 30px;
+  --label-width: 86px;      /* colonne des libellés de l'inspecteur */
 }
 
 :root[data-ui-scheme="dark"] {
     color-scheme: dark;
     --chrome-hover: #34302B;
     --chrome-bg:       #262320;
-    --chrome-bg-inset: #1E1C19;
-    --field-bg:        #1B1917;
-    --hairline:        #3B372F;
+    --chrome-bg-inset: #191715;
+    --field-bg:        #302C28;
+    --hairline:        #403B34;
     --text-primary:    #ECE7DF;
-    --text-secondary:  #A8A196;
-    --text-tertiary:   #736D62;
+    --text-secondary:  #BDB6AB;
+    --text-tertiary:   #9A9286;
     --accent:          #D8674A;
     --accent-hover:    #E07A5F;
     --accent-pressed:  #C55B40;
@@ -110,22 +124,24 @@
     --danger:          #E0554A;
     --danger-tint:     rgba(224, 85, 74, 0.16);
     --shadow-panel:    0 1px 3px rgba(0, 0, 0, 0.35);
-    --shadow-popover:  0 4px 16px rgba(0, 0, 0, 0.45);
+    --shadow-popover:  0 2px 6px rgba(0, 0, 0, 0.30), 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-sheet:    0 4px 16px rgba(0, 0, 0, 0.30);
+    --shadow-modal:    0 4px 12px rgba(0, 0, 0, 0.35), 0 24px 64px rgba(0, 0, 0, 0.55);
     --shadow-drag:     0 6px 20px rgba(0, 0, 0, 0.5);
-    --modal-backdrop:  rgba(0, 0, 0, 0.5);
+    --modal-backdrop:  rgba(0, 0, 0, 0.55);
     /* --paper and --paper-line unchanged: theme-owned (rule §1.8) */
 }
 
 /* User-requested neutral chrome alternatives. Document tokens above stay fixed. */
 :root[data-ui-theme="light"], :root[data-ui-theme="system"][data-ui-scheme="light"] {
-  --chrome-bg: #F5F6F8;
-  --chrome-bg-inset: #EBEDF0;
-  --chrome-hover: #E8EAEE;
+  --chrome-bg: #EFF1F4;
+  --chrome-bg-inset: #E1E4E9;
+  --chrome-hover: #E4E7EC;
   --field-bg: #FFFFFF;
   --hairline: #DADDE2;
   --text-primary: #252830;
   --text-secondary: #5D6470;
-  --text-tertiary: #737B87;
+  --text-tertiary: #636B77;
 }
 :root[data-ui-theme="dark"], :root[data-ui-theme="system"][data-ui-scheme="dark"] {
   --chrome-bg: #24262B;

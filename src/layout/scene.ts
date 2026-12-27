@@ -169,3 +169,15 @@ export function visibleScene(scene: SceneGraph, viewport: SceneViewport): SceneG
   if (events.length === scene.events.length && periods.length === scene.periods.length) return scene;
   return { ...scene, events, periods };
 }
+
+export interface SceneBox { x: number; y: number; width: number; height: number }
+
+/** La boîte de chaque élément dessiné : la puce d'un événement, la barre d'une période. */
+export function itemBoxes(scene: SceneGraph): Map<string, SceneBox> {
+  const boxes = new Map<string, SceneBox>();
+  for (const event of scene.events) boxes.set(event.itemId, { ...event.chip });
+  for (const period of scene.periods) {
+    boxes.set(period.itemId, { x: period.x0, y: period.y, width: Math.max(period.x1 - period.x0, 2), height: period.height });
+  }
+  return boxes;
+}

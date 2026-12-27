@@ -1,5 +1,5 @@
 // SPEC? Shared pure data keeps core/layout independent of ui; see docs/spec-gaps.md §1.
-import { DATES } from "../shared/strings";
+import { DATES, NEW_ITEM_LABELS } from "../shared/strings";
 export * from "../shared/strings";
 
 export const EDITOR = {
@@ -14,7 +14,7 @@ export const EDITOR = {
     skipped === 0
       ? `${count} élément${count > 1 ? 's' : ''} collé${count > 1 ? 's' : ''} dans la frise.`
       : `${count} élément${count > 1 ? 's' : ''} collé${count > 1 ? 's' : ''}, ${skipped} ligne${skipped > 1 ? 's' : ''} ignorée${skipped > 1 ? 's' : ''}.`, defaultFilename: 'frise',
-  title: 'Titre de la frise', renameTitle: 'Renommer la frise', label: 'Libellé', event: 'Nouvel événement', period: 'Nouvelle période',
+  title: 'Titre de la frise', renameTitle: 'Renommer la frise', label: 'Libellé', event: NEW_ITEM_LABELS.event, period: NEW_ITEM_LABELS.period,
   canvas: 'Frise chronologique', sidebar: 'Structure', inspector: 'Inspecteur',
   sidebarHint: 'Les bandes et le plan de la frise seront disponibles ici.',
   inspectorHint: 'Double-cliquez sur un élément pour modifier son libellé. Faites glisser ses bords pour ajuster une période.',
@@ -54,6 +54,123 @@ export const COMMAND_LABELS = {
   laterFar: 'Décaler de dix graduations vers le futur',
   laneUp: 'Passer dans la bande du dessus',
   laneDown: 'Passer dans la bande du dessous',
+  palette: 'Palette de commandes', find: 'Rechercher un élément…',
+  newDocument: 'Nouvelle frise', share: 'Partager par un lien…',
+  wikidata: 'Insérer depuis Wikidata…', quiz: 'Quiz',
+  review: 'Relire la frise', merge: 'Réunir des frises…',
+} as const;
+
+/** Relecture — PLAN-v2.md §5.12. */
+const points = (count: number): string => `${count} point${count > 1 ? 's' : ''} à vérifier`;
+export const REVIEW = {
+  title: 'Relecture', back: 'Structure',
+  count: (findings: readonly { items: readonly unknown[] }[]): string =>
+    points(findings.reduce((sum, { items }) => sum + Math.max(1, items.length), 0)),
+  before: (count: number): string => `${points(count)} avant d’imprimer`, show: 'Relire',
+  nothing: 'Rien à signaler',
+  noLabel: 'Sans libellé', rename: 'Donner un titre', extend: 'Étendre l’axe pour les inclure',
+  limits: 'La relecture contrôle la mise en forme : éléments hors cadre, oubliés ou répétés. Elle ne vérifie pas l’exactitude des dates.',
+  kinds: {
+    untitled: { title: 'Frise sans titre', help: 'Le titre par défaut sera aussi celui des fichiers exportés.' },
+    outside: { title: 'Hors de l’axe', help: 'Au-delà des bornes de la frise : ils débordent ou disparaissent à l’impression.' },
+    collapsed: { title: 'Dans une bande repliée', help: 'Absents de l’impression tant que la bande est repliée.' },
+    unnamed: { title: 'Sans libellé propre', help: 'Le libellé est vide, ou celui donné à la création.' },
+    duplicate: { title: 'En double', help: 'Même libellé et mêmes dates.' },
+    conflict: { title: 'Même libellé, autres dates', help: 'Normal si le fait s’est répété ; sinon, une des dates est à corriger.' },
+  },
+} as const;
+
+/** Frise collective — PLAN-v2.md §5.13. */
+export const MERGE = {
+  title: 'Réunir des frises',
+  intro: 'Chaque frise devient une bande de la frise ouverte, sur un axe commun. Un nom par groupe suffit ; tout s’annule en une fois.',
+  choose: 'Choisir des fichiers…', drop: 'ou déposez-les ici',
+  links: 'Coller un ou plusieurs liens de partage', addLinks: 'Ajouter',
+  noLink: 'Ce texte ne contient aucun lien de partage KronoFrise.',
+  link: (index: number): string => `Lien ${index}`,
+  groups: 'Frises à réunir',
+  group: (index: number): string => `Groupe ${index}`,
+  groupName: (index: number): string => `Nom du groupe ${index}`,
+  items: (count: number): string => `${count} élément${count > 1 ? 's' : ''}`,
+  remove: (name: string): string => `Retirer « ${name} »`,
+  colors: 'Une couleur par groupe',
+  failed: (name: string, reason: string): string => `${name} : ${reason}`,
+  cancel: 'Annuler',
+  action: (count: number): string => count < 2 ? 'Réunir' : `Réunir ${count} frises`,
+  done: (groups: number, items: number): string => `${groups} frise${groups > 1 ? 's' : ''} réunie${groups > 1 ? 's' : ''}, ${items} élément${items > 1 ? 's' : ''}.`,
+} as const;
+
+/** Palette de commandes et recherche — PLAN-v2.md §5.8. */
+export const PALETTE_UI = {
+  label: 'Commandes et éléments de la frise',
+  placeholder: 'Une commande, un élément, une date…',
+  findPlaceholder: 'Un libellé, une date, une description…',
+  actions: 'Commandes', items: 'Éléments de la frise',
+  empty: 'Rien ne correspond à cette recherche.',
+  emptyDocument: 'Cette frise ne contient encore aucun élément.',
+} as const;
+
+/** Lien de partage sans serveur — PLAN-v2.md §5.5. */
+export const SHARE = {
+  title: 'Partager par un lien',
+  intro: 'La frise entière tient dans le lien : rien n’est envoyé ni conservé sur un serveur. Qui ouvre le lien voit la frise, sans pouvoir modifier la vôtre.',
+  startAs: 'À l’ouverture', startView: 'La frise', startQuiz: 'Le quiz',
+  link: 'Lien de partage', copy: 'Copier le lien', copied: 'Lien copié',
+  copyFailed: 'Le lien n’a pas pu être copié. Sélectionnez-le puis copiez-le.',
+  working: 'Préparation du lien…',
+  images: (count: number): string => count === 1
+    ? 'L’image n’entre pas dans un lien : elle sera absente. Pour la garder, exportez une page web.'
+    : `Les ${count} images n’entrent pas dans un lien : elles seront absentes. Pour les garder, exportez une page web.`,
+  long: 'Ce lien est long : certaines messageries le couperont. Vérifiez qu’il s’ouvre avant de l’envoyer.',
+  tooLong: 'Cette frise est trop grande pour un lien. Exportez une page web ou envoyez le fichier .krono.',
+  snapshot: 'Le lien garde la frise telle qu’elle est maintenant. Après une modification, créez un nouveau lien.',
+  qr: 'Code QR du lien', qrHint: 'Projetez ce code : les élèves ouvrent la frise sur leur tablette.',
+  qrTooLong: 'Cette frise est trop grande pour un code QR lisible en classe. Utilisez le lien.',
+  readOnly: 'Lecture seule', present: 'Présenter', quiz: 'Quiz', edit: 'Modifier une copie',
+  cardClose: 'Fermer la fiche',
+  hint: 'Glisser : naviguer · ⌘ + molette : zoomer · Cliquez sur un élément pour lire sa fiche',
+  touchHint: 'Glisser : naviguer · Pincer : zoomer · Touchez un élément pour lire sa fiche',
+  broken: 'Ce lien est incomplet ou abîmé. Demandez à la personne qui l’a envoyé de vous le redonner.',
+  tooRecent: 'Ce lien vient d’une version plus récente de KronoFrise. Rechargez la page pour mettre l’application à jour.',
+  brokenTitle: 'Cette frise ne peut pas être ouverte',
+  openApp: 'Ouvrir KronoFrise', loading: 'Ouverture de la frise partagée…',
+} as const;
+
+/** Mode quiz — PLAN-v2.md §5.4. */
+export const QUIZ = {
+  title: 'Quiz : replacez les étiquettes',
+  controls: 'Commandes du quiz',
+  tray: 'Étiquettes à replacer',
+  hint: 'Faites glisser une étiquette sur la frise, ou touchez-la puis touchez son emplacement.',
+  armed: (label: string): string => `« ${label} » : choisissez son emplacement sur la frise.`,
+  correct: (label: string): string => `« ${label} » est à sa place.`,
+  wrong: (label: string): string => `« ${label} » n’est pas à cet emplacement.`,
+  revealed: (label: string): string => `« ${label} » : voici son emplacement.`,
+  progress: (placed: number, total: number): string => `${placed} / ${total}`,
+  score: (first: number, total: number): string => `Frise complète : ${first} sur ${total} du premier coup.`,
+  dates: 'Montrer les dates', answer: 'Donner la réponse', restart: 'Recommencer',
+  empty: 'Cette frise ne contient aucun libellé à replacer.',
+} as const;
+
+/** Insertion depuis Wikidata — PLAN-v2.md §5.1. */
+export const WIKIDATA = {
+  title: 'Insérer depuis Wikidata',
+  search: 'Rechercher un personnage, un événement, un État…',
+  privacy: 'Votre recherche est envoyée à Wikidata et à Wikimedia Commons. Rien d’autre ne quitte cet appareil.',
+  results: 'Résultats', searching: 'Recherche…', reading: 'Lecture de la fiche…',
+  none: 'Aucun résultat. Essayez un nom plus complet.',
+  back: 'Revenir aux résultats',
+  noDates: 'Wikidata ne donne aucune date pour cette fiche.',
+  insert: 'Insérer', inserted: (label: string): string => `« ${label} » ajouté à la frise.`,
+  portrait: 'Joindre l’image',
+  portraitMissing: 'L’image n’a pas pu être téléchargée : l’élément a été ajouté sans elle.',
+  verify: 'Vérifiez les dates avant le cours : Wikidata est modifiable par tous.',
+  life: 'Vie', birth: 'Naissance', death: 'Mort', dates: 'Dates', existence: 'Existence', position: 'Fonction',
+  unknownAuthor: 'auteur inconnu', unknownLicence: 'licence à vérifier',
+  credit: (author: string, licence: string): string => `Image : ${author}, ${licence}, via Wikimedia Commons.`,
+  source: (id: string): string => `Source : Wikidata (${id}).`,
+  offline: 'Wikidata est injoignable. Vérifiez la connexion, puis relancez la recherche.',
+  unavailable: 'Wikidata ne répond pas correctement. Réessayez dans quelques instants.',
 } as const;
 
 export const M2 = {
@@ -221,7 +338,16 @@ export const EXPORT = {
   answerKey: 'Ajouter le corrigé à la suite',
   answerKeyPage: 'Corrigé',
   answerKeyHint: 'La fiche puis la même frise complète : un seul PDF, prêt en recto/verso.',
-  exercise: 'Fiche d’exercice à découper',
+  content: 'Contenu', frise: 'La frise', exercise: 'À découper',
+  cards: 'Cartes à réviser', cardsPerSheet: 'Cartes par page',
+  cardsHint: 'L’élément au recto, sa date au verso. Imprimez en recto/verso, retournement sur le bord long, sur A4 en portrait et à 100 %.',
+  cardsTitle: (title: string): string => `${title} (cartes)`,
+  text: 'Texte', csv: 'Tableau',
+  textHint: 'La liste chronologique, pour un lecteur d’écran, une plage braille ou un copier-coller dans un cours.',
+  csvHint: 'Un fichier .csv pour Excel ou LibreOffice, que KronoFrise sait relire. Il garde dates, textes, couleurs et bandes ; pas les images ni la mise en forme.',
+  csvComplete: 'Le tableau contient toutes les réponses : les masques de la fiche n’y sont pas appliqués.',
+  copyText: 'Copier le texte', copied: 'Texte copié', copyFailed: 'Le texte n’a pas pu être copié. Exportez le fichier.',
+  empty: 'La frise ne contient encore aucun élément.',
   exerciseHint: 'La frise sans les libellés, puis les étiquettes mélangées à découper et à replacer.',
   exerciseTitle: 'Découpez les étiquettes et placez-les au bon endroit sur la frise.',
   worksheetHint: 'La fiche élève est exportée telle qu’elle s’affiche, masques compris.',
@@ -232,6 +358,8 @@ export const EXPORT = {
   assembly: (index: number, total: number): string => `page ${index} / ${total}`,
   failed: 'L’export a échoué. Réessayez, ou enregistrez un fichier .krono pour ne rien perdre.',
   working: 'Export en cours…',
+  quiz: 'Quiz autocorrigé',
+  quizHint: 'L’élève replace les étiquettes sur la frise et voit aussitôt ses erreurs. Les réponses sont dans le fichier : c’est un exercice, pas une évaluation.',
 } as const;
 
 /** Chaînes embarquées dans la page web exportée (elle vit sans l'application). */
@@ -300,12 +428,40 @@ export const FILLS = {
 } as const;
 
 /** Tutoriel d'accueil — PLAN.md M4 (ajout 1). Vouvoiement, verbes d'abord. */
+/** Accueil illustré — DESIGN.md §20. */
+export const ONBOARDING = {
+  title: 'Découvrir KronoFrise', progress: 'Chapitres',
+  next: 'Suivant', previous: 'Précédent', skip: 'Fermer l’accueil', replay: 'Revoir',
+  chapters: {
+    welcome: { title: 'Bienvenue dans KronoFrise', text: 'Des événements, des périodes, un axe : une frise se construit en quelques gestes. Aucun compte, et vos frises restent sur cet appareil.' },
+    place: { title: 'Cliquez, nommez, déplacez', text: 'Touche E, puis un clic : l’événement se pose à la date visée. Faites-le glisser, la date suit. Touche P pour une période.' },
+    elastic: { title: 'Un axe qui s’étire', text: 'De la Préhistoire à nos jours, une échelle régulière écrase tout. Une coupure ⫽ rend à chaque époque la place qu’elle mérite.' },
+    present: { title: 'Racontez au tableau', text: 'La Présentation passe en plein écran et va d’un élément au suivant avec les flèches. Avec « Révéler », la frise s’écrit au rythme du cours.' },
+    practice: { title: 'Faites-les travailler', text: 'La Fiche élève masque les libellés ou les dates, corrigé compris. Le Quiz fait replacer les étiquettes, et montre aussitôt les erreurs.' },
+    share: { title: 'Imprimez, partagez', text: 'Un PDF à la taille de la feuille ou du mur, un lien à projeter en QR code, des cartes à réviser. Le lien contient la frise : aucun serveur ne la reçoit.' },
+    start: { title: 'Par où commencer ?', text: 'Pour revoir cet accueil : le point d’interrogation, en bas à droite.' },
+  },
+  choices: {
+    practice: { title: 'Essayer pas à pas', text: 'Quatre gestes, sur votre frise.' },
+    template: { title: 'Partir d’un modèle', text: 'Du CM1 à la 3ᵉ, prêts à compléter.' },
+    blank: { title: 'Commencer librement', text: 'Une feuille blanche.' },
+  },
+  /** textes de l'illustration */
+  stage: {
+    marignan: 'Marignan', nantes: 'Édit de Nantes', bastille: 'Prise de la Bastille',
+    renaissance: 'Renaissance', louis: 'Louis XIV', prehistory: 'Préhistoire',
+    ancient: '3\u202F000\u202F000 av. J.-C.', fresh: NEW_ITEM_LABELS.event,
+    squeezed: 'Cinq siècles tiennent dans un pixel', overview: 'Vue d’ensemble',
+    sheet: 'PDF', link: 'Lien et QR code', cards: 'Cartes',
+  },
+} as const;
+
 export const TUTORIAL = {
   title: 'Prise en main',
   step: (index: number, total: number): string => `Étape ${index} sur ${total}`,
   skip: 'Passer',
   finish: 'Terminer',
-  restart: 'Revoir la prise en main',
+  restart: 'Découvrir KronoFrise',
   completed: 'Terminé',
   doneTitle: 'Vous savez construire une frise',
   done: 'Il ne reste qu’à l’exporter : ⌘E propose le PDF, la page web, le SVG et le PNG.',

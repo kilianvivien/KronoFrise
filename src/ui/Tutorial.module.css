@@ -17,15 +17,13 @@
   gap: var(--space-1);
   margin: 0 0 var(--space-2);
   font-size: var(--fs-caption);
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--text-tertiary);
 }
 .counter svg { width: 14px; height: 14px; }
 .actions { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
 .actions button {
-  height: 28px;
+  height: var(--control-height);
   padding: 0 12px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-control);

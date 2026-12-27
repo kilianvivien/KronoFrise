@@ -37,10 +37,10 @@ export const MANUEL_SCOLAIRE: Theme = {
   name: THEME_NAMES.manuel,
   paper: 'var(--paper)',
   paperLine: 'var(--paper-line)',
-  axisInk: 'var(--text-primary)',
-  rulerInk: 'var(--text-secondary)',
-  rulerInkMinor: 'var(--text-tertiary)',
-  laneInk: 'var(--text-tertiary)',
+  axisInk: 'var(--ink)',
+  rulerInk: 'var(--ink-muted)',
+  rulerInkMinor: 'var(--ink-faint)',
+  laneInk: 'var(--ink-faint)',
 };
 
 export const CRAIE: Theme = { ...MANUEL_SCOLAIRE, id: 'craie', name: THEME_NAMES.craie, face: 'craie', paper: 'var(--chalk-paper)', paperLine: 'var(--chalk-line)', axisInk: 'var(--chalk-ink)', rulerInk: 'var(--chalk-ink)', rulerInkMinor: 'var(--chalk-muted)', laneInk: 'var(--chalk-muted)' };

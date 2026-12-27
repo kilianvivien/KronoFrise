@@ -46,7 +46,7 @@ const STEPS: readonly number[] = [
 const SUBDIVISIONS: readonly number[] = [10, 5, 4, 2];
 
 /** Taille des libellés de la règle (DESIGN.md §2 : --fs-caption). */
-const CAPTION_FONT_SIZE = 11;
+export const CAPTION_FONT_SIZE = 11;
 /** Marge minimale entre deux libellés voisins. */
 const LABEL_PADDING = 10;
 

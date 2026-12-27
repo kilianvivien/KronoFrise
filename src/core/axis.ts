@@ -1,7 +1,7 @@
 import { compareDates, toFractionalYear } from './dates';
 import { itemEnd, itemStart } from './document';
 import { axisSchema } from './schema';
-import { MAX_SEGMENTS, type Axis, type Item, type KDate } from './types';
+import { MAX_SEGMENTS, YEAR_MAX, YEAR_MIN, type Axis, type Item, type KDate } from './types';
 import { ERRORS } from '../shared/strings';
 
 /** Split without distorting the projection: equal density, until the weights are edited. */
@@ -57,7 +57,7 @@ export function axisCovering(axis: Axis, items: readonly Item[]): Axis | null {
   const to = toFractionalYear(axis.end);
   if (first >= from && last <= to) return null;
   const margin = Math.max(1, Math.round((Math.max(last, to) - Math.min(first, from)) * 0.05));
-  const start: KDate = first < from ? { year: Math.floor(first) - margin } : axis.start;
-  const end: KDate = last > to ? { year: Math.ceil(last) + margin } : axis.end;
+  const start: KDate = first < from ? { year: Math.max(YEAR_MIN, Math.floor(first) - margin) } : axis.start;
+  const end: KDate = last > to ? { year: Math.min(YEAR_MAX, Math.ceil(last) + margin) } : axis.end;
   return setAxisBounds(axis, start, end);
 }

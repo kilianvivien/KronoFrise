@@ -85,8 +85,8 @@ export function layout(doc: KronoDocument, scale: Scale, options: LayoutOptions 
 
   // 1) Empiler chaque bande et mesurer la hauteur qu'elle réclame.
   const placedLanes = doc.lanes.map((lane) => {
-    const placed = lane.collapsed ? { events: [], periods: [], rows: 0, rowHeight: ROW_HEIGHT } : layoutLane(doc, lane, scale, measurer, masks);
-    const contentHeight = placed.rows * (placed.rowHeight + ROW_GAP);
+    const placed = lane.collapsed ? { events: [], periods: [], rows: [] as Row[] } : layoutLane(doc, lane, scale, measurer, masks);
+    const contentHeight = placed.rows.at(-1)?.base ?? 0;
     return {
       lane,
       placed,
@@ -114,10 +114,10 @@ export function layout(doc: KronoDocument, scale: Scale, options: LayoutOptions 
     const anchorY = y + height;
 
     for (const event of entry.placed.events) {
-      events.push(finishEvent(event, anchorY, entry.placed.rowHeight));
+      events.push(finishEvent(event, anchorY, entry.placed.rows[event.row]!));
     }
     for (const period of entry.placed.periods) {
-      periods.push(finishPeriod(period, anchorY, entry.placed.rowHeight));
+      periods.push(finishPeriod(period, anchorY, entry.placed.rows[period.row]!));
     }
 
     lanes.push({
@@ -127,7 +127,7 @@ export function layout(doc: KronoDocument, scale: Scale, options: LayoutOptions 
       y,
       height,
       anchorY,
-      rows: entry.placed.rows,
+      rows: entry.placed.rows.length,
       striped: index % 2 === 1,
     });
     y = anchorY;
@@ -217,9 +217,8 @@ interface PlacedPeriod {
 interface LaneLayout {
   events: PlacedEvent[];
   periods: PlacedPeriod[];
-  rows: number;
-  /** toutes les rangées d'une bande ont la hauteur de son plus grand élément */
-  rowHeight: number;
+  /** chaque rangée prend la hauteur de son plus grand élément, pas celle de la bande */
+  rows: Row[];
 }
 
 interface Box {
@@ -253,7 +252,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
   const events: PlacedEvent[] = [];
   const periods: PlacedPeriod[] = [];
   let rows = 0;
-  let rowHeight = ROW_HEIGHT;
+  const heights: number[] = [];
 
   // Les éléments épinglés d'abord : ils sont des obstacles, pas des candidats.
   for (const item of [...items].sort(pinnedFirst)) {
@@ -261,7 +260,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
     const row = item.pinnedRow ?? firstFreeRow(occupied, box.left, box.right);
     occupied.push({ left: box.left, right: box.right, row });
     rows = Math.max(rows, row + 1);
-    rowHeight = Math.max(rowHeight, box.height);
+    heights[row] = Math.max(heights[row] ?? ROW_HEIGHT, box.height);
 
     if (item.kind === 'event') {
       events.push({
@@ -289,7 +288,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
     }
   }
 
-  return { events, periods, rows, rowHeight };
+  return { events, periods, rows: stackRows(heights, rows) };
 }
 
 function byStart(a: Item, b: Item): number {
@@ -400,11 +399,26 @@ function firstFreeRow(occupied: readonly Box[], left: number, right: number): nu
 /* ------------------------------------------------------------------ */
 
 /** Rangée 0 = au plus près de l'axe ; les rangées suivantes montent. */
-function rowY(anchorY: number, row: number, height: number, rowHeight: number): number {
-  return anchorY - ROW_GAP - (row + 1) * (rowHeight + ROW_GAP) + (rowHeight - height) / 2;
+/** Une rangée, posée : sa distance au bas de la bande et sa hauteur. */
+interface Row { base: number; height: number }
+
+/** Empile les rangées une fois pour toutes ; une rangée vide garde la hauteur minimale. */
+function stackRows(heights: readonly (number | undefined)[], count: number): Row[] {
+  const rows: Row[] = [];
+  let base = 0;
+  for (let index = 0; index < count; index += 1) {
+    const height = heights[index] ?? ROW_HEIGHT;
+    base += height + ROW_GAP;
+    rows.push({ base, height });
+  }
+  return rows;
 }
 
-function finishEvent(placed: PlacedEvent, anchorY: number, rowHeight: number): SceneEvent {
+function rowY(anchorY: number, row: Row, height: number): number {
+  return anchorY - ROW_GAP - row.base + (row.height - height) / 2;
+}
+
+function finishEvent(placed: PlacedEvent, anchorY: number, row: Row): SceneEvent {
   const { item } = placed;
   const event: SceneEvent = {
     itemId: item.id,
@@ -420,7 +434,7 @@ function finishEvent(placed: PlacedEvent, anchorY: number, rowHeight: number): S
       // Centrée sur la pastille : le connecteur reste vertical. Une puce en
       // bord de vue est simplement rognée, elle réapparaît en faisant glisser.
       x: placed.x - placed.chipWidth / 2,
-      y: rowY(anchorY, placed.row, placed.chipHeight, rowHeight),
+      y: rowY(anchorY, row, placed.chipHeight),
       width: placed.chipWidth,
       height: placed.chipHeight,
     },
@@ -440,7 +454,7 @@ function periodDates(item: PeriodItem): string {
   return `${formatYear(item.start.year)} – ${formatYear(item.end.year)}`;
 }
 
-function finishPeriod(placed: PlacedPeriod, anchorY: number, rowHeight: number): ScenePeriod {
+function finishPeriod(placed: PlacedPeriod, anchorY: number, row: Row): ScenePeriod {
   const { item } = placed;
   const width = placed.x1 - placed.x0;
   const labelInside = width >= placed.labelWidth + PERIOD_LABEL_PADDING;
@@ -461,7 +475,7 @@ function finishPeriod(placed: PlacedPeriod, anchorY: number, rowHeight: number):
     shape: item.shape,
     x0: placed.x0,
     x1: placed.x1,
-    y: rowY(anchorY, placed.row, PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0), rowHeight) + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
+    y: rowY(anchorY, row, PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0)) + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
     height: PERIOD_BAR_HEIGHT,
     row: placed.row,
     labelInside,

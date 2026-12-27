@@ -91,7 +91,7 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
     drawScene(context, current);
     coverMargins(page, sheet.width, sheet.height, paper);
     if (caption !== undefined) {
-      const ink = toRgb01('var(--text-secondary)');
+      const ink = toRgb01('var(--ink-muted)');
       page.drawText(toPdfText(caption), {
         x: MARGIN, y: MARGIN / 2, size: FS_CAPTION, font: bold, color: rgb(ink.r, ink.g, ink.b),
       });
@@ -100,7 +100,7 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
     if (sheet.pages.length > 1) {
       const label = toPdfText(EXPORT.assembly(sheetPage.index + 1, sheet.pages.length));
       const size = FS_CAPTION;
-      const ink = toRgb01('var(--text-tertiary)');
+      const ink = toRgb01('var(--ink-faint)');
       page.drawText(label, {
         x: sheet.width - MARGIN - font.widthOfTextAtSize(label, size),
         y: MARGIN / 2,
@@ -128,7 +128,7 @@ function coverMargins(page: ReturnType<PDFDocument['addPage']>, width: number, h
 
 /** Traits de coupe dans la zone de recouvrement, plus une paire de ciseaux. */
 function drawAssembly(page: ReturnType<PDFDocument['addPage']>, width: number, height: number, left: boolean, right: boolean): void {
-  const ink = toRgb01('var(--text-tertiary)');
+  const ink = toRgb01('var(--ink-faint)');
   const color = rgb(ink.r, ink.g, ink.b);
   if (left) {
     page.drawLine({ start: { x: MARGIN + OVERLAP, y: MARGIN / 2 }, end: { x: MARGIN + OVERLAP, y: height - MARGIN / 2 }, thickness: 0.5, color, dashArray: CUT_DASH });
@@ -141,7 +141,7 @@ function drawAssembly(page: ReturnType<PDFDocument['addPage']>, width: number, h
 }
 
 /** Les images du document sont des data URL ; une image illisible est ignorée. */
-async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
+export async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
   const images = new Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>();
   for (const source of new Set(sources)) {
     try {

@@ -378,6 +378,10 @@ undoable commands, new visuals go through the SceneGraph so they export.
 
 ### 5.1 Wikidata lookup (« Insérer depuis Wikidata »), ≈ 1.5 weeks ★★★
 
+**✅ Built 2026-12-27** (see docs/verification-v2-features.md). Search, dates with their precision, birth–death or reign, portrait with licence
+and attribution. **Still open:** the exit criterion has only been met against
+simulated responses; a live check is needed.
+
 Type « Louis XIV » and get candidates with a description, dates and a
 portrait. One click inserts a period (birth–death or reign, the user picks)
 with its dates, a `circa` flag when Wikidata's precision is low, the
@@ -428,6 +432,9 @@ two strips, and the PDF prints correctly in A3 landscape.
 
 ### 5.4 Classroom quiz mode, ≈ 1.5 weeks ★★☆
 
+**✅ Built 2026-12-27** (see docs/verification-v2-features.md). Mouse, touch and keyboard. Score counts first tries. The self-correcting HTML
+page is a checkbox of the HTML export.
+
 A fourth mode next to Édition / Présentation / Fiche élève. The frise shows
 masked items (reusing `core/pedagogy.ts`). Students come to the board, drag
 labels from a tray onto the frise, and see the result straight away (a correct
@@ -436,6 +443,10 @@ drop snaps, a wrong one bounces back). Score optional. Also export it as a
 export and viewer script.
 
 ### 5.5 Share links (read-only viewer), ≈ 1 week + backend decision ★★☆
+
+**✅ Built 2026-12-27** (see docs/verification-v2-features.md). The serverless variant only: the frise lives in the URL fragment, with a QR
+code to project. Images are left out, and the dialog says so. The Blob variant
+stays blocked on D9.
 
 Blocked on D9. Minimal design: upload the `.krono` to Vercel Blob (the site is
 already on Vercel), get an unguessable URL, and open it in a viewer-only build
@@ -462,6 +473,8 @@ allows it.
 
 ### 5.8 Command palette and find, ≈ 4 days ★★☆
 
+**✅ Built 2026-12-27** (see docs/verification-v2-features.md). ⌘K also lists items; ⌘F lists only items.
+
 ⌘K opens the palette over the command registry (Phase 1). ⌘F finds items by
 label or description and zooms the camera to the match. This costs little
 once the registry exists.
@@ -485,6 +498,54 @@ rendered from the SceneGraph. This needs a PPTX writer dependency, which
 requires approval under PLAN.md §8.4. Keynote opens PPTX, so there is no
 separate Keynote path.
 
+### 5.12 « Relecture de la frise », ≈ 3 days ★★★ (added 2026-12-27)
+
+**Built 2026-12-27.** Not included: periods against related events (the format
+has no such relation) and missing sources (§5.10).
+
+A checklist a teacher runs before printing, deterministic and offline: items
+outside the axis, duplicates, labels left at their default, periods that end
+before a related event, missing sources once §5.10 exists. Each line selects
+its item. It never edits on its own. This covers part of « Vérifier les dates »
+without any AI, so it can ship before D8.
+**Exit:** the Révolution fixture reports « Les Trois Glorieuses » as outside its
+axis, which is how the gap was noticed.
+
+### 5.13 « Frise collective », ≈ 1 week ★★☆ (added 2026-12-27)
+
+**Built 2026-12-27**, files and share links. Limits in docs/spec-gaps.md §16.
+
+Each group of students builds one theme and hands in a `.krono` file or a share
+link. The teacher drops them all at once: one lane per group, one common axis,
+one undoable command. It is the classroom use of collaboration, without the
+server or accounts that real-time editing needs.
+
+### 5.14 Accessible outputs, ≈ 1 week ★★☆ (added 2026-12-27)
+
+**Text and CSV exports built 2026-12-27.** The theme for dyslexic readers waits
+for Kilian's choice of font.
+
+- A theme for dyslexic readers: larger text, wider spacing, no patterns behind
+  text. Choosing its font needs Kilian's approval.
+- A **plain-text export**: the frise as a chronological list, for a screen
+  reader, a Braille display or a copy-paste into a lesson.
+- A **CSV export**, the counterpart of the existing import.
+
+### 5.15 « Cartes à réviser », ≈ 3 days ★★☆ (added 2026-12-27)
+
+**Built 2026-12-27.** Not yet printed on a real duplex printer.
+
+A double-sided PDF: event on the front, date on the back, 8 or 10 cards per
+A4 sheet with cut marks, mirrored for duplex printing. Reuses the exercise
+export and pdf-lib.
+
+### 5.16 Illustrated onboarding and motion pass ★★★ (added 2026-12-27, asked by Kilian)
+
+Shipped. Seven animated chapters around one mini-frise, then three ways in
+(hands-on tutorial, templates, empty page). The editor gains a travelling
+camera, sliding segmented controls, dialogs that fade out and items that fade
+in. Rules: DESIGN.md §8 and §20; choices: docs/spec-gaps.md §17.
+
 ### Explicitly **not** in v2
 
 - Real-time collaborative editing (CRDT): too large, and it needs a backend.
@@ -497,6 +558,10 @@ separate Keynote path.
 ---
 
 ## 6. Suggested sequencing
+
+> Status 2026-12-27: §5.1, §5.4, §5.5 (serverless) and §5.8 were built ahead of
+> Phase 2, which waits for D1. §5.12, §5.13, §5.15 and the text and CSV parts of
+> §5.14 followed the same day.
 
 ```
 Phase 0 ─┬─ Phase 1 ─┬─ Phase 2 ── Phase 3 ── Phase 4 (needs D3) ── Phase 5…
