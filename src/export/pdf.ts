@@ -7,19 +7,23 @@
  * recouvrent de 10 mm, avec repères de coupe et numéro de page
  * (docs/format.md §9).
  */
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import { loadFace } from './fonts';
 import { layout } from '../layout/layout';
 import { fitInsets } from '../layout/fit';
 import { makeScale } from '../layout/scale';
 import type { Measurer } from '../layout/measure';
-import type { KronoDocument } from '../core/types';
-import { themeById } from '../themes';
+import type { FigureId, KronoDocument } from '../core/types';
+import type { Figure } from '../figures';
+import { exportFigure, figureWidth } from './render';
+import { themeById, type Theme } from '../themes';
 import { FS_CAPTION } from '../renderer/style';
 import { toRgb01 } from '../ui/tokenValues';
 import { EXPORT } from '../ui/strings';
 import { drawScene, toPdfText, type PdfContext } from './pdfScene';
-import { MARGIN, OVERLAP, paginate, sceneHeightFor, sceneWidthFor, type PaperOptions } from './paper';
+import { drawMarks } from './pdfMarks';
+import { backdrop } from '../themes/backdrop';
+import { MARGIN, OVERLAP, pageDimensions, paginate, PT_PER_PX, sceneHeightFor, sceneWidthFor, type PaperOptions } from './paper';
 
 export interface PdfOptions extends PaperOptions {
   /** fiche élève : les masques deviennent des lignes à compléter */
@@ -35,6 +39,7 @@ export interface PdfOptions extends PaperOptions {
 const CUT_DASH = [3, 3];
 
 export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promise<Uint8Array> {
+  if (doc.figure !== undefined && !(options.wall && doc.figure === 'median')) return exportFigurePdf(doc, doc.figure, options);
   const theme = themeById(doc.themeId);
   const wanted = options.wall ? Math.max(1, Math.round(options.pages ?? 2)) : 1;
   const sceneWidth = sceneWidthFor(options, wanted);
@@ -52,28 +57,19 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
   // la fiche dans le même fichier, prêt à imprimer en recto/verso.
   const answerKey = options.answerKey === true && options.worksheet === true ? build(false) : undefined;
 
-  const sheet = paginate(scene.width, scene.height, options);
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(doc.meta.title);
-  if (doc.meta.author !== undefined) pdf.setAuthor(doc.meta.author);
-  pdf.setCreator('KronoFrise');
-  // Police réellement incorporée : les 14 polices standard sont en WinAnsi et
-  // n'ont pas « ᵉ » (docs/spec-gaps.md §8). `subset` ne garde que les glyphes
-  // employés, si bien qu'une frise n'emporte que quelques kilo-octets.
-  // fontkit et la fonte se chargent à part, en parallèle : ils ne servent qu'ici.
-  // La fonte du thème, la même qu'à l'écran : c'est tout l'objet de la
-  // seconde facette de M4 (ajout 2) — un Parchemin imprimé en Garamond.
-  const [{ default: fontkit }, face] = await Promise.all([import('@pdf-lib/fontkit'), loadFace(theme.face)]);
-  pdf.registerFontkit(fontkit);
-  const font = await pdf.embedFont(face.regular, { subset: true });
-  const bold = await pdf.embedFont(face.semibold, { subset: true });
-  const images = await embedImages(pdf, scene.events.flatMap((event) => event.imageSrc === undefined ? [] : [event.imageSrc]));
+  // L'axe central s'étire comme la frise : c'est la seule figure qui se répartit sur plusieurs feuilles.
+  const stretch = (worksheet: boolean): Figure | undefined => doc.figure === 'median' ? exportFigure(doc, 'median', { ...options, width: sceneWidth, worksheet }) : undefined;
+  const wallFigure = stretch(options.worksheet === true), wallKey = answerKey === undefined ? undefined : stretch(false);
+  const sheet = paginate(scene.width, wallFigure?.height ?? scene.height, options);
+  const pdf = await newPdf(doc);
+  const { font, bold } = await embedFace(pdf, theme);
+  const images = await embedImages(pdf, wallFigure ? imagesOf(doc) : scene.events.flatMap((event) => event.imageSrc === undefined ? [] : [event.imageSrc]));
 
-  const scenes: { scene: typeof scene; caption?: string }[] = [
-    { scene },
-    ...(answerKey === undefined ? [] : [{ scene: answerKey, caption: EXPORT.answerKeyPage }]),
+  const scenes: { scene: typeof scene; figure?: Figure | undefined; caption?: string }[] = [
+    { scene, figure: wallFigure },
+    ...(answerKey === undefined ? [] : [{ scene: answerKey, figure: wallKey, caption: EXPORT.answerKeyPage }]),
   ];
-  for (const { scene: current, caption } of scenes) for (const sheetPage of sheet.pages) {
+  for (const { scene: current, figure, caption } of scenes) for (const sheetPage of sheet.pages) {
     const page = pdf.addPage([sheet.width, sheet.height]);
     // Le papier du thème couvre toute la page : ce que l'on voyait, imprimé.
     const paper = toRgb01(theme.paper);
@@ -88,7 +84,8 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
       },
       font, bold, theme, images,
     };
-    drawScene(context, current);
+    drawMarks(context, backdrop(theme, figure?.width ?? current.width, figure?.height ?? current.height));
+    if (figure) drawFigure(context, figure); else drawScene(context, current);
     coverMargins(page, sheet.width, sheet.height, paper);
     if (caption !== undefined) {
       const ink = toRgb01('var(--ink-muted)');
@@ -106,6 +103,61 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
         y: MARGIN / 2,
         size, font, color: rgb(ink.r, ink.g, ink.b),
       });
+    }
+  }
+  return pdf.save();
+}
+
+async function newPdf(doc: KronoDocument): Promise<PDFDocument> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(doc.meta.title);
+  if (doc.meta.author !== undefined) pdf.setAuthor(doc.meta.author);
+  pdf.setCreator('KronoFrise');
+  return pdf;
+}
+
+async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFont; bold: PDFFont }> {
+  // Police réellement incorporée : les 14 polices standard sont en WinAnsi et
+  // n'ont pas « ᵉ » (docs/spec-gaps.md §8). `subset` ne garde que les glyphes
+  // employés, si bien qu'une frise n'emporte que quelques kilo-octets.
+  // fontkit et la fonte se chargent à part, en parallèle : ils ne servent qu'ici.
+  // La fonte du thème, la même qu'à l'écran : c'est tout l'objet de la
+  // seconde facette de M4 (ajout 2) — un Parchemin imprimé en Garamond.
+  const [{ default: fontkit }, face] = await Promise.all([import('@pdf-lib/fontkit'), loadFace(theme.face)]);
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(face.regular, { subset: true });
+  const bold = await pdf.embedFont(face.semibold, { subset: true });
+  return { font, bold };
+}
+
+function imagesOf(doc: KronoDocument): string[] {
+  return doc.items.flatMap((item) => item.image === undefined ? [] : [item.image.src]);
+}
+
+function drawFigure(context: PdfContext, figure: Figure): void {
+  drawMarks(context, figure.base);
+  for (const item of figure.items) drawMarks(context, item.under);
+  for (const item of figure.items) drawMarks(context, item.over);
+}
+
+/** Une figure tient sur une feuille : entière, centrée, à la plus grande échelle possible. */
+async function exportFigurePdf(doc: KronoDocument, id: FigureId, options: PdfOptions): Promise<Uint8Array> {
+  const theme = themeById(doc.themeId), pdf = await newPdf(doc), page = pageDimensions(options.size, options.orientation);
+  const { font, bold } = await embedFace(pdf, theme), images = await embedImages(pdf, imagesOf(doc));
+  const versions = [{ worksheet: options.worksheet === true, caption: undefined as string | undefined }];
+  if (options.answerKey === true && options.worksheet === true) versions.push({ worksheet: false, caption: EXPORT.answerKeyPage });
+  for (const { worksheet, caption } of versions) {
+    const figure = exportFigure(doc, id, { ...options, width: figureWidth(id, options.orientation === 'portrait'), worksheet });
+    const sheet = pdf.addPage([page.width, page.height]), paper = toRgb01(theme.paper), room = { width: page.width - 2 * MARGIN, height: page.height - 2 * MARGIN };
+    sheet.drawRectangle({ x: 0, y: 0, width: page.width, height: page.height, color: rgb(paper.r, paper.g, paper.b) });
+    // Le motif du papier couvre la feuille ; la figure s'y pose.
+    const whole: PdfContext = { page: sheet, font, bold, theme, images, frame: { originX: 0, originY: page.height, scale: PT_PER_PX } };
+    drawMarks(whole, backdrop(theme, page.width / PT_PER_PX, page.height / PT_PER_PX));
+    const scale = Math.min(room.width / figure.width, room.height / figure.height);
+    drawFigure({ ...whole, frame: { originX: (page.width - figure.width * scale) / 2, originY: page.height - (page.height - figure.height * scale) / 2, scale } }, figure);
+    if (caption !== undefined) {
+      const ink = toRgb01(theme.rulerInk);
+      sheet.drawText(toPdfText(caption), { x: MARGIN, y: MARGIN / 2, size: FS_CAPTION, font: bold, color: rgb(ink.r, ink.g, ink.b) });
     }
   }
   return pdf.save();

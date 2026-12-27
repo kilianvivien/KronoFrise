@@ -11,18 +11,18 @@
  */
 import {
   appendBezierCurve, clip, closePath, degrees, endPath, lineTo, moveTo,
-  popGraphicsState, pushGraphicsState, rgb,
+  LineCapStyle, popGraphicsState, pushGraphicsState, rgb,
   type PDFFont, type PDFImage, type PDFPage,
 } from 'pdf-lib';
 import {
   TICK_LABEL_GAP, TICK_MAJOR_HEIGHT, TICK_MINOR_HEIGHT,
-  BASELINE_WIDTH, CANVAS_PADDING, EVENT_DOT_SIZE, EVENT_IMAGE_SIZE, ROW_GAP,
+  CANVAS_PADDING, EVENT_DOT_SIZE, EVENT_IMAGE_SIZE, ROW_GAP,
   TITLE_FONT_SIZE, TITLE_META_SIZE, TITLE_SUBTITLE_SIZE,
 } from '../layout/metrics';
 import type { SceneEvent, SceneGraph, ScenePeriod, SceneTitle } from '../layout/scene';
 import { fillPaint, gradientPaint } from '../renderer/FillPattern';
 import {
-  arrowPath, BAR_RADIUS, bracketPath, CARD_RADIUS, CHIP_PADDING_X, CHIP_RADIUS,
+  arrowPath, bracketPath, CHIP_PADDING_X,
   chipDateBaseline, chipLabelBaseline, CONNECTOR_OPACITY, coupureStrokes,
   ARROW_HEAD, gradientLayers, LANE_COLOR_OPACITY, LANE_NAME_BASELINE, leftRoundedPath, MASK_BASELINE_DROP, patternTile,
   PERIOD_LABEL_PADDING, STRIPE_OPACITY,
@@ -57,7 +57,7 @@ export interface PdfContext {
 
 const x = (frame: Frame, value: number): number => frame.originX + value * frame.scale;
 const y = (frame: Frame, value: number): number => frame.originY - value * frame.scale;
-const color = (value: string) => {
+export const color = (value: string) => {
   const { r, g, b } = toRgb01(value);
   return rgb(r, g, b);
 };
@@ -105,6 +105,7 @@ interface ShapeOptions {
   fill?: string;
   stroke?: string;
   lineWidth?: number;
+  round?: boolean;
   dash?: number[];
   opacity?: number;
   radius?: number;
@@ -132,15 +133,17 @@ export function roundedRectPath(px: number, py: number, width: number, height: n
   ].join(' ');
 }
 
-function drawPath(context: PdfContext, path: string, options: ShapeOptions): void {
+export function drawPath(context: PdfContext, path: string, options: ShapeOptions): void {
   const { frame } = context;
   context.page.drawSvgPath(path, {
     x: frame.originX,
     y: frame.originY,
     scale: frame.scale,
     ...(options.fill === undefined || options.fill === 'transparent' ? { color: undefined } : { color: color(options.fill) }),
-    ...(options.stroke === undefined ? { borderWidth: 0 } : { borderColor: color(options.stroke), borderWidth: (options.lineWidth ?? 1) * frame.scale }),
-    ...(options.dash === undefined ? {} : { borderDashArray: options.dash.map((value) => value * frame.scale) }),
+    // `scale` s'applique déjà au trait : le multiplier ici l'amincissait deux fois.
+    ...(options.stroke === undefined ? { borderWidth: 0 } : { borderColor: color(options.stroke), borderWidth: options.lineWidth ?? 1 }),
+    ...(options.dash === undefined ? {} : { borderDashArray: [...options.dash] }),
+    ...(options.round === true ? { borderLineCap: LineCapStyle.Round } : {}),
     ...(options.opacity === undefined ? {} : { opacity: options.opacity, borderOpacity: options.opacity }),
   });
 }
@@ -157,7 +160,7 @@ function drawLine(context: PdfContext, x1: number, y1: number, x2: number, y2: n
   });
 }
 
-function drawCircle(context: PdfContext, cx: number, cy: number, radius: number, options: ShapeOptions): void {
+export function drawCircle(context: PdfContext, cx: number, cy: number, radius: number, options: ShapeOptions): void {
   const { frame } = context;
   context.page.drawCircle({
     x: x(frame, cx),
@@ -165,6 +168,7 @@ function drawCircle(context: PdfContext, cx: number, cy: number, radius: number,
     size: radius * frame.scale,
     ...(options.fill === undefined ? {} : { color: color(options.fill) }),
     ...(options.stroke === undefined ? {} : { borderColor: color(options.stroke), borderWidth: (options.lineWidth ?? 1) * frame.scale }),
+    ...(options.opacity === undefined ? {} : { opacity: options.opacity, borderOpacity: options.opacity }),
   });
 }
 
@@ -352,7 +356,7 @@ function drawLanes(context: PdfContext, scene: SceneGraph): void {
       const width = Math.max(segment.x1 - segment.x0, 0);
       if (lane.striped || lane.color !== undefined) {
         const fill = lane.color === undefined ? theme.paperLine : themeColors(lane.color, theme).base;
-        const opacity = lane.color === undefined ? STRIPE_OPACITY : theme.id === 'journal' ? 0 : LANE_COLOR_OPACITY;
+        const opacity = lane.color === undefined ? STRIPE_OPACITY : theme.monochrome === true ? 0 : LANE_COLOR_OPACITY;
         if (opacity > 0) drawRect(context, segment.x0, lane.y, width, lane.height, { fill, opacity });
       }
       drawLine(context, segment.x0, lane.y + lane.height, segment.x1, lane.y + lane.height, { stroke: theme.paperLine, lineWidth: 1 });
@@ -372,7 +376,7 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
   const base = paint.base;
   const fill = masked ? theme.paper : paint.fill;
   const text = masked || period.shape === 'bracket' || !period.labelInside
-    ? themeColors(period.color, theme).text
+    ? themeColors(period.color, theme).onPaper
     : paint.text;
   const width = Math.max(period.x1 - period.x0, 1);
   const stroke = masked ? 'var(--ink-faint)' : base;
@@ -383,26 +387,26 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
   } else {
     const path = period.shape === 'arrow'
       ? arrowPath(period.x0, period.y, width, period.height)
-      : roundedRectPath(period.x0, period.y, width, period.height, BAR_RADIUS);
+      : roundedRectPath(period.x0, period.y, width, period.height, theme.shape.bar);
     const patterned = period.fillStyle !== undefined && patternTile(period.fillStyle) !== undefined;
     const gradient = period.fillStyle === 'gradient' && !masked;
     if (gradient) {
       const { from, to } = gradientPaint(period.color, theme);
       drawGradient(context, path, { x: period.x0, y: period.y, width, height: period.height }, from, to, {
-        radius: BAR_RADIUS,
-        inset: period.shape === 'arrow' ? ARROW_HEAD : BAR_RADIUS,
+        radius: theme.shape.bar,
+        inset: period.shape === 'arrow' ? ARROW_HEAD : theme.shape.bar,
       });
     }
     drawPath(context, path, {
       ...(gradient ? {} : patterned || fill === 'transparent'
         ? { fill: masked ? theme.paper : themeColors(period.color, theme).fill }
         : { fill }),
-      stroke, lineWidth: 1, ...(dash ? { dash } : {}),
+      stroke, lineWidth: theme.shape.stroke, ...(dash ? { dash } : {}),
     });
     if (patterned && !masked) {
       const box = { x: period.x0, y: period.y, width, height: period.height };
       drawPattern(context, box, period.fillStyle as string, base,
-        period.shape === 'arrow' ? { kind: 'arrow', ...box } : { kind: 'rounded', ...box, radius: BAR_RADIUS });
+        period.shape === 'arrow' ? { kind: 'arrow', ...box } : { kind: 'rounded', ...box, radius: theme.shape.bar });
     }
   }
 
@@ -433,13 +437,13 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
   const masked = event.maskLabel === true || event.maskDate === true;
   const base = paint.base;
   const fill = masked ? theme.paper : paint.fill;
-  const text = masked ? themeColors(event.color, theme).text : paint.text;
+  const text = masked ? themeColors(event.color, theme).onPaper : paint.text;
   const hasImage = event.imageSrc !== undefined;
   const textLeft = event.chip.x + CHIP_PADDING_X + (hasImage ? EVENT_IMAGE_SIZE + ROW_GAP : 0);
 
   const patterned = event.fillStyle !== undefined && patternTile(event.fillStyle) !== undefined;
   const gradient = event.fillStyle === 'gradient' && !masked;
-  const chipRadius = hasImage ? CARD_RADIUS : CHIP_RADIUS;
+  const chipRadius = hasImage ? theme.shape.card : theme.shape.chip;
   if (gradient) {
     const { from, to } = gradientPaint(event.color, theme);
     drawGradient(
@@ -454,7 +458,7 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
       ? { fill: masked ? theme.paper : themeColors(event.color, theme).fill }
       : { fill }),
     stroke: masked ? 'var(--ink-faint)' : base,
-    lineWidth: 1,
+    lineWidth: theme.shape.stroke,
     radius: chipRadius,
     ...(masked ? { dash: [3, 3] } : {}),
   });
@@ -508,7 +512,7 @@ function drawRuler(context: PdfContext, scene: SceneGraph): void {
   const baseline = scene.baselineY;
   for (const segment of scene.axisSegments) {
     drawLine(context, Math.max(segment.x0, -1), baseline, Math.min(segment.x1, scene.width + 1), baseline, {
-      stroke: theme.axisInk, lineWidth: BASELINE_WIDTH,
+      stroke: theme.axisInk, lineWidth: theme.shape.axis,
     });
   }
   for (const tick of scene.ticks) {

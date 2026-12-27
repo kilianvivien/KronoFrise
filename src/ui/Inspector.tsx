@@ -10,6 +10,9 @@ import { deleteLane, type ItemPatch } from '../core/commands';
 import { greatPeriodsPreset } from '../core/presets';
 import { editorStore } from '../store/editor';
 import { themeById } from '../themes';
+import { FigurePicker } from './FigurePicker';
+import { morph } from './morph';
+import { FIGURES } from './strings';
 import { AxisEditor } from './AxisEditor';
 import { DateField } from './DateField';
 import { Check, Choices, Colors, Field, PanelButton, commit, patchTitleBlock, reportError } from './fields';
@@ -143,9 +146,13 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
           onChange={(date) => patchTitleBlock({ date })} />
       </>}
     </section>
-    <section className="panelSection">
+    <section className="panelSection" data-guide="figure">
+      <h3>{FIGURES.title}</h3>
+      <FigurePicker value={doc.figure} theme={themeById(doc.themeId)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
+    </section>
+    <section className="panelSection" data-guide="theme">
       <h3>{M2.theme}</h3>
-      <ThemePicker value={doc.themeId} onChange={(themeId) => commit({ name: 'setTheme', themeId })} />
+      <ThemePicker value={doc.themeId} onChange={(themeId) => morph(() => commit({ name: 'setTheme', themeId }))} />
     </section>
     <section className="panelSection">
       <h3>{M2.preset}</h3>

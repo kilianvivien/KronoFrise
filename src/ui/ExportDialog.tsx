@@ -12,13 +12,13 @@ import { exportCsv, exportText } from '../core/exporters';
 import { findingCount, reviewDocument } from '../core/review';
 import { cardPageCount, type CardsPerSheet } from '../export/cardLayout';
 import { platform } from '../platform';
-import { exportFilename, exportPng, exportScene, exportSvg } from '../export/render';
+import { exportBounds, exportFilename, exportPng, exportSvg } from '../export/render';
 import { paginate, sceneHeightFor, sceneWidthFor, type Orientation, type PageSize } from '../export/paper';
 import { canvasMeasurer } from './measureText';
 import { Check, Choices } from './fields';
 import { Modal } from './Modal';
 import { Icon, type IconName } from './icons';
-import { EXPORT, REVIEW } from './strings';
+import { EXPORT, FILM, REVIEW } from './strings';
 import styles from './Editor.module.css';
 
 type Format = 'pdf' | 'html' | 'svg' | 'png' | 'text' | 'csv';
@@ -36,18 +36,19 @@ const FORMATS: { value: Format; label: string; icon: IconName }[] = [
   { value: 'csv', label: EXPORT.csv, icon: 'table' },
 ];
 
-export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
+export function ExportDialog({ worksheet, onClose, onDone, onReview, onFilm }: {
   worksheet: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
   onReview: () => void;
+  onFilm: () => void;
 }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
   const hasGradient = doc.items.some((item) => item.fillStyle === 'gradient');
   const [format, setFormat] = useState<Format>('pdf');
   const [size, setSize] = useState<PageSize>('a4');
   const [orientation, setOrientation] = useState<Orientation>('landscape');
-  const [wall, setWall] = useState(false);
+  const [wallWanted, setWall] = useState(false);
   const [pages, setPages] = useState(3);
   const [ratio, setRatio] = useState(2);
   const [transparent, setTransparent] = useState(false);
@@ -62,6 +63,8 @@ export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Une figure tient sur une feuille ; seul l'axe central s'étire comme la frise. L'exercice à découper reste en bandes.
+  const single = doc.figure !== undefined && doc.figure !== 'median' && content === 'frise', wall = wallWanted && !single;
   const paper = { size, orientation, wall };
   const sheet = paginate(
     sceneWidthFor(paper, wall ? pages : 1),
@@ -109,7 +112,7 @@ export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
     finally { setBusy(false); }
   };
 
-  const scene = format !== 'svg' && format !== 'png' ? null : exportScene(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
+  const scene = format !== 'svg' && format !== 'png' ? null : exportBounds(doc, { width: IMAGE_WIDTH, worksheet, measurer: canvasMeasurer });
 
   return <Modal title={EXPORT.title} className={styles.fitted} onClose={onClose}>
     <div className="exportForm">
@@ -119,6 +122,7 @@ export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
           <button key={value} type="button" aria-pressed={format === value} onClick={() => setFormat(value)}>
             <Icon name={icon} />{label}
           </button>)}
+        <button type="button" className="filmLink" onClick={onFilm}><Icon name="film" /><span><b>{FILM.command}</b><small>{FILM.exportHint}</small></span><Icon name="chevronRight" /></button>
       </fieldset>
 
       {format === 'pdf' && <Choices label={EXPORT.content} value={content} onChange={setContent}
@@ -133,7 +137,7 @@ export function ExportDialog({ worksheet, onClose, onDone, onReview }: {
           options={[{ value: 'a4' as const, label: EXPORT.a4, text: EXPORT.a4 }, { value: 'a3' as const, label: EXPORT.a3, text: EXPORT.a3 }]} />
         <Choices label={EXPORT.orientation} value={orientation} onChange={setOrientation}
           options={[{ value: 'landscape' as const, label: EXPORT.landscape, text: EXPORT.landscape }, { value: 'portrait' as const, label: EXPORT.portrait, text: EXPORT.portrait }]} />
-        <Check wide label={EXPORT.wall} value={wall} onChange={setWall} />
+        {single ? <p className="note"><Icon name="figure" />{EXPORT.figureHint}</p> : <Check wide label={EXPORT.wall} value={wall} onChange={setWall} />}
         {wall && <>
           <label className="field"><span>{EXPORT.pages(pages)}</span>
             <input type="range" aria-label={EXPORT.pages(pages)} min={2} max={12} value={pages} onChange={(event) => setPages(Number(event.target.value))} />

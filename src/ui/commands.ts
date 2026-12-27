@@ -12,7 +12,7 @@
  * (`CommandHandlers`), qui seul connaît l'état de l'interface.
  */
 import type { IconName } from './icons';
-import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
+import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, FILM, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
 
 /**
  * Une combinaison de touches. `key` est `KeyboardEvent.key` en minuscules.
@@ -48,6 +48,7 @@ export const COMMANDS = {
   'file.saveAs': { label: EDITOR.saveAs, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: true }] },
   'file.merge': { label: COMMAND_LABELS.merge, group: 'file', icon: 'merge' },
   'file.export': { label: EXPORT.open, group: 'file', icon: 'export', keys: [{ key: 'e', mod: true }] },
+  'file.film': { label: FILM.command, group: 'file', icon: 'film' },
   'file.share': { label: COMMAND_LABELS.share, group: 'file', icon: 'share' },
 
   'edit.undo': { label: TOOLBAR.undo, group: 'edit', icon: 'undo', keys: [{ key: 'z', mod: true, shift: false }] },

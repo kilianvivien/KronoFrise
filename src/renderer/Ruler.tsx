@@ -5,6 +5,7 @@
  */
 import type { JSX } from 'react';
 import {
+  BASELINE_WIDTH,
   TICK_LABEL_GAP,
   TICK_MAJOR_HEIGHT,
   TICK_MINOR_HEIGHT,
@@ -16,7 +17,7 @@ import { coupureStrokes } from './shapes';
 // qui écarte les libellés qui se recouvreraient une fois calés (layout/ticks).
 import { clampTickLabelX, tickAnchor } from '../layout/ticks';
 
-export function Ruler({ scene }: { scene: SceneGraph }): JSX.Element {
+export function Ruler({ scene, width = BASELINE_WIDTH }: { scene: SceneGraph; width?: number }): JSX.Element {
   const y = scene.baselineY;
   return (
     <g aria-hidden="true">
@@ -28,7 +29,7 @@ export function Ruler({ scene }: { scene: SceneGraph }): JSX.Element {
           x2={Math.min(segment.x1, scene.width + 1)}
           y1={y}
           y2={y}
-          style={baselineStyle}
+          style={{ ...baselineStyle, strokeWidth: width }}
         />
       ))}
 

@@ -41,7 +41,7 @@ function LaneBand({
             width={Math.max(segment.x1 - segment.x0, 0)}
             height={lane.height}
             fill={lane.color ? themeColors(lane.color, theme).base : theme.paperLine}
-            opacity={lane.color ? (theme.id === 'journal' ? 0 : LANE_COLOR_OPACITY) : STRIPE_OPACITY}
+            opacity={lane.color ? (theme.monochrome === true ? 0 : LANE_COLOR_OPACITY) : STRIPE_OPACITY}
           />
         ))}
 

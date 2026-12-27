@@ -8,5 +8,6 @@ import { lazy } from 'react';
 export const Quiz = lazy(() => import('./Quiz').then((module) => ({ default: module.Quiz })));
 export const ShareDialog = lazy(() => import('./ShareDialog').then((module) => ({ default: module.ShareDialog })));
 export const WikidataDialog = lazy(() => import('./WikidataDialog').then((module) => ({ default: module.WikidataDialog })));
+export const FilmDialog = lazy(() => import('./FilmDialog').then((module) => ({ default: module.FilmDialog })));
 export const MergeDialog = lazy(() => import('./MergeDialog').then((module) => ({ default: module.MergeDialog })));
 export const Onboarding = lazy(() => import('./Onboarding').then((module) => ({ default: module.Onboarding })));

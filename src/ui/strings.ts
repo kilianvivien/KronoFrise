@@ -173,6 +173,21 @@ export const WIKIDATA = {
   unavailable: 'Wikidata ne répond pas correctement. Réessayez dans quelques instants.',
 } as const;
 
+/** Représentations — DESIGN.md §22. */
+export const FIGURES = {
+  title: 'Représentation',
+  names: { bands: 'Frise à bandes', median: 'Axe central', column: 'Colonne', serpentine: 'Serpentin', dial: 'Cadran', spiral: 'Spirale', cards: 'Vignettes' },
+  hints: {
+    bands: 'La frise classique : des bandes superposées au-dessus de l’axe. La plus précise à l’édition.',
+    median: 'Les événements alternent au-dessus et au-dessous de l’axe. Claire quand les dates se serrent.',
+    column: 'Le temps descend, avec les descriptions de part et d’autre. Pour une affiche ou une page en portrait.',
+    serpentine: 'Un long axe replié en rangées. Pour une longue durée ou beaucoup d’événements.',
+    dial: 'Le temps fait un tour. Pour une année, un cycle, un règne.',
+    spiral: 'Du plus ancien, au cœur, au plus récent. Les numéros renvoient à la légende.',
+    cards: 'Une carte par élément, avec image et description. L’échelle n’est pas respectée : un petit axe situe chaque carte.',
+  },
+} as const;
+
 export const M2 = {
   navigate: 'Naviguer et sélectionner', navigation: 'Naviguer',
   document: 'Document', item: 'Élément', event: 'Événement', period: 'Période',
@@ -334,6 +349,7 @@ export const EXPORT = {
   wall: 'Frise murale (plusieurs pages à assembler)',
   wallHint: 'La frise garde sa taille de lecture et se répartit sur des pages qui se recouvrent de 1 cm.',
   pages: (count: number): string => count === 1 ? '1 page' : `${count} pages`,
+  figureHint: 'Cette représentation tient entière sur une feuille. Pour une frise murale, choisissez la frise à bandes ou l’axe central.',
   resolution: 'Résolution', transparent: 'Fond transparent',
   answerKey: 'Ajouter le corrigé à la suite',
   answerKeyPage: 'Corrigé',
@@ -360,6 +376,36 @@ export const EXPORT = {
   working: 'Export en cours…',
   quiz: 'Quiz autocorrigé',
   quizHint: 'L’élève replace les étiquettes sur la frise et voit aussitôt ses erreurs. Les réponses sont dans le fichier : c’est un exercice, pas une évaluation.',
+} as const;
+
+/** Film — DESIGN.md §23. */
+const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+export const FILM = {
+  title: 'Créer un film', settings: 'Réglages du film', preview: 'Aperçu du film',
+  style: 'Mise en scène',
+  styles: {
+    tour: { name: 'Visite guidée', hint: 'La caméra va d’un élément au suivant.' },
+    unveil: { name: 'Dévoilement', hint: 'Plan fixe : la frise se remplit peu à peu.' },
+    travel: { name: 'Traversée', hint: 'La caméra suit l’axe, la date défile.' },
+  },
+  pace: 'Rythme', paces: { slow: 'Lent', normal: 'Normal', fast: 'Rapide' },
+  shape: 'Image', shapes: { wide: 'Paysage, 16:9', square: 'Carré', tall: 'Portrait, 9:16' }, shapeNames: { wide: '16:9', square: 'Carré', tall: '9:16' },
+  format: 'Fichier', formats: { mp4: 'Vidéo MP4', webm: 'Vidéo WebM', gif: 'Image animée GIF' },
+  formatHints: {
+    mp4: 'Se lit partout : diaporama, ENT, téléphone, télévision de la classe.',
+    webm: 'Se lit dans les navigateurs et VLC. Pour un diaporama, préférez le GIF ou créez le film dans un navigateur qui écrit le MP4.',
+    gif: 'Se colle dans un document ou un diaporama et s’y joue seule. Plus lourde et moins nette qu’une vidéo.',
+  },
+  onlyGif: 'Ce navigateur ne sait pas écrire de vidéo : seul le GIF est proposé. Une version récente de Chrome, Edge ou Safari ajoute la vidéo.',
+  quality: 'Définition', side: (pixels: number): string => `${pixels} pixels`,
+  titleCard: 'Ouvrir sur le titre', captions: 'Légende en bas de l’image',
+  facts: (seconds: number, width: number, height: number): string => `${clock(seconds)} · ${width} × ${height} px · sans son`,
+  clock, position: 'Position dans le film', play: 'Lire', pause: 'Mettre en pause', preparing: 'Préparation du film…',
+  empty: 'Ajoutez au moins un élément à la frise pour en faire un film.',
+  create: 'Créer le film', recording: 'Création en cours…', progress: (percent: number): string => `${percent} %`, stop: 'Interrompre',
+  ready: (size: string): string => `Votre film est prêt (${size} Mo).`, save: 'Enregistrer le film', again: 'Modifier les réglages', cancel: 'Annuler',
+  saved: 'Film enregistré', failed: 'Le film n’a pas pu être créé. Réessayez avec une définition plus basse.',
+  command: 'Créer un film…', exportHint: 'La frise racontée par la caméra, en vidéo ou en image animée.',
 } as const;
 
 /** Chaînes embarquées dans la page web exportée (elle vit sans l'application). */

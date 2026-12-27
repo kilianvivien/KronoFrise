@@ -108,6 +108,8 @@ export const VIEWER_SCRIPT = String.raw`
     // ne tient pas au-dessus, c'est lui qui décide — il est le sujet du pas.
     var y = (data.baseline + 56) - height;
     if (item.y < y + 8) y = item.y - 8;
+    // Une figure n'a pas de règle à garder dans le cadre : l'élément se place au centre.
+    if (data.baseline === null) { width = Math.max(width, item.height * 2 * ratio()); height = heightFor(width); y = item.y + item.height / 2 - height / 2; }
     animate({ x: item.x + item.width / 2 - width / 2, y: y, w: width, h: height });
   }
 

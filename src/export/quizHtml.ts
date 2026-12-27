@@ -16,11 +16,11 @@ import { themeById } from '../themes';
 import { QUIZ, VIEWER } from '../ui/strings';
 import { resolveToken } from '../ui/tokenValues';
 import { escapeHtml, escapeJson } from './html';
-import { exportScene, exportSvg, type SceneOptions } from './render';
+import { asBands, exportScene, exportSvg, type SceneOptions } from './render';
 
 export async function exportQuizHtml(doc: KronoDocument, options: SceneOptions): Promise<string> {
   const { QUIZ_SCRIPT } = await import('./quizScript');
-  const question = quizDocument(doc, NEW_QUIZ);
+  const question = quizDocument(asBands(doc), NEW_QUIZ);
   const masked = { ...options, worksheet: true };
   const scene = exportScene(question, masked);
   const svg = await exportSvg(question, masked);

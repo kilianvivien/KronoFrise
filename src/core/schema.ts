@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { ERRORS } from '../shared/strings';
 import { compareDates, datesEqual, daysInMonth, toFractionalYear } from './dates';
 import {
+  FIGURE_IDS,
   FILL_STYLES,
   MAX_SEGMENTS,
   SCHEMA_VERSION,
@@ -152,6 +153,8 @@ export const documentSchema = z
       })
       .strict()
       .optional(),
+    // Ajout décembre 2026 : optionnel lui aussi.
+    figure: z.enum(FIGURE_IDS).optional(),
     lanes: z.array(laneSchema).min(1, { message: ERRORS.noLane }),
     items: z.array(itemSchema),
     pedagogy: pedagogySchema,

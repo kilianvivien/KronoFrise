@@ -32,6 +32,38 @@
   --whiteboard-ink: #1F2A33;
   --whiteboard-muted: #6B7A87;
 
+  /* Thèmes à papier dessiné (DESIGN.md §21). */
+  --cahier-paper: #FDFDFA;
+  --cahier-line: #B9CDE8;
+  --cahier-ink: #22407F;
+  --cahier-muted: #566C9A;
+  --cahier-ornament: #DE8C8C;
+  --nuit-paper: #131A33;
+  --nuit-line: #2B3660;
+  --nuit-ink: #EEF1FF;
+  --nuit-muted: #A9B4DA;
+  --nuit-ornament: #F6E7B4;
+  --vase-paper: #DE9C6A;
+  --vase-line: #C27F4E;
+  --vase-ink: #2B1710;
+  --vase-muted: #5A3320;
+  --vase-ornament: #2B1710;
+  --kraft-paper: #DDC49B;
+  --kraft-line: #C6A97B;
+  --kraft-ink: #3A2817;
+  --kraft-muted: #664A2D;
+  --kraft-ornament: #F1E1C3;
+  --affiche-paper: #F5EFE2;
+  --affiche-line: #DCD2BD;
+  --affiche-ink: #1C1A18;
+  --affiche-muted: #5F584C;
+  --affiche-ornament: #D7432B;
+  --atlas-paper: #E6F0F0;
+  --atlas-line: #C4D8DA;
+  --atlas-ink: #20424C;
+  --atlas-muted: #4C6B73;
+  --atlas-ornament: #A65B2E;
+
   /* ---- mouvement (DESIGN.md §8) ----
      Un seul endroit pour les durées, comme tokens.css l'est pour les couleurs :
      140 ms pour l'interface, 240 ms pour la caméra, 600 ms pour un pas de

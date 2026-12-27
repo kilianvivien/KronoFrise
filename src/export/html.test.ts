@@ -8,7 +8,7 @@ import { antiquite, grandesPeriodes, revolution } from '../core/fixtures/index';
 import { maskAll } from '../core/pedagogy';
 import { chronological } from '../core/document';
 import { escapeHtml, escapeJson, exportHtml, viewerItems } from './html';
-import { exportScene } from './render';
+import { exportBounds } from './render';
 
 describe('export HTML interactif', () => {
   it('produit une page autonome pour chaque fixture', async () => {
@@ -25,7 +25,7 @@ describe('export HTML interactif', () => {
   });
 
   it('embarque tous les éléments, dans l’ordre chronologique', async () => {
-    const scene = exportScene(revolution, { width: 1600 });
+    const scene = exportBounds(revolution, { width: 1600 });
     const items = viewerItems(revolution, scene, false);
     expect(items).toHaveLength(revolution.items.length);
     expect(items.map((item) => item.id)).toEqual(chronological(revolution.items).map((item) => item.id));

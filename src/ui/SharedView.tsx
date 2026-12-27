@@ -12,6 +12,7 @@ import { platform } from '../platform';
 import type { ShareStart } from '../store/shareLink';
 import { editorStore } from '../store/editor';
 import { EditorCanvas } from './EditorCanvas';
+import { FigureCanvas } from './FigureCanvas';
 import { Icon } from './icons';
 import { canvasMeasurer } from './measureText';
 import { Presentation } from './Presentation';
@@ -45,7 +46,8 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
       <button className={editorStyles.primary} onClick={onEdit}><Icon name="edit" />{SHARE.edit}</button>
     </header>
     <main className={`${editorStyles.main} ${styles.main}`}>
-      <EditorCanvas readOnly tool="auto" setTool={noTool} insets={insets} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setWidth} focusItem={null} glide={glide} />
+      {doc.figure !== undefined ? <FigureCanvas figureId={doc.figure} readOnly tool="auto" setTool={noTool} zoom={zoom} setZoom={setZoom} onWidth={setWidth} focusItem={null} glide={glide} />
+        : <EditorCanvas readOnly tool="auto" setTool={noTool} insets={insets} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setWidth} focusItem={null} glide={glide} />}
       {item && <aside className={`${stage.card} ${styles.card}`} aria-live="polite">
         <button className={editorStyles.icon} aria-label={SHARE.cardClose} title={SHARE.cardClose} onClick={() => editorStore.getState().select([])}><Icon name="close" /></button>
         <h2>{item.label}</h2>

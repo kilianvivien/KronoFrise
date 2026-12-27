@@ -9,8 +9,9 @@ import { fitInsets } from '../layout/fit';
 import { layout } from '../layout/layout';
 import { makeScale } from '../layout/scale';
 import type { Measurer } from '../layout/measure';
-import type { SceneGraph } from '../layout/scene';
-import type { KronoDocument } from '../core/types';
+import { itemBoxes, type SceneGraph } from '../layout/scene';
+import type { FigureId, KronoDocument } from '../core/types';
+import { buildFigure, figureBoxes, type Box, type Figure } from '../figures';
 import { themeById } from '../themes';
 
 export interface SceneOptions {
@@ -34,15 +35,47 @@ export function exportScene(doc: KronoDocument, options: SceneOptions): SceneGra
   });
 }
 
+export interface DrawingBounds { width: number; height: number; boxes: ReadonlyMap<string, Box>; /** ligne du temps à garder dans le cadre ; absente sur une figure */ baseline?: number }
+
+/** La même frise, en bandes : le quiz et les étiquettes à découper ont besoin de ses emplacements. */
+export function asBands(doc: KronoDocument): KronoDocument {
+  const bands = { ...doc };
+  delete bands.figure;
+  return bands;
+}
+
+/** Largeur de dessin d'une figure : en portrait, les rangées se resserrent plutôt que de rapetisser. */
+export function figureWidth(id: FigureId, portrait = false): number {
+  return id === 'column' ? 900 : portrait && (id === 'median' || id === 'serpentine' || id === 'cards') ? 800 : 1200;
+}
+
+export function exportFigure(doc: KronoDocument, id: FigureId, options: Omit<SceneOptions, 'width' | 'height'> & { width?: number }): Figure {
+  return buildFigure(doc, id, { width: options.width ?? figureWidth(id), ...(options.measurer ? { measurer: options.measurer } : {}), ...(options.worksheet === true ? { worksheet: true } : {}) });
+}
+
+/** Taille et emplacements de ce qui sera exporté, quelle que soit la représentation. */
+export function exportBounds(doc: KronoDocument, options: SceneOptions): DrawingBounds {
+  if (doc.figure !== undefined) {
+    const figure = exportFigure(doc, doc.figure, { ...options, width: figureWidth(doc.figure) });
+    return { width: figure.width, height: figure.height, boxes: figureBoxes(figure) };
+  }
+  const scene = exportScene(doc, options);
+  return { width: scene.width, height: scene.height, boxes: itemBoxes(scene), baseline: scene.baselineY };
+}
+
 /** SVG autonome : le fichier s'ouvre correctement hors de l'application. */
 export async function exportSvg(doc: KronoDocument, options: SceneOptions): Promise<string> {
-  const { renderToSvgString } = await import('../renderer/renderToSvgString');
+  const { figureToSvgString, renderToSvgString } = await import('../renderer/renderToSvgString');
   const theme = themeById(doc.themeId);
   // La fonte du thème voyage avec le fichier : un SVG ouvert sur une machine
   // qui n'a pas EB Garamond doit tout de même s'afficher en Garamond, sinon
   // « ce qui est exporté » cesse d'être « ce qui a été vu ». Le PNG hérite de
   // la règle, puisqu'il est rasterisé depuis ce SVG.
   const { faceFontRule } = await import('./fonts');
+  if (doc.figure !== undefined) return figureToSvgString({
+    figure: exportFigure(doc, doc.figure, { ...options, width: figureWidth(doc.figure) }), title: doc.meta.title, theme,
+    ...(options.transparent === true ? { transparent: true } : {}),
+  }, await faceFontRule(theme.face));
   return renderToSvgString({
     scene: exportScene(doc, options),
     title: doc.meta.title,
@@ -62,7 +95,7 @@ export interface PngOptions extends SceneOptions {
  */
 export async function exportPng(doc: KronoDocument, options: PngOptions): Promise<Blob> {
   const svg = await exportSvg(doc, options);
-  const scene = exportScene(doc, options);
+  const scene = exportBounds(doc, options);
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const image = await loadImage(url);
@@ -83,7 +116,7 @@ export async function exportPng(doc: KronoDocument, options: PngOptions): Promis
   }
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+export function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);

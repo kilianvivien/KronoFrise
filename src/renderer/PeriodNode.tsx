@@ -10,7 +10,7 @@ import { fillPaint, FillPattern } from './FillPattern';
 import { MaskLine } from './MaskLine';
 import { themeColors } from './themeColors';
 import { maskedChipStyle, periodDatesStyle, periodLabelStyle } from './style';
-import { arrowPath, BAR_RADIUS, bracketPath, FUZZY_LENGTH, PERIOD_LABEL_PADDING as LABEL_PADDING } from './shapes';
+import { arrowPath, bracketPath, FUZZY_LENGTH, PERIOD_LABEL_PADDING as LABEL_PADDING } from './shapes';
 
 export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: ScenePeriod; theme?: Theme }): JSX.Element {
   const patternId = `period-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -18,9 +18,9 @@ export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: SceneP
   // Fiche élève (DESIGN.md §5) : barre en papier bordée de tirets.
   const masked = period.maskLabel === true || period.maskDate === true;
   const { base, fill, text } = masked
-    ? { base: paint.base, fill: 'var(--paper)', text: themeColors(period.color, theme).text }
+    ? { base: paint.base, fill: 'var(--paper)', text: themeColors(period.color, theme).onPaper }
     : paint;
-  const labelText = masked || period.shape === 'bracket' || !period.labelInside ? themeColors(period.color, theme).text : text;
+  const labelText = masked || period.shape === 'bracket' || !period.labelInside ? themeColors(period.color, theme).onPaper : text;
   const label = EDITOR.periodAccessible(
     period.maskLabel === true ? WORKSHEET.blank : period.label,
     period.maskDate === true ? WORKSHEET.blank : period.datesLabel,
@@ -31,14 +31,14 @@ export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: SceneP
       {period.shape === 'bracket' ? (
         <Bracket period={period} base={base} />
       ) : (
-        <Bar period={period} base={base} fill={fill} masked={masked} />
+        <Bar period={period} base={base} fill={fill} masked={masked} theme={theme} />
       )}
       <Labels period={period} text={labelText} masked={masked} />
     </g>
   );
 }
 
-function Bar({ period, base, fill, masked }: { period: ScenePeriod; base: string; fill: string; masked: boolean }): JSX.Element {
+function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base: string; fill: string; masked: boolean; theme: Theme }): JSX.Element {
   const width = Math.max(period.x1 - period.x0, 1);
   const maskId = `fuzzy-${period.itemId}`;
   const needsMask = period.fuzzyStart || period.fuzzyEnd;
@@ -47,7 +47,7 @@ function Bar({ period, base, fill, masked }: { period: ScenePeriod; base: string
       <path
         d={arrowPath(period.x0, period.y, width, period.height)}
         fill={fill}
-        strokeWidth={1}
+        strokeWidth={theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />
@@ -57,9 +57,9 @@ function Bar({ period, base, fill, masked }: { period: ScenePeriod; base: string
         y={period.y}
         width={width}
         height={period.height}
-        rx={BAR_RADIUS}
+        rx={theme.shape.bar}
         fill={fill}
-        strokeWidth={1}
+        strokeWidth={theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />

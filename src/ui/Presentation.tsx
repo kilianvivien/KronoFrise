@@ -20,6 +20,7 @@ import { editorStore } from '../store/editor';
 import { themeById } from '../themes';
 import { canvasMeasurer } from './measureText';
 import { focusCamera, interpolate, OVERVIEW, type Camera } from './presentationCamera';
+import { FigureStage } from './FigureStage';
 import { Icon } from './icons';
 import { EDITOR, PRESENT } from './strings';
 import { resolveToken } from './tokenValues';
@@ -67,6 +68,7 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
     };
   }, [scene, reveal, items, step]);
 
+  const visibleIds = useMemo(() => reveal ? new Set(items.slice(0, step + 1).map((item) => item.id)) : null, [reveal, items, step]);
   const highlight = useMemo(() => {
     if (!current) return null;
     const event = shown.events.find((event) => event.itemId === current.id);
@@ -150,9 +152,10 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
   return <div ref={stage} className={styles.stage} data-exiting={exiting} inert={exiting}
     style={{ '--paper': resolveToken(theme.paper) } as CSSProperties}>
     <div ref={host} className={styles.canvas} role="region" aria-label={EDITOR.canvas}>
-      <Frise scene={shown} title={doc.meta.title} theme={theme}>
+      {doc.figure !== undefined ? <FigureStage doc={doc} figureId={doc.figure} current={current?.id} size={size} duration={reducedMotion() ? 0 : STEP_MS}
+        visible={visibleIds} /> : <Frise scene={shown} title={doc.meta.title} theme={theme}>
         {highlight && <rect className={styles.highlight} x={highlight.x - 3} y={highlight.y - 3} width={highlight.width + 6} height={highlight.height + 6} rx={7} />}
-      </Frise>
+      </Frise>}
     </div>
     {items.length === 0 && <aside className={styles.card}><p>{PRESENT.empty}</p></aside>}
     {current && <aside className={styles.card} aria-live="polite">

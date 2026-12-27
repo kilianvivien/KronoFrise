@@ -14,8 +14,9 @@ import { isEdited, isPreserved, loadFile, openDocument, saveDocument } from '../
 import { platform } from '../platform';
 import { commandForKey, iconOf, isEnabled, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
+import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
+import { FIGURE_ZOOM_MAX, FigureCanvas } from './FigureCanvas';
 import { useThumbnail } from './useThumbnail';
 import styles from './Editor.module.css';
 import { fitInsets } from '../layout/fit';
@@ -32,7 +33,7 @@ import type { Mode } from './mode';
 import { useCamera } from './useCamera';
 import { Segments } from './Segments';
 import { focusCamera } from './presentationCamera';
-import { MergeDialog, Onboarding, Quiz, ShareDialog, WikidataDialog } from './lazy';
+import { FilmDialog, MergeDialog, Onboarding, Quiz, ShareDialog, WikidataDialog } from './lazy';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
@@ -81,6 +82,7 @@ export function Editor(): JSX.Element {
   const [palette, setPalette] = useState<'all' | 'find' | null>(null);
   const [sharing, setSharing] = useState(false);
   const [wikidata, setWikidata] = useState(false);
+  const [filming, setFilming] = useState(false);
   const [merging, setMerging] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const { zoom, pan, setZoom, setPan, glide, target } = useCamera();
@@ -159,6 +161,7 @@ export function Editor(): JSX.Element {
   const stepZoom = useCallback((factor: number) => {
     // SPEC? Toolbar zoom anchors the viewport centre; wheel zoom anchors the pointer.
     const current = scaleRef.current, width = current.width;
+    if (editorStore.getState().document.figure !== undefined) { glide({ zoom: Math.max(1, Math.min(FIGURE_ZOOM_MAX, target().zoom * factor)), pan: 0 }, width); return; }
     const next = Math.max(1, Math.min(5000, target().zoom * factor));
     const nextScale = makeScale(editorStore.getState().document.axis, width, 0, next, insets);
     const { pan: aimed, zoom: from } = target();
@@ -291,6 +294,7 @@ export function Editor(): JSX.Element {
     'file.save': { run: () => { void save(); }, enabled: ready },
     'file.saveAs': { run: () => { void save(true); }, enabled: ready },
     'file.export': { run: () => setExporting(true), enabled: ready },
+    'file.film': { run: () => setFilming(true), enabled: ready },
     'file.merge': { run: () => setMerging(true), enabled: ready && editMode },
     'file.share': { run: () => setSharing(true), enabled: ready },
     'edit.undo': { run: state.undo, enabled: state.history.past.length > 0 && idle },
@@ -383,6 +387,7 @@ export function Editor(): JSX.Element {
       {command('file.library')}
       {command('file.open')}
       {command('file.save')}
+      {command('file.film')}
       {command('file.share')}
       {command('file.export', { lead: true, text: EXPORT.action })}
       </div>
@@ -405,9 +410,11 @@ export function Editor(): JSX.Element {
       {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={360} aria-valuenow={sidebarWidth} tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(Math.max(200, Math.min(360, sidebarWidth + (e.key === 'ArrowLeft' ? -10 : 10)))); } }}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(360, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
-      <main className={styles.main} data-tour="canvas">{state.ready ? <><EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} glide={glide} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />
+      <main className={styles.main} data-tour="canvas">{state.ready ? <>{state.document.figure !== undefined
+        ? <FigureCanvas key={`${state.document.id}-${state.document.figure}`} figureId={state.document.figure} tool={tool} setTool={setTool} zoom={Math.min(zoom, FIGURE_ZOOM_MAX)} setZoom={setZoom} glide={glide} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} />
+        : <EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} glide={glide} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />}
         <div className={styles.navigator}>
-        <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} />
+        {state.document.figure === undefined ? <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} /> : <p className={styles.figureNote}><Icon name="figure" />{FIGURES.names[state.document.figure]}</p>}
         <div className={styles.zoomGroup} role="group" aria-label={TOOLBAR.zoom}>
           {command('view.zoomOut', { above: true })}
           <button className={`${styles.zoom} ${styles.tip} ${styles.tipAbove}`} aria-label={`${spec('view.zoomFit').label} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${spec('view.zoomFit').label} · ${shortcutLabel('view.zoomFit')}`} onClick={handlers['view.zoomFit'].run}>{EDITOR.zoomPercent(zoom)}</button>
@@ -432,17 +439,18 @@ export function Editor(): JSX.Element {
       <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
-    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
     <Suspense>
     {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
+    {filming && <FilmDialog onClose={() => setFilming(false)} onDone={setNotice} />}
     {merging && <MergeDialog onClose={() => setMerging(false)} onMerged={(message) => { setMerging(false); setNotice(message); fit(); review(); }} />}
     {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     </Suspense>
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
-    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onDone={setNotice} />}
+    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onFilm={() => { setExporting(false); setFilming(true); }} onDone={setNotice} />}
     {library && <Library onMerge={() => { setLibrary(false); changeMode('edit'); setMerging(true); }} onClose={() => setLibrary(false)} onImported={setNotice} onCreated={() => setSetup(true)} onOpen={(replace) => {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
@@ -501,6 +509,7 @@ function CommandOverflow({ compact, handlers }: { compact: boolean; handlers: Co
       overflowAction(handlers, 'file.merge'),
       overflowAction(handlers, 'view.review'),
       overflowAction(handlers, 'file.export'),
+      overflowAction(handlers, 'file.film'),
       overflowAction(handlers, 'file.share'),
     ] },
   ]} />;
