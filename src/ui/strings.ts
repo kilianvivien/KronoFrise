@@ -176,6 +176,7 @@ export const WIKIDATA = {
 /** Représentations — DESIGN.md §22. */
 export const FIGURES = {
   title: 'Représentation',
+  gestures: 'Glisser : naviguer · E : événement · P : période · ← → : décaler · Double-clic : renommer',
   names: { bands: 'Frise à bandes', median: 'Axe central', column: 'Colonne', serpentine: 'Serpentin', dial: 'Cadran', spiral: 'Spirale', cards: 'Vignettes' },
   hints: {
     bands: 'La frise classique : des bandes superposées au-dessus de l’axe. La plus précise à l’édition.',
@@ -378,6 +379,106 @@ export const EXPORT = {
   quizHint: 'L’élève replace les étiquettes sur la frise et voit aussitôt ses erreurs. Les réponses sont dans le fichier : c’est un exercice, pas une évaluation.',
 } as const;
 
+/** Espaces insécables de la typographie française : un guillemet ne reste jamais seul en bout de ligne. */
+export function typeset(text: string): string {
+  return text.replace(/« /g, '«\u00A0').replace(/ ([»:?;])/g, '\u00A0$1');
+}
+
+/** Guides — DESIGN.md §24. Trois ou quatre étapes au plus, verbes d'abord. */
+export const GUIDES = {
+  title: 'Guides', open: 'Guides et raccourcis', search: 'Rechercher un guide', contents: 'Sommaire', close: 'Fermer les guides',
+  none: 'Aucun guide ne correspond. Essayez un mot plus simple, comme « date » ou « imprimer ».',
+  shortcuts: 'Raccourcis clavier', gestures: 'Sur la frise', show: 'Montrer le réglage', advice: 'Conseils pendant l’édition',
+  next: (title: string): string => `Ensuite : ${title}`,
+  topics: { build: 'Construire', dress: 'Habiller', teach: 'En classe', share: 'Diffuser', fast: 'Aller plus vite' },
+  groups: { tools: 'Outils', selection: 'Éléments sélectionnés', edit: 'Édition', view: 'Affichage', file: 'Fichier', mode: 'Modes', help: 'Aide' },
+  gestureList: [
+    ['Double-clic', 'Renommer un élément'], ['Glisser un élément', 'Changer sa date'], ['Glisser un bord', 'Allonger une période'],
+    ['Glisser le fond', 'Se déplacer dans le temps'], ['⌘ + molette', 'Zoomer autour du pointeur'], ['Maj + glisser', 'Sélectionner plusieurs éléments'], ['⌥ en glissant', 'Suspendre l’aimantation'],
+  ],
+  articles: {
+    place: { title: 'Placer un événement, une période', words: 'ajouter créer nouveau déplacer renommer',
+      steps: ['Appuyez sur E, puis cliquez sur la frise à la date voulue. Pour une période, appuyez sur P et tirez du début à la fin.', 'Écrivez le libellé et validez avec Entrée. Un double-clic permet d’y revenir.', 'Faites glisser l’élément : la date suit. Les flèches ← et → la règlent d’un cran.'],
+      tip: 'L’élément s’aimante aux graduations et aux autres dates. Maintenez ⌥ pour le poser librement.' },
+    dates: { title: 'Écrire une date, même incertaine', words: 'avant jésus-christ environ approximative floue siècle bc',
+      steps: ['Sélectionnez l’élément, puis écrivez la date dans l’inspecteur, comme vous l’écririez au tableau.', 'Pour une date incertaine, ajoutez « v. » devant l’année ou cochez « Approximative ».', 'Pour une période aux bornes incertaines, cochez « Début flou » ou « Fin floue » : le bord s’estompe.'],
+      tip: 'Une année seule suffit. Le jour et le mois n’apparaissent que si vous les donnez.' },
+    elastic: { title: 'Étirer l’axe avec des coupures', words: 'échelle préhistoire serré dilater élastique segment',
+      steps: ['Dans l’inspecteur du document, repérez la section « Axe du temps ».', 'Ajoutez une coupure à la date où l’échelle doit changer.', 'Donnez à chaque segment sa largeur, ou faites glisser la coupure sur la frise.'],
+      tip: 'Le signe ⫽ rappelle aux élèves que l’échelle change à cet endroit.' },
+    lanes: { title: 'Ranger en bandes', words: 'lignes thèmes couches catégories politique culture',
+      steps: ['Dans la structure, à gauche, cliquez sur + à côté de « Bandes ».', 'Nommez la bande : « Politique », « Arts », « Ailleurs dans le monde ».', 'Sélectionnez des éléments et changez-les de bande avec ↑ et ↓, ou dans l’inspecteur.'],
+      tip: 'Une bande repliée disparaît aussi de l’impression : pratique pour préparer deux versions.' },
+    import: { title: 'Importer un tableau', words: 'csv excel libreoffice coller copier micetf wikidata',
+      steps: ['Préparez deux colonnes dans votre tableur : la date et le libellé. Une colonne « Fin » fait une période.', 'Copiez les cellules, puis collez-les ici avec ⌘V. Ou ouvrez le fichier .csv.', 'Les lignes illisibles sont ignorées et comptées dans le message.'],
+      tip: 'Un seul fait à ajouter ? « Insérer depuis Wikidata » cherche les dates et l’image pour vous.' },
+    figures: { title: 'Choisir une représentation', words: 'spirale cercle cadran serpentin colonne vignettes verticale forme',
+      steps: ['Cliquez dans le vide pour afficher l’inspecteur du document.', 'Sous « Représentation », choisissez un croquis : la même frise se redessine aussitôt.', 'Continuez à modifier : sélection, glissement et renommage fonctionnent sur chaque dessin.'],
+      tip: 'Un règne ou une année se lit bien en cadran, une longue durée en spirale ou en serpentin, une exposition en vignettes.' },
+    themes: { title: 'Changer de thème', words: 'couleur fond style police cahier nuit craie parchemin',
+      steps: ['Cliquez dans le vide pour afficher l’inspecteur du document.', 'Sous « Thème », choisissez un papier : police, fond et couleurs changent ensemble.', 'Vos éléments gardent leur couleur, adaptée pour rester lisible.'],
+      tip: '« Journal » s’imprime sans encre de couleur. « Craie » et « Nuit étoilée » se lisent bien au vidéoprojecteur.' },
+    colors: { title: 'Donner un sens aux couleurs', words: 'colorier palette légende image motif',
+      steps: ['Sélectionnez les éléments d’un même thème : Maj + glisser autour d’eux, ou Maj + clic.', 'Choisissez leur couleur dans l’inspecteur : elle s’applique à toute la sélection.', 'Recommencez pour chaque thème. Trois ou quatre couleurs suffisent.'],
+      tip: 'Déposez une image sur un événement pour l’illustrer. En noir et blanc, un motif distingue mieux qu’une couleur.' },
+    title: { title: 'Titrer la frise', words: 'nom auteur sous-titre bloc',
+      steps: ['Cliquez sur le titre, en haut à gauche, pour le changer. Il nomme aussi les fichiers exportés.', 'Dans l’inspecteur du document, cochez « Afficher le titre sur la frise ».', 'Ajoutez un sous-titre, l’auteur ou la date si l’affiche doit se suffire à elle-même.'],
+      tip: 'Le bloc de titre fait partie du dessin : il est présent dans le PDF, l’image et le lien.' },
+    present: { title: 'Présenter au tableau', words: 'projeter vidéoprojecteur plein écran révéler',
+      steps: ['Passez en mode Présentation : la frise prend tout l’écran.', 'Avancez avec → ou la barre d’espace : la caméra va d’un élément au suivant.', 'Activez « Révéler » pour faire paraître les éléments un par un.'],
+      tip: 'La description de chaque élément s’affiche en légende : vos notes de cours y ont leur place.' },
+    worksheet: { title: 'Préparer une fiche élève', words: 'exercice trous masquer corrigé compléter',
+      steps: ['Passez en mode Fiche élève.', 'Masquez les libellés ou les dates, tous ou la moitié au hasard. Ou choisissez élément par élément.', 'Exportez la fiche en PDF ; le corrigé peut suivre, au même format.'],
+      tip: 'Vos masques restent enregistrés avec la frise, et n’effacent rien.' },
+    quiz: { title: 'Lancer un quiz', words: 'jeu étiquettes replacer évaluation interactif',
+      steps: ['Passez en mode Quiz : les libellés deviennent des étiquettes à replacer.', 'Faites glisser chaque étiquette. L’erreur se voit aussitôt, le premier essai compte.', 'Pour les tablettes, partagez un lien qui s’ouvre sur le quiz, ou exportez une page web.'],
+      tip: 'Des étiquettes à découper existent aussi en PDF, dans la boîte d’export.' },
+    review: { title: 'Relire avant d’imprimer', words: 'vérifier erreurs doublons contrôle',
+      steps: ['Ouvrez la relecture : elle liste ce qui gênerait à l’impression.', 'Cliquez sur un point pour aller à l’élément concerné.', 'Corrigez : le point disparaît de la liste.'],
+      tip: 'La relecture vérifie la forme. L’exactitude des dates reste votre affaire.' },
+    export: { title: 'Imprimer ou exporter', words: 'pdf png svg image papier a4 a3 mural affiche',
+      steps: ['Ouvrez l’export avec ⌘E.', 'Choisissez le format : PDF à la taille de la feuille, frise murale en plusieurs pages, image, page web, texte.', 'Vérifiez le nombre de pages annoncé, puis enregistrez.'],
+      tip: 'Les feuilles d’une frise murale se recouvrent d’un centimètre, avec des repères de coupe pour les assembler.' },
+    film: { title: 'Faire un film de la frise', words: 'vidéo animation mp4 gif webm mouvement',
+      steps: ['Ouvrez « Créer un film ». L’aperçu joue le film exact.', 'Choisissez la mise en scène : visite guidée, dévoilement ou traversée.', 'Réglez le rythme et la forme de l’image, puis créez le film. Il est fabriqué sur votre appareil.'],
+      tip: 'Une image animée GIF se colle dans un document ou un diaporama et s’y joue toute seule.' },
+    link: { title: 'Partager par un lien', words: 'qr code envoyer élèves tablette ent',
+      steps: ['Ouvrez « Partager par un lien ».', 'Choisissez ce qui s’affiche à l’ouverture : la frise ou le quiz.', 'Copiez le lien, ou projetez son code QR.'],
+      tip: 'La frise est contenue dans le lien, sans les images. Rien n’est déposé sur un serveur.' },
+    save: { title: 'Garder et transporter vos frises', words: 'sauvegarder fichier krono ordinateur perdre',
+      steps: ['Vos frises s’enregistrent seules, dans ce navigateur et sur cet appareil.', 'Pour changer d’ordinateur, enregistrez un fichier .krono avec ⌘S.', 'Ouvrez-le ailleurs avec ⌘O, ou en le déposant dans « Mes frises ».'],
+      tip: 'Effacer les données du navigateur efface aussi les frises : gardez un fichier .krono des plus importantes.' },
+    fast: { title: 'Tout faire au clavier', words: 'palette commande raccourci rechercher',
+      steps: ['Appuyez sur ⌘K et écrivez ce que vous voulez faire : « film », « quiz », « thème ».', 'La même palette trouve aussi vos éléments, par leur nom ou leur date.', 'Validez avec Entrée.'],
+      tip: 'Sur Windows et Linux, la touche Ctrl remplace ⌘.' },
+  },
+  /** textes des illustrations */
+  art: {
+    dates: [['1515', '1515'], ['-52', '52 av. J.-C.'], ['v. 800', 'v. 800'], ['14/07/1789', '14 juillet 1789'], ['07/1789', 'juillet 1789']],
+    lanes: ['Politique', 'Arts', 'Sciences'],
+    chips: ['Marignan', 'Villers-Cotterêts', 'Édit de Nantes', 'Cour à Versailles'],
+    table: [['Date', 'Libellé'], ['1515', 'Marignan'], ['1539', 'Villers-Cotterêts'], ['1598', 'Édit de Nantes'], ['1682', 'Cour à Versailles']],
+    review: ['Titre de la frise', 'Un élément hors de l’axe', 'Un libellé manquant', 'Deux éléments en double', 'Une bande repliée'],
+    palette: ['film', 'Créer un film', 'Exporter', 'Passer en Présentation', 'Édit de Nantes, 1598'],
+    save: ['Sur cet appareil', 'Où vous voulez'],
+    colors: ['Politique', 'Arts', 'Sciences'], title: ['Le siècle de Louis XIV', 'Classe de 4ᵉ'],
+  },
+} as const;
+
+/** Conseils contextuels — DESIGN.md §24. Un constat, puis ce que l'on peut faire. */
+export const ADVICE = {
+  label: 'Conseil', close: 'Fermer ce conseil', off: 'Ne plus me conseiller',
+  cards: {
+    title: { title: 'Cette frise n’a pas encore de titre', text: 'Il servira aussi à nommer vos fichiers et à la retrouver dans « Mes frises ».', action: 'Voir comment' },
+    elastic: { title: 'Vos événements se serrent', text: 'Une coupure sur l’axe leur donnerait plus de place, sans fausser la lecture.', action: 'Ajouter une coupure' },
+    colors: { title: 'Tout est de la même couleur', text: 'Une couleur par thème aide à lire la frise d’un coup d’œil.', action: 'Voir comment' },
+    lanes: { title: 'La frise se remplit', text: 'Des bandes sépareraient les thèmes, par exemple « Politique » et « Arts ».', action: 'Montrer les bandes' },
+    figure: { title: 'Et si elle changeait de forme ?', text: 'La même frise peut se dessiner en colonne, en serpentin, en spirale ou en vignettes.', action: 'Voir les représentations' },
+    quiz: { title: 'De quoi faire un quiz', text: 'Vos élèves peuvent replacer les étiquettes, au tableau ou sur tablette.', action: 'Essayer le quiz' },
+    film: { title: 'Prête à être racontée', text: 'KronoFrise peut en faire un film : la caméra va d’un événement au suivant.', action: 'Créer un film' },
+  },
+} as const;
+
 /** Film — DESIGN.md §23. */
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 export const FILM = {
@@ -482,10 +583,11 @@ export const ONBOARDING = {
     welcome: { title: 'Bienvenue dans KronoFrise', text: 'Des événements, des périodes, un axe : une frise se construit en quelques gestes. Aucun compte, et vos frises restent sur cet appareil.' },
     place: { title: 'Cliquez, nommez, déplacez', text: 'Touche E, puis un clic : l’événement se pose à la date visée. Faites-le glisser, la date suit. Touche P pour une période.' },
     elastic: { title: 'Un axe qui s’étire', text: 'De la Préhistoire à nos jours, une échelle régulière écrase tout. Une coupure ⫽ rend à chaque époque la place qu’elle mérite.' },
+    dress: { title: 'Une frise, plusieurs visages', text: 'Bandes, serpentin, cadran, spirale ou vignettes : la même frise se redessine d’un clic, sur le papier que vous choisissez.' },
     present: { title: 'Racontez au tableau', text: 'La Présentation passe en plein écran et va d’un élément au suivant avec les flèches. Avec « Révéler », la frise s’écrit au rythme du cours.' },
     practice: { title: 'Faites-les travailler', text: 'La Fiche élève masque les libellés ou les dates, corrigé compris. Le Quiz fait replacer les étiquettes, et montre aussitôt les erreurs.' },
-    share: { title: 'Imprimez, partagez', text: 'Un PDF à la taille de la feuille ou du mur, un lien à projeter en QR code, des cartes à réviser. Le lien contient la frise : aucun serveur ne la reçoit.' },
-    start: { title: 'Par où commencer ?', text: 'Pour revoir cet accueil : le point d’interrogation, en bas à droite.' },
+    share: { title: 'Imprimez, partagez', text: 'Un PDF à la taille de la feuille ou du mur, un film, un lien à projeter en QR code, des cartes à réviser. Tout se fait sur votre appareil.' },
+    start: { title: 'Par où commencer ?', text: 'Pour revoir cet accueil ou lire un guide : le point d’interrogation, en bas à droite.' },
   },
   choices: {
     practice: { title: 'Essayer pas à pas', text: 'Quatre gestes, sur votre frise.' },

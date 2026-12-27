@@ -14,6 +14,9 @@ export async function openEditor(page: Page, { fileSystemAccess = false } = {}):
       }
     }
   }, fileSystemAccess);
+  // Un écouteur dès le départ : Playwright n'intercepte le sélecteur de fichier
+  // qu'à partir du premier, et l'arme sans attendre.
+  page.on('filechooser', () => {});
   await page.goto('/');
   const canvas = page.getByRole('region', { name: 'Frise chronologique' });
   await expect(canvas).toBeVisible();

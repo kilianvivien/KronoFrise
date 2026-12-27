@@ -7,6 +7,8 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react';
 import { qrMatrix, qrPath } from '../shared/qr';
+import { themeById } from '../themes';
+import { FigureSketch } from './FigurePicker';
 import { ink, resolveBase, tint } from './palette';
 import { BREAK_X, COMPACT_WIDTH, poseAt, PREHISTORY_ICON, STAGE, STAGE_EVENTS, STAGE_PERIODS, yearToX, type ChapterId, type Pose, type StageEvent } from './onboardingScene';
 import { APP_NAME, ONBOARDING } from './strings';
@@ -30,7 +32,7 @@ export function OnboardingStage({ chapter, beat, compact }: {
   const pan = compact ? Math.max(0, Math.min(STAGE.width - width, pose.look - width / 2)) : 0;
   return <svg className={styles.stage} viewBox={`0 0 ${width} ${STAGE.height}`} aria-hidden="true" data-sheet={pose.sheet}>
     <g className={styles.move} style={at(-pan, 0)}>
-    <g className={styles.move} style={{ transform: `translate(${pose.camera.x}px, ${pose.camera.y}px) scale(${pose.camera.scale})` }}>
+    <g className={styles.move} style={{ transform: `translate(${pose.camera.x}px, ${pose.camera.y}px) scale(${pose.camera.scale})`, ...seen(pose.looks === 0) }}>
       <rect className={styles.paper} width={STAGE.width} height={STAGE.height} rx={pose.sheet ? 6 : 0} />
       <Axis pose={pose} />
       <g className={styles.fade} style={seen(pose.axis === 'elastic')}>
@@ -47,6 +49,7 @@ export function OnboardingStage({ chapter, beat, compact }: {
     </g>
     <Outputs shown={pose.outputs} />
     </g>
+    <Looks shown={pose.looks} compact={compact} />
     <g className={styles.fade} transform={`translate(${width / 2 - 380} 0)`} style={seen(pose.slide !== null)}>
       <rect x={298} y={326} width={164} height={28} rx={14} className={styles.pill} />
       <path d="M319 334.5l-5.5 5.5 5.5 5.5M441 334.5l5.5 5.5-5.5 5.5" className={styles.pillMark} />
@@ -192,6 +195,17 @@ function Outputs({ shown }: { shown: number }): JSX.Element {
     </g>,
   ];
   return <>{outputs.map((output, index) => <g key={output.key} className={styles.rise} data-shown={shown > index}>{output}</g>)}</>;
+}
+
+/** Les autres visages de la frise, dans les vrais thèmes : les croquis de l'inspecteur, en grand. */
+const LOOKS = [['serpentine', 'cahier'], ['dial', 'nuit'], ['column', 'affiche'], ['spiral', 'vase'], ['cards', 'kraft'], ['median', 'atlas']] as const;
+function Looks({ shown, compact }: { shown: number; compact: boolean }): JSX.Element {
+  const columns = compact ? 2 : 3, w = compact ? 176 : 210, h = (w * 52) / 96, gap = compact ? 14 : 24, width = compact ? COMPACT_WIDTH : STAGE.width;
+  const left = (width - columns * w - (columns - 1) * gap) / 2, rows = LOOKS.length / columns, top = (STAGE.height - rows * h - (rows - 1) * gap) / 2;
+  return <>{LOOKS.map(([figure, theme], i) => <g key={figure} className={styles.rise} data-shown={shown > i}>
+    <g transform={`rotate(${[-1.5, 1, -0.6, 1.4, -1, 0.8][i]!} ${left + (i % columns) * (w + gap) + w / 2} ${top + Math.floor(i / columns) * (h + gap) + h / 2})`}>
+      <svg className={styles.look} x={left + (i % columns) * (w + gap)} y={top + Math.floor(i / columns) * (h + gap)} width={w} height={h}><FigureSketch id={figure} theme={themeById(theme)} /></svg>
+    </g></g>)}</>;
 }
 
 function Cursor({ pose }: { pose: Pose }): JSX.Element {

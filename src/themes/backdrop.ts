@@ -58,7 +58,7 @@ function stars(theme: Theme, width: number, height: number): Mark[] {
   tiles(width, height, 160, 9, (x, y, k) => {
     if (k > 0.94) {
       const r = 4;
-      marks.push({ kind: 'path', d: `M ${n(x)} ${n(y - r)} L ${n(x + 0.9)} ${n(y - 0.9)} L ${n(x + r)} ${n(y)} L ${n(x + 0.9)} ${n(y + 0.9)} L ${n(x)} ${n(y + r)} L ${n(x - 0.9)} ${n(y + 0.9)} L ${n(x - r)} ${n(y)} L ${n(x - 0.9)} ${n(y - 0.9)} Z`, fill: color, opacity: 0.7 });
+      marks.push({ kind: 'path', d: `M ${n(x)} ${n(y - r)} L ${n(x + 0.9)} ${n(y - 0.9)} L ${n(x + r)} ${n(y)} L ${n(x + 0.9)} ${n(y + 0.9)} L ${n(x)} ${n(y + r)} L ${n(x - 0.9)} ${n(y + 0.9)} L ${n(x - r)} ${n(y)} L ${n(x - 0.9)} ${n(y - 0.9)} Z`, fill: color, opacity: 0.5 });
     } else marks.push({ kind: 'circle', x: n(x), y: n(y), r: n(0.5 + k * 0.8), fill: color, opacity: n(0.12 + k * 0.28) });
   });
   return marks;

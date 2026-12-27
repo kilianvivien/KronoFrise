@@ -25,6 +25,9 @@ import { makeScale } from '../layout/scale';
 import { clampPan } from './camera';
 import { AppearancePicker } from './AppearancePicker';
 import { Tutorial } from './Tutorial';
+import { AdviceCard } from './AdviceCard';
+import type { GuideId, Spot } from './guides';
+import { spotlight } from './spotlight';
 import { appearanceStore, setTutorialDone } from '../store/appearance';
 import { Icon, type IconName } from './icons';
 import { Inspector } from './Inspector';
@@ -33,7 +36,7 @@ import type { Mode } from './mode';
 import { useCamera } from './useCamera';
 import { Segments } from './Segments';
 import { focusCamera } from './presentationCamera';
-import { FilmDialog, MergeDialog, Onboarding, Quiz, ShareDialog, WikidataDialog } from './lazy';
+import { FilmDialog, GuideDialog, MergeDialog, Onboarding, Quiz, ShareDialog, WikidataDialog } from './lazy';
 import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
@@ -83,6 +86,8 @@ export function Editor(): JSX.Element {
   const [sharing, setSharing] = useState(false);
   const [wikidata, setWikidata] = useState(false);
   const [filming, setFilming] = useState(false);
+  /** le centre d'aide : fermé, à son sommaire, ou à un guide précis */
+  const [guide, setGuide] = useState<GuideId | 'first' | null>(null);
   const [merging, setMerging] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const { zoom, pan, setZoom, setPan, glide, target } = useCamera();
@@ -325,6 +330,7 @@ export function Editor(): JSX.Element {
     'view.zoomIn': { run: () => stepZoom(1.5), enabled: zoom < 5000 },
     'view.zoomOut': { run: () => stepZoom(1 / 1.5), enabled: zoom > 1 },
     'view.zoomFit': { run: fit },
+    'help.guides': { run: () => setGuide('first') },
     'help.tutorial': { run: () => { changeMode('edit'); setPractice(false); setTutorialDone(false); }, enabled: ready },
   };
   // Le clavier passe par le registre (ui/commands.ts) : un raccourci y est
@@ -348,6 +354,11 @@ export function Editor(): JSX.Element {
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
+  const showSpot = (spot: Spot): void => {
+    changeMode('edit'); state.select([]); setLaneId(null);
+    if (spot === 'lanes') { setReviewing(false); setSidebar(true); if (window.matchMedia('(max-width: 1100px)').matches) setInspector(false); } else revealInspector();
+    spotlight(spot);
+  };
   const command = (id: IconCommandId, options: CommandLook = {}) =>
     <CommandButton id={id} handlers={handlers} {...options} />;
   const finishTitle = (commit: boolean) => {
@@ -420,7 +431,10 @@ export function Editor(): JSX.Element {
           <button className={`${styles.zoom} ${styles.tip} ${styles.tipAbove}`} aria-label={`${spec('view.zoomFit').label} · ${EDITOR.zoomPercent(zoom)}`} data-tip={`${spec('view.zoomFit').label} · ${shortcutLabel('view.zoomFit')}`} onClick={handlers['view.zoomFit'].run}>{EDITOR.zoomPercent(zoom)}</button>
           {command('view.zoomIn', { atEnd: true, above: true })}
         </div>
-        </div></> : <p>{EDITOR.loading}</p>}</main>
+        </div>
+        <AdviceCard hidden={!editMode || tutorial || !tutorialDone || !idle || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null}
+          onAction={(action) => { if ('spot' in action) showSpot(action.spot); else if ('guide' in action) setGuide(action.guide); else handlers[action.command].run(); }} />
+        </> : <p>{EDITOR.loading}</p>}</main>
       <aside className={styles.inspector} data-open={inspector} aria-hidden={!inspector} inert={!inspector}><Inspector laneId={laneId} onLane={setLaneId} fit={fit} mode={mode} answerKey={answerKey} onAnswerKey={setAnswerKey} /></aside>
     </div>
     <footer className={styles.footer} inert={covered}>
@@ -431,19 +445,20 @@ export function Editor(): JSX.Element {
             ? <><Icon name="check" />{EDITOR.saved}</>
             : <><span className={styles.pulse} aria-hidden="true" />{EDITOR.saving}</>}
       </span>
-      <span className={styles.hint}>{worksheet ? WORKSHEET.hint : <><span className={styles.desktopHint}>{EDITOR.hint}</span><span className={styles.touchHint}>{EDITOR.touchHint}</span></>}</span>
+      <span className={styles.hint}>{worksheet ? WORKSHEET.hint : <><span className={styles.desktopHint}>{state.document.figure === undefined ? EDITOR.hint : FIGURES.gestures}</span><span className={styles.touchHint}>{EDITOR.touchHint}</span></>}</span>
       <AppearancePicker />
       {command('view.review', { above: true })}
       {command('view.palette', { above: true })}
-      {command('help.tutorial', { above: true })}
+      {command('help.guides', { above: true })}
       <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
-    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
     <Suspense>
     {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
+    {guide !== null && <GuideDialog start={guide === 'first' ? null : guide} handlers={handlers} onSpot={showSpot} onClose={() => setGuide(null)} />}
     {filming && <FilmDialog onClose={() => setFilming(false)} onDone={setNotice} />}
     {merging && <MergeDialog onClose={() => setMerging(false)} onMerged={(message) => { setMerging(false); setNotice(message); fit(); review(); }} />}
     {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}

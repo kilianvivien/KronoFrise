@@ -1,5 +1,5 @@
 /* Film — DESIGN.md §23. L'écran d'abord, les réglages à côté. */
-.dialog { width: min(980px, calc(100vw - 32px)); }
+dialog.dialog { width: min(980px, calc(100vw - 32px)); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: var(--space-5); }
 .left { min-width: 0; }
 .screen { position: relative; display: grid; place-items: center; height: 338px; overflow: hidden; border-radius: var(--radius-card); background: var(--chrome-bg-inset); box-shadow: inset 0 0 0 1px var(--hairline); }
@@ -30,9 +30,9 @@
 .styles small { display: block; color: var(--text-secondary); font-size: var(--fs-caption); line-height: 1.3; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .chip { animation: chipIn 3.2s var(--ease-ui) infinite both; }
-  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .focus { animation: focusTour 3.2s var(--ease-camera) infinite; }
-  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .pass { animation: passBy 3.2s linear infinite; }
+  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .chip { animation: chipIn 3.2s var(--ease-ui) 2 both; }
+  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .focus { animation: focusTour 3.2s var(--ease-camera) 2; }
+  .styles button:is(:hover, :focus-visible, [aria-pressed=true]) .pass { animation: passBy 3.2s linear 2; }
 }
 @keyframes chipIn { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 78%, 100% { opacity: 0; } }
 @keyframes focusTour { 0%, 14% { transform: none; } 24%, 38% { transform: translate(16px, -3px); } 48%, 70% { transform: translate(34px); } 88%, 100% { transform: none; } }

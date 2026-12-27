@@ -12,13 +12,14 @@ import { ONBOARDING } from './strings';
 
 export const STAGE = { width: 760, height: 360, axis: 236 } as const;
 
-export type ChapterId = 'welcome' | 'place' | 'elastic' | 'present' | 'practice' | 'share' | 'start';
+export type ChapterId = 'welcome' | 'place' | 'elastic' | 'dress' | 'present' | 'practice' | 'share' | 'start';
 
 /** `beats` : durée de chaque temps, en ms ; le dernier dure. */
 export const CHAPTERS: readonly { id: ChapterId; beats: readonly number[] }[] = [
   { id: 'welcome', beats: [250, 700, 800] },
   { id: 'place', beats: [500, 800, 350, 900, 1100] },
   { id: 'elastic', beats: [700, 1700] },
+  { id: 'dress', beats: [700, 420, 420, 420, 420, 420] },
   { id: 'present', beats: [700, 1500, 1500] },
   { id: 'practice', beats: [600, 900, 1100, 1100] },
   { id: 'share', beats: [300, 700, 500] },
@@ -76,6 +77,8 @@ export interface Pose {
   /** nombre de sorties visibles autour de la feuille */
   outputs: number;
   sheet: boolean;
+  /** représentations déjà posées sur la table ; la frise s'efface à la première */
+  looks: number;
   /** centre de la fenêtre étroite du téléphone, qui suit l'action */
   look: number;
 }
@@ -97,7 +100,7 @@ export function poseAt(chapter: ChapterId, beat: number): Pose {
     // La réserve du quiz occupe le bas ; ailleurs, la frise descend un peu.
     camera: { scale: 1, x: 0, y: chapter === 'practice' ? 0 : 26 }, cursor: null,
     tray: { marignan: 'hidden', nantes: 'hidden', bastille: 'hidden' },
-    slide: null, outputs: 0, sheet: false, look: 236,
+    slide: null, outputs: 0, sheet: false, looks: 0, look: 236,
   };
   for (const { id, year } of STAGE_EVENTS) pose.events[id] = { x: yearToX(year, axis), shown: true, blank: false, named: true, dim: false };
 
@@ -117,6 +120,9 @@ export function poseAt(chapter: ChapterId, beat: number): Pose {
     else if (beat < 5) pose.cursor = { x: (beat === 4 ? end : bastille.x) + (beat >= 2 ? 52 : 0), y: beat >= 2 ? y + 12 : y, down: beat === 2 || beat === 4 };
   } else if (chapter === 'elastic') {
     pose.look = beat === 0 ? 236 : beat === 1 ? 540 : 270;
+  } else if (chapter === 'dress') {
+    pose.looks = beat;
+    if (beat > 0) pose.camera = { scale: 0.9, x: 38, y: 32 };
   } else if (chapter === 'present') {
     const target = ([null, 'marignan', 'nantes', 'bastille'] as const)[beat] ?? null;
     pose.slide = beat;

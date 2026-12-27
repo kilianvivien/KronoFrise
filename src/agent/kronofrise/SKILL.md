@@ -48,6 +48,7 @@ Required root fields:
 | `meta` | `title`, `createdAt`, `modifiedAt`; optional `author`; all strings. Use ISO 8601 UTC timestamps for dates. |
 | `axis` | `start`, `end`, `segments` as described below |
 | `themeId` | Default `"manuel-scolaire"` |
+| `figure` | Optional. How the frise is drawn: `median`, `column`, `serpentine`, `dial`, `spiral` or `cards`. Omit it for the classic bands |
 | `lanes` | At least one lane |
 | `items` | Array of events and periods; may be empty |
 | `pedagogy` | `{"maskedItems": []}` by default |
@@ -112,7 +113,7 @@ Fill styles: `tint` (default), `solid`, `none`, `hatch`, `crosshatch`, `dots`,
 `lines`, `grid`, `gradient`.
 
 Document themes: `manuel-scolaire`, `craie`, `parchemin`, `journal`, `officielle`,
-`tableau`. These are document themes. The app's terracotta/light/dark appearance
+`tableau`, `cahier`, `nuit`, `vase`, `kraft`, `affiche`, `atlas`. These are document themes. The app's terracotta/light/dark appearance
 preferences do not belong in `.krono` files.
 
 ### Teaching masks

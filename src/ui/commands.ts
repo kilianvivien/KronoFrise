@@ -12,7 +12,7 @@
  * (`CommandHandlers`), qui seul connaît l'état de l'interface.
  */
 import type { IconName } from './icons';
-import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, FILM, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
+import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, FILM, GUIDES, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
 
 /**
  * Une combinaison de touches. `key` est `KeyboardEvent.key` en minuscules.
@@ -84,7 +84,8 @@ export const COMMANDS = {
   'view.zoomOut': { label: TOOLBAR.zoomOut, group: 'view', icon: 'zoomOut', keys: [{ key: '-', mod: true }] },
   'view.zoomFit': { label: TOOLBAR.zoomFit, group: 'view', keys: [{ key: '0', mod: true }] },
 
-  'help.tutorial': { label: TUTORIAL.restart, group: 'help', icon: 'help' },
+  'help.guides': { label: GUIDES.open, group: 'help', icon: 'help', keys: [{ key: '?' }, { key: 'f1' }] },
+  'help.tutorial': { label: TUTORIAL.restart, group: 'help', icon: 'replay' },
 } as const satisfies Record<string, CommandSpec>;
 
 export type CommandId = keyof typeof COMMANDS;

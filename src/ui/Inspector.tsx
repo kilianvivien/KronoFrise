@@ -130,7 +130,7 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
     </section>
     {/* PLAN.md M4 (ajout 4) : le bloc fait partie de la scène, donc de l'image
         exportée — c'est ce qui transforme un PNG en document fini. */}
-    <section className="panelSection">
+    <section className="panelSection" data-guide="titleBlock">
       <h3>{M2.titleBlock}</h3>
       <Check wide label={M2.showTitleBlock} value={doc.titleBlock !== undefined}
         onChange={(on) => commit({ name: 'setTitleBlock', block: on ? { align: 'left' } : null })} />

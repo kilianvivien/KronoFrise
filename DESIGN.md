@@ -261,8 +261,9 @@ Motion rules. Motion explains where something came from or went; it is never dec
 - **Arrivals**: surfaces fade in with an 8px rise and 1.5% of scale; dialogs also fade out (an inert copy, 140ms, the app underneath already responds). A created or restored item fades in on the canvas. Library tiles stagger by 30ms.
 - **Exclusive choices**: the thumb of a segmented control slides to the new choice.
 - **Press**: a button shrinks to 97% while held. No other scale change, none on hover.
+- **Changing theme or representation**: the old sheet fades out over the new one in 260ms, as an inert copy. Not a native view transition, which makes the page deaf to the mouse while it runs.
 - Layout reflow after a drop: 140ms. Panels collapse in 240ms.
-- No springs, no bounce, no parallax. Exports never contain motion.
+- No springs, no bounce, no parallax. Exports never contain motion, except the film (§23).
 - `prefers-reduced-motion`: everything lands on its final state at once.
 
 ## 9. Voice & microcopy (`strings.ts`)
@@ -340,11 +341,44 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 
 ## 20. Onboarding (« Découvrir KronoFrise »)
 
-- Shown on the first visit, and again from the « ? » button. An 820px dialog; a click on the backdrop does not close it, Escape and × do.
-- **One frise, seven chapters.** The illustration is a single mini-frise that is never unmounted: it builds itself, gets a new event, stretches to Prehistory, is presented, blanked and refilled, then becomes a printed sheet. Continuity between chapters is the point; never cut to a different picture.
+- Shown on the first visit, and again from the guides (« ? »). An 820px dialog; a click on the backdrop does not close it, Escape and × do.
+- **One frise, eight chapters.** The illustration is a single mini-frise that is never unmounted: it builds itself, gets a new event, stretches to Prehistory, is presented, blanked and refilled, then becomes a printed sheet. Continuity between chapters is the point. One exception: « Une frise, plusieurs visages » lays the other representations on the table, in their real themes.
 - It is drawn with the app's own paper, palette and wording, so what is learned here is recognised in the editor.
 - Each chapter plays once (5s at most) and holds a still that is meaningful alone; « Revoir » replays it. With reduced motion only that still is shown.
 - Text: a title and two lines at most, under the illustration. The drawing is `aria-hidden`; the text says the same thing and is announced.
 - Navigation: « Suivant » (focused), « Précédent », dots, ← →, swipe on a touch screen. The dialog keeps its height, so buttons do not move under the pointer.
 - On a phone the scene shows a narrower window that follows the action, rather than shrinking the text.
 - The last chapter offers three ways in: the hands-on tutorial (four gestures), the templates, an empty page.
+
+## 21. Drawn papers (themes, 2026-12-27)
+
+- A theme is data (`themes/index.ts`): paper, inks, font, `paint` (how much of the item colour goes in the fill), `shape` (radii and stroke widths), and an optional `backdrop`.
+- Backdrops (`themes/backdrop.ts`) are vector marks: Seyès ruling, stars, meander, fibres, colour blocks, graticule. They print and export exactly as on screen, and stay faint enough for text laid directly on the paper.
+- Twelve themes: Manuel scolaire, Frise officielle, Cahier, Craie, Tableau blanc, Affiche, Papier découpé, Parchemin, Vase grec, Atlas, Nuit étoilée, Journal. Item text keeps AA contrast on every one of them; `renderer/themes.test.ts` checks it.
+- The picker shows the real paper, three per row.
+
+## 22. Representations (2026-12-27)
+
+One document, seven drawings: Frise à bandes (default), Axe central, Colonne, Serpentin, Cadran, Spirale, Vignettes.
+
+- They share the theme, the item colours and the editing gestures: select, multi-select, rename, drag to change a date, create with E and P. Dragging follows the drawn track, whatever its shape. Vignettes have no scale, so they cannot be dragged.
+- At 100% a drawing fits the window whole, or fills its width when fitting it whole would make the text too small. ⌘ + wheel or pinch zooms up to 8×, around the pointer.
+- Connectors are thin and always pass behind the labels. When labels do not fit around a spiral, numbered discs refer to a legend.
+- Vignettes say openly that they are not to scale: each card carries a small axis that locates it.
+- The minimap only makes sense for the bands; elsewhere the name of the representation takes its place.
+
+## 23. Film (2026-12-27)
+
+- Three stagings: **Visite guidée** (the camera goes from item to item), **Dévoilement** (fixed shot, items appear in order), **Traversée** (the camera follows the axis, the date runs, and slows down where events crowd together).
+- The film is animated like cels: every item is drawn once by the shared renderer, then composited. The paper does not move; the camera flies over a table.
+- Periods are drawn from start to end; events fade in with a slight rise. Camera moves use one ease, without overshoot. Every film ends on the complete frise for 3 seconds.
+- Caption band: coloured rule or picture, label, dates, two lines of description at most, progress line on top. In « Traversée » the current year is on the right.
+- The dialog preview is the real film, painted by the same code. Preview does not start by itself with reduced motion; the exported film moves regardless, since that is what was asked for.
+- Rendering happens on the device, faster or slower than real time, never dropping a frame. It can be interrupted.
+
+## 24. Guides and advice (2026-12-27)
+
+- « ? », F1 or the footer button opens **Guides**: a 1020px dialog, contents and search on the left, one illustrated article on the right. Three steps at most, one tip, one button that does the thing or shows the real setting (accent ring, two pulses, then nothing).
+- The shortcut sheet is generated from the command registry; never write a shortcut by hand there.
+- **Advice**: one card at a time, top right of the canvas, never over a dialog, never taking focus. It waits for 25s after opening, 8s without an edit, and 3 minutes after the previous one. An advice is shown once. It states an observation, then one action. « Ne plus me conseiller » turns all of it off, the guides turn it back on.
+- On a phone the contents and the article take turns.
