@@ -25,7 +25,7 @@ import { documentTheme } from '../themes/style';
 import { backdrop } from '../themes/backdrop';
 import { resolveToken } from '../ui/tokenValues';
 import type { Box } from '../figures';
-import { buildScore, type FilmFrame, type FilmScore, type FilmStyle, type FilmSubject } from './score';
+import { buildScore, type Entrance, type FilmFrame, type FilmScore, type FilmStyle, type FilmSubject } from './score';
 
 export const SHAPES = { wide: { width: 1920, height: 1080 }, square: { width: 1080, height: 1080 }, tall: { width: 1080, height: 1920 } } as const;
 export type FilmShape = keyof typeof SHAPES;
@@ -114,8 +114,8 @@ export async function makeFilm(doc: KronoDocument, settings: FilmSettings, measu
   await Promise.all([`400 32px ${family}`, `600 32px ${family}`, `600 32px ${titleFamily}`].map((font) => document.fonts.load(font).catch(() => [])));
   signal?.throwIfAborted();
 
-  const painter = new Painter({ doc, theme, family, titleFamily, frame, stage, captionHeight, base, actors, sheet, captions: settings.captions });
-  return { ...frame, score, paint: (context, time) => painter.paint(context, score.frameAt(time), time / score.duration) };
+  const painter = new Painter({ doc, theme, family, titleFamily, frame, stage, captionHeight, base, actors, sheet, captions: settings.captions, style: settings.style, entrance: score.entrance ?? 'rise' });
+  return { ...frame, score, paint: (context, time) => painter.paint(context, score.frameAt(time), time / score.duration, time) };
 }
 
 function paperSvg(theme: Theme, aspect: number): string {
@@ -143,15 +143,17 @@ function measureLayers(svg: string): { under: Map<string, Box>; over: Map<string
 
 interface PainterInput {
   doc: KronoDocument; theme: Theme; family: string; titleFamily: string; frame: { width: number; height: number }; stage: { width: number; height: number };
-  captionHeight: number; base: Cel; actors: Actor[]; sheet: HTMLImageElement | null; captions: boolean;
+  captionHeight: number; base: Cel; actors: Actor[]; sheet: HTMLImageElement | null; captions: boolean; style: FilmStyle; entrance: Entrance;
 }
 
-/** Compose une image du film. Ne garde aucun état : on peut sauter à n'importe quel instant. */
+/** Compose une image du film. Rien n'y dépend de l'image précédente : on peut sauter à n'importe quel instant. */
 class Painter {
   readonly input: PainterInput;
   readonly paper: string; readonly ink: string; readonly muted: string; readonly line: string; readonly accent: string;
   /** unité typographique : un centième du petit côté */
   readonly u: number;
+  /** feuille de travail des fondus, gardée d'une image à l'autre pour ne pas en créer mille */
+  private layer: HTMLCanvasElement | null = null;
   constructor(input: PainterInput) {
     this.input = input;
     const { theme, frame } = input;
@@ -160,14 +162,96 @@ class Painter {
     this.u = Math.min(frame.width, frame.height) / 100;
   }
 
-  paint(context: CanvasRenderingContext2D, frame: FilmFrame, progress: number): void {
+  paint(context: CanvasRenderingContext2D, frame: FilmFrame, progress: number, time: number): void {
     context.setTransform(1, 0, 0, 1, 0, 0); context.globalAlpha = 1;
     context.imageSmoothingEnabled = true; context.imageSmoothingQuality = 'high';
     this.table(context);
-    if (frame.title < 1) this.stage(context, frame);
+    if (frame.title < 1) this.shot(context, frame);
     if (this.input.captionHeight > 0 && frame.title < 1) this.caption(context, frame, progress);
     if (frame.title > 0) { context.globalAlpha = frame.title; this.table(context); this.card(context, frame.opening); }
     context.globalAlpha = 1;
+    if (this.input.style === 'newsreel') this.newsreel(context, time);
+  }
+
+  /** Un plan, ou deux qui se fondent, puis ce que la mise en scène pose dessus. */
+  private shot(context: CanvasRenderingContext2D, frame: FilmFrame): void {
+    const { stage, style } = this.input, { from, iris, spot, view } = frame, scale = stage.width / view.width;
+    if (from === undefined) this.stage(context, frame);
+    else {
+      this.stage(context, { ...frame, view: from.view, caption: null });
+      // Le plan qui arrive se compose à part : ses éléments ont déjà leurs propres transparences.
+      const layer = (this.layer ??= document.createElement('canvas')), on = layer.getContext('2d');
+      if (layer.width !== stage.width || layer.height !== stage.height) { layer.width = stage.width; layer.height = stage.height; }
+      if (on) { on.globalAlpha = 1; on.imageSmoothingQuality = 'high'; this.table(on); this.stage(on, frame); context.globalAlpha = from.share; context.drawImage(layer, 0, 0); context.globalAlpha = 1; }
+    }
+    context.save();
+    context.beginPath(); context.rect(0, 0, stage.width, stage.height); context.clip();
+    if (spot) {
+      const x = (spot.x - view.x) * scale, y = (spot.y - view.y) * scale, radius = spot.radius * scale, far = Math.hypot(stage.width, stage.height);
+      const light = context.createRadialGradient(x, y, radius, x, y, far);
+      light.addColorStop(0, 'rgb(0 0 0 / 0)'); light.addColorStop(Math.min(0.9, (radius * 0.35) / (far - radius)), `rgb(0 0 0 / ${0.7 * spot.strength})`); light.addColorStop(1, `rgb(0 0 0 / ${0.84 * spot.strength})`);
+      context.fillStyle = light; context.fillRect(0, 0, stage.width, stage.height);
+    }
+    if (style === 'documentary') this.vignette(context, stage.width, stage.height, 0.15);
+    if (iris) {
+      const x = (iris.x - view.x) * scale, y = (iris.y - view.y) * scale, reach = Math.hypot(Math.max(x, stage.width - x), Math.max(y, stage.height - y));
+      context.fillStyle = 'black'; context.beginPath(); context.rect(0, 0, stage.width, stage.height); context.arc(x, y, reach * iris.open, 0, Math.PI * 2, true); context.fill('evenodd');
+    }
+    if (style === 'comic') this.panel(context, frame);
+    context.restore();
+  }
+
+  private vignette(context: CanvasRenderingContext2D, width: number, height: number, strength: number): void {
+    const edge = context.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.42, width / 2, height / 2, Math.hypot(width, height) / 2);
+    edge.addColorStop(0, 'rgb(0 0 0 / 0)'); edge.addColorStop(1, `rgb(0 0 0 / ${strength})`);
+    context.fillStyle = edge; context.fillRect(0, 0, width, height);
+  }
+
+  /**
+   * La pellicule d'époque : gris chauds, bords sombres, poussières et rayures.
+   * Le hasard vient de l'instant, pour que deux rendus soient identiques, et la
+   * lumière ne varie que de quelques centièmes : rien qui clignote.
+   */
+  private newsreel(context: CanvasRenderingContext2D, time: number): void {
+    const { width, height } = this.input.frame, { u } = this, tick = Math.floor(time * 10);
+    const random = (seed: number): number => { const value = Math.sin(seed * 127.1 + tick * 311.7) * 43758.5453; return value - Math.floor(value); };
+    context.save();
+    context.globalCompositeOperation = 'color'; context.fillStyle = 'rgb(128 120 106)'; context.fillRect(0, 0, width, height);
+    context.globalCompositeOperation = 'multiply'; context.fillStyle = 'rgb(224 217 202)'; context.fillRect(0, 0, width, height);
+    context.globalCompositeOperation = 'source-over';
+    this.vignette(context, width, height, 0.5);
+    context.fillStyle = `rgb(0 0 0 / ${0.03 * random(1)})`; context.fillRect(0, 0, width, height);
+    for (let i = 0; i < 9; i++) {
+      context.fillStyle = i % 3 === 0 ? 'rgb(255 255 255 / .5)' : 'rgb(0 0 0 / .45)';
+      context.beginPath(); context.ellipse(random(i + 10) * width, random(i + 30) * height, u * (0.08 + random(i + 50) * 0.22), u * 0.1, random(i + 70) * 3, 0, Math.PI * 2); context.fill();
+    }
+    // Une rayure reste une seconde ou deux au même endroit, comme sur une copie usée.
+    const slow = Math.floor(time / 1.7), place = Math.abs(Math.sin(slow * 91.7));
+    context.fillStyle = 'rgb(255 255 255 / .22)'; context.fillRect(width * place + random(5) * u * 0.3, 0, Math.max(1, u * 0.12), height);
+    context.restore();
+  }
+
+  /** La case : des traits de vitesse quand l'élément surgit, une trame dans les coins, un cadre à l'encre. */
+  private panel(context: CanvasRenderingContext2D, { view, caption, appear }: FilmFrame): void {
+    const { stage, actors } = this.input, { u } = this, scale = stage.width / view.width, actor = caption ? actors[caption.index] : undefined, share = actor ? appear.get(actor.id) ?? 0 : 0;
+    if (actor && share > 0 && share < 1) {
+      const { box } = actor, x = (box.x + box.width / 2 - view.x) * scale, y = (box.y + box.height / 2 - view.y) * scale, rx = (box.width / 2) * scale + u * 4, ry = (box.height / 2) * scale + u * 4;
+      context.strokeStyle = this.ink; context.lineCap = 'round'; context.globalAlpha = Math.sin(Math.PI * share);
+      for (let i = 0; i < 22; i++) {
+        const angle = (i / 22) * Math.PI * 2, push = 1 + share * 0.25, long = u * (i % 2 === 0 ? 9 : 5);
+        context.lineWidth = u * (i % 2 === 0 ? 0.7 : 0.4); context.beginPath();
+        context.moveTo(x + Math.cos(angle) * rx * push, y + Math.sin(angle) * ry * push); context.lineTo(x + Math.cos(angle) * (rx * push + long), y + Math.sin(angle) * (ry * push + long)); context.stroke();
+      }
+    }
+    context.globalAlpha = 0.3; context.fillStyle = this.accent;
+    const gap = u * 2.5, rows = 11;
+    for (let i = 0; i < rows; i++) for (let j = 0; j < rows - i; j++) {
+      const radius = u * 1.15 * (1 - (i + j) / rows), dx = (i + (j % 2) / 2) * gap, dy = j * gap;
+      context.beginPath(); context.arc(u * 2 + dx, u * 2 + dy, radius, 0, Math.PI * 2); context.arc(stage.width - u * 2 - dx, stage.height - u * 2 - dy, radius, 0, Math.PI * 2); context.fill();
+    }
+    context.globalAlpha = 1; context.lineJoin = 'miter';
+    context.strokeStyle = this.paper; context.lineWidth = u * 4; context.strokeRect(0, 0, stage.width, stage.height);
+    context.strokeStyle = this.ink; context.lineWidth = u * 0.8; context.strokeRect(u * 2, u * 2, stage.width - u * 4, stage.height - u * 4);
   }
 
   private table(context: CanvasRenderingContext2D): void {
@@ -176,8 +260,8 @@ class Painter {
     if (sheet) context.drawImage(sheet, 0, 0, frame.width, frame.height);
   }
 
-  private stage(context: CanvasRenderingContext2D, { view, appear, caption, point, clock }: FilmFrame): void {
-    const { stage, base, actors } = this.input, scale = stage.width / view.width;
+  private stage(context: CanvasRenderingContext2D, { view, appear, caption, point, clock, spot }: FilmFrame): void {
+    const { stage, base, actors, entrance } = this.input, scale = stage.width / view.width;
     const put = ({ image, box }: Cel): void => context.drawImage(image, (box.x - view.x) * scale, (box.y - view.y) * scale, box.width * scale, box.height * scale);
     context.save();
     context.beginPath(); context.rect(0, 0, stage.width, stage.height); context.clip();
@@ -186,7 +270,12 @@ class Painter {
       if (share >= 1) { draw(); return; }
       context.save();
       const x = (actor.box.x + actor.box.width / 2 - view.x) * scale, y = (actor.box.y + actor.box.height / 2 - view.y) * scale;
-      if (actor.wipe) {
+      if (entrance === 'fade') context.globalAlpha = share;
+      else if (entrance === 'pop') {
+        // Un peu trop grand, puis à sa taille : la seule mise en scène qui rebondit.
+        const size = 0.3 + 0.7 * share + 0.28 * Math.sin(Math.PI * share);
+        context.globalAlpha = Math.min(1, share * 2.5); context.translate(x, y); context.scale(size, size); context.translate(-x, -y);
+      } else if (actor.wipe) {
         // Une période se trace de son début vers sa fin.
         const left = (actor.box.x - 8 - view.x) * scale, wide = (actor.box.width + 16) * scale;
         const reach = actor.over ? Math.max(wide, (actor.over.box.x + actor.over.box.width - view.x) * scale - left) : wide;
@@ -203,7 +292,7 @@ class Painter {
     for (const actor of actors) { const share = appear.get(actor.id); if (share !== undefined && actor.over) enter(actor, share, () => put(actor.over!)); }
     const current = caption ? actors[caption.index] : undefined;
     // Un arc n'a pas de cadre à lui : la légende et la caméra suffisent à le désigner.
-    if (current && caption && !current.round) {
+    if (current && caption && !current.round && spot === undefined) {
       const { box } = current, gap = 5;
       context.globalAlpha = caption.opacity * (appear.get(current.id) ?? 0) ** 6; context.strokeStyle = this.accent; context.lineWidth = Math.max(2, this.u * 0.28);
       context.beginPath(); context.roundRect((box.x - gap - view.x) * scale, (box.y - gap - view.y) * scale, (box.width + gap * 2) * scale, (box.height + gap * 2) * scale, 9 * scale); context.stroke();

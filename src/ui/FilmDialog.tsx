@@ -7,7 +7,7 @@ import { useStore } from 'zustand';
 import { exportFilename } from '../export/render';
 import { frameSize, makeFilm, type Film, type FilmShape } from '../film/film';
 import { FILM_MIME, recordFilm, supportedFormats, type FilmFormat } from '../film/record';
-import { PACES, type FilmStyle, type Pace } from '../film/score';
+import { FILM_STYLES, PACES, type FilmStyle, type Pace } from '../film/score';
 import { platform } from '../platform';
 import { editorStore } from '../store/editor';
 import { Check, Choices } from './fields';
@@ -18,7 +18,6 @@ import { FILM } from './strings';
 import styles from './Editor.module.css';
 import own from './FilmDialog.module.css';
 
-const STYLES: readonly FilmStyle[] = ['tour', 'unveil', 'travel'];
 const SIDES = { gif: [360, 480], video: [720, 1080] } as const;
 /** L'aperçu n'a pas besoin de plus : la boîte fait 560 px de large. */
 const PREVIEW_SIDE = 540;
@@ -93,10 +92,11 @@ export function FilmDialog({ onClose, onDone }: { onClose: () => void; onDone: (
       <fieldset className={`${own.settings} exportForm`} disabled={busy || result !== null}>
         <legend className="srOnly">{FILM.settings}</legend>
         <div className={own.styles} role="group" aria-label={FILM.style}>
-          {STYLES.map((id) => <button key={id} type="button" aria-pressed={style === id} onClick={() => setStyle(id)}>
-            <StyleSketch id={id} /><span><b>{FILM.styles[id].name}</b><small>{FILM.styles[id].hint}</small></span>
+          {FILM_STYLES.map((id) => <button key={id} type="button" aria-pressed={style === id} title={FILM.styles[id].hint} onClick={() => setStyle(id)}>
+            <StyleSketch id={id} /><b>{FILM.styles[id].name}</b>
           </button>)}
         </div>
+        <p className={own.styleHint}>{FILM.styles[style].hint}</p>
         <Choices label={FILM.pace} value={pace} onChange={setPace} options={(['slow', 'normal', 'fast'] as const).map((value) => ({ value, label: FILM.paces[value] }))} />
         <Choices label={FILM.shape} value={shape} onChange={setShape} options={(['wide', 'square', 'tall'] as const).map((value) => ({ value, label: FILM.shapes[value], text: FILM.shapeNames[value] }))} />
         <Choices label={FILM.format} value={format} onChange={setFormat} options={(formats ?? ['gif' as const]).map((value) => ({ value, label: FILM.formats[value], text: value.toUpperCase() }))} />
@@ -168,11 +168,20 @@ function Player({ film, shape, empty, paused }: { film: Film | null; shape: Film
   </>;
 }
 
-/** Trois croquis animés : ce que fait la caméra. */
+/** Un croquis par mise en scène, qui joue au survol : ce que fait la caméra, et l'ambiance. */
 function StyleSketch({ id }: { id: FilmStyle }): JSX.Element {
+  const spots = [[8, 20], [24, 12], [42, 20]] as const, old = id === 'newsreel', dark = id === 'spotlight';
+  const order = (i: number): number => (id === 'rewind' ? 2 - i : i);
   return <svg viewBox="0 0 64 40" aria-hidden="true" data-sketch={id}>
     <path d="M6 31H58" stroke="currentColor" opacity={0.5} />
-    {[[8, 20], [24, 12], [42, 20]].map(([x, y], i) => <rect key={i} className={own.chip} style={{ animationDelay: `${i * 0.7}s` }} x={x} y={y} width={14} height={7} rx={2} fill="var(--accent)" />)}
-    {id !== 'unveil' && <rect className={id === 'tour' ? own.focus : own.pass} x={4} y={7} width={id === 'tour' ? 22 : 26} height={27} rx={3} fill="none" stroke="currentColor" strokeWidth={1.5} />}
+    {spots.map(([x, y], i) => <rect key={i} className={id === 'comic' ? own.burst : own.chip} style={{ animationDelay: `${order(i) * 0.7}s` }} x={x} y={y} width={14} height={7} rx={2} fill={old ? 'currentColor' : 'var(--accent)'} />)}
+    {id === 'tour' && <rect className={own.focus} x={4} y={7} width={22} height={27} rx={3} fill="none" stroke="currentColor" strokeWidth={1.5} />}
+    {id === 'travel' && <rect className={own.pass} x={4} y={7} width={26} height={27} rx={3} fill="none" stroke="currentColor" strokeWidth={1.5} />}
+    {id === 'pullback' && <rect className={own.widen} x={4} y={6} width={56} height={29} rx={3} fill="none" stroke="currentColor" strokeWidth={1.5} />}
+    {id === 'documentary' && <><rect width={64} height={6} fill="currentColor" opacity={0.7} /><rect y={34} width={64} height={6} fill="currentColor" opacity={0.7} /></>}
+    {id === 'rewind' && <path d="M15 3.5L10 7l5 3.5zM22 3.5L17 7l5 3.5z" fill="currentColor" />}
+    {dark && <path className={own.beam} d="M-70-50H134V90H-70zM31 4.5a11 11 0 1 0 0 22 11 11 0 0 0 0-22z" fillRule="evenodd" fill="currentColor" opacity={0.75} />}
+    {old && <path d="M0 0H64V40H0zM32 1.5a24 18.5 0 1 0 0 37 24 18.5 0 0 0 0-37z" fillRule="evenodd" fill="currentColor" />}
+    {id === 'comic' && <><path d="M2 2H62V38H2z" fill="none" stroke="currentColor" strokeWidth={2} /><path d="M49 6v5M55 9l-3.5 3.5M58 15h-5M43 9l3 3" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" /></>}
   </svg>;
 }

@@ -5,11 +5,10 @@ import { FIGURE_IDS } from '../core/types';
 import { writeMp4, writeWebm, type VideoSample } from './containers';
 import { frameSize, filmSubject } from './film';
 import { GifWriter, lzw, Palette } from './gif';
-import { buildScore, type FilmOptions, type FilmStyle } from './score';
+import { buildScore, FILM_STYLES as STYLES, type FilmOptions } from './score';
 
 const doc = parseDocument(JSON.parse(readFileSync('src/core/fixtures/revolution.krono', 'utf8')));
 const options: FilmOptions = { style: 'tour', pace: 3, title: true, captions: true, aspect: 16 / 9 };
-const STYLES: readonly FilmStyle[] = ['tour', 'unveil', 'travel'];
 
 describe('partition du film', () => {
   for (const figure of [undefined, ...FIGURE_IDS]) for (const style of STYLES) it(`${figure ?? 'bandes'} · ${style} : tout paraît, dans l'ordre, et la fin montre tout`, () => {
@@ -25,10 +24,13 @@ describe('partition du film', () => {
       expect(frame.view.width / frame.view.height).toBeCloseTo(16 / 9, 4);
       // Aucun saut : la caméra ne franchit jamais plus d'un cinquième d'écran entre deux images.
       const jump = Math.hypot(frame.view.x + frame.view.width / 2 - before.x - before.width / 2, frame.view.y + frame.view.height / 2 - before.y - before.height / 2);
-      expect(jump).toBeLessThan(before.width / 5);
+      // Un fondu ou le noir de l'iris ont justement le droit de changer de plan.
+      const hidden = (frame.from !== undefined && frame.from.share < 0.1) || (frame.iris !== undefined && frame.iris.open < 0.1);
+      if (!hidden) expect(jump).toBeLessThan(before.width / 5);
       before = frame.view;
     }
-    expect(seen).toEqual(subject.items.map((item) => item.id));
+    const order = subject.items.map((item) => item.id);
+    expect(seen).toEqual(style === 'rewind' ? order.reverse() : order);
     const last = score.frameAt(score.duration);
     expect([...last.appear.values()].every((share) => share === 1)).toBe(true);
     expect(last.view.width).toBeGreaterThanOrEqual(subject.width);
@@ -49,6 +51,19 @@ describe('partition du film', () => {
     let last = -Infinity;
     for (let time = 0; time < score.duration; time += 0.1) { const { clock } = score.frameAt(time); if (clock !== null) { expect(clock).toBeGreaterThanOrEqual(last); last = clock; } }
     expect(last).toBeGreaterThan(1829);
+  });
+
+  it('à rebours, la date ne fait que remonter', () => {
+    const score = buildScore(filmSubject(doc, 'wide').subject, { ...options, style: 'rewind' });
+    let last = Infinity;
+    for (let time = 0; time < score.duration; time += 0.1) { const { clock } = score.frameAt(time); if (clock !== null) { expect(clock).toBeLessThanOrEqual(last); last = clock; } }
+    expect(last).toBeLessThan(1775);
+  });
+
+  it('le grand recul ne resserre jamais le cadre, et garde ce qui a paru', () => {
+    const { subject } = filmSubject(doc, 'wide'), score = buildScore(subject, { ...options, style: 'pullback' });
+    let width = 0;
+    for (let time = 0; time < score.duration; time += 0.1) { const { view } = score.frameAt(time); expect(view.width).toBeGreaterThanOrEqual(width - 1e-6); width = view.width; }
   });
 
   it('une frise vide donne tout de même un film', () => {
