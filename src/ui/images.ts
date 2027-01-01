@@ -4,6 +4,7 @@ import { newId } from '../core/ids';
 import type { Item, ItemImage, KDate } from '../core/types';
 import { editorStore } from '../store/editor';
 import { commit, reportError } from './fields';
+import { showTab } from './inspectorTabs';
 import { EDITOR, M2 } from './strings';
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml'];
@@ -56,13 +57,23 @@ export function imageFiles(data: DataTransfer | null): File[] {
   return [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
 }
 
+/** Fait choisir des images ; une liste vide si l'on renonce. */
+export function chooseImages(multiple = false): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = IMAGE_TYPES.join(','); input.multiple = multiple;
+    input.addEventListener('change', () => resolve([...(input.files ?? [])])); input.addEventListener('cancel', () => resolve([]));
+    input.click();
+  });
+}
+
 /** L'image d'un élément change ; sa taille, sa forme et son cadrage restent. */
 export function setItemImage(itemId: string, file: File): Promise<void> {
   const documentId = editorStore.getState().document.id;
   return importImage(file).then(({ src }) => {
     const { document } = editorStore.getState(), item = document.items.find((entry) => entry.id === itemId);
     // Le décodage prend un instant : la frise a pu changer entre-temps.
-    if (document.id === documentId && item) commit({ name: 'updateItems', label: 'setImage', patches: [{ itemId, patch: { image: { ...item.image, src } } }] });
+    if (document.id === documentId && item) { commit({ name: 'updateItems', label: 'setImage', patches: [{ itemId, patch: { image: { ...item.image, src } } }] }); showTab('image'); }
   }).catch(reportError);
 }
 
@@ -87,7 +98,7 @@ export async function createFromImages(files: readonly File[], date: KDate, lane
   const failed = results.find((result) => result.status === 'rejected');
   if (items.length > 0) {
     const axis = axisCovering(document.axis, items), add = addItems(document, items);
-    try { commit(axis === null ? add : { name: 'batch', label: 'pasteItems', commands: [add, { name: 'setAxis', axis }] }); select(items.map((item) => item.id)); } catch (error) { reportError(error); }
+    try { commit(axis === null ? add : { name: 'batch', label: 'pasteItems', commands: [add, { name: 'setAxis', axis }] }); select(items.map((item) => item.id)); showTab('image'); } catch (error) { reportError(error); }
   }
   if (failed) reportError(failed.reason);
 }

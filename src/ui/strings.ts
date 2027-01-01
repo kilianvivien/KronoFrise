@@ -1,4 +1,5 @@
 // SPEC? Shared pure data keeps core/layout independent of ui; see docs/spec-gaps.md §1.
+import { keys } from './keys';
 import { DATES, NEW_ITEM_LABELS } from "../shared/strings";
 export * from "../shared/strings";
 
@@ -20,7 +21,7 @@ export const EDITOR = {
   inspectorHint: 'Double-cliquez sur un élément pour modifier son libellé. Faites glisser ses bords pour ajuster une période.',
   sidebarToggle: 'Afficher ou masquer la structure', inspectorToggle: 'Afficher ou masquer l’inspecteur',
   duplicate: 'Dupliquer', selectAll: 'Tout sélectionner',
-  hint: 'Glisser : naviguer · E : événement · P : période · ← → : décaler · Maj + glisser : sélectionner · ⌥ : sans aimantation',
+  hint: keys('Glisser : naviguer · E : événement · P : période · ← → : décaler · Maj + glisser : sélectionner · ⌥ : sans aimantation'),
   touchHint: 'Glisser le fond : naviguer · Pincer : zoomer · Touchez un élément pour le sélectionner · Pencil : créer et déplacer',
   toolbarOverflow: 'Autres commandes',
   saved: 'Enregistré sur cet appareil', saving: 'Enregistrement…', loading: 'Ouverture de la frise…',
@@ -145,7 +146,7 @@ export const SHARE = {
   qrTooLong: 'Cette frise est trop grande pour un code QR lisible en classe. Utilisez le lien.',
   readOnly: 'Lecture seule', present: 'Présenter', quiz: 'Quiz', edit: 'Modifier une copie',
   cardClose: 'Fermer la fiche',
-  hint: 'Glisser : naviguer · ⌘ + molette : zoomer · Cliquez sur un élément pour lire sa fiche',
+  hint: keys('Glisser : naviguer · ⌘ + molette : zoomer · Cliquez sur un élément pour lire sa fiche'),
   touchHint: 'Glisser : naviguer · Pincer : zoomer · Touchez un élément pour lire sa fiche',
   broken: 'Ce lien est incomplet ou abîmé. Demandez à la personne qui l’a envoyé de vous le redonner.',
   tooRecent: 'Ce lien vient d’une version plus récente de KronoFrise. Rechargez la page pour mettre l’application à jour.',
@@ -267,7 +268,7 @@ export const M2 = {
   titleBlockHint: 'Place le titre au-dessus de la frise, dans l’image exportée comme à l’impression.',
   subtitle: 'Sous-titre', showAuthor: 'Auteur', showDate: 'Date',
   align: 'Position', alignLeft: 'À gauche', alignCenter: 'Centré',
-  placement: 'Emplacement', backToDocument: 'Revenir au document', replaceImage: 'Remplacer l’image…',
+  placement: 'Emplacement', backToDocument: 'Revenir au document', replaceImage: 'Remplacer…',
   selectionCount: (count: number): string => `${count} éléments`, presetHint: 'Ajoute les cinq périodes dans une nouvelle bande et ajuste l’axe, sans effacer vos éléments.',
   periodNames: ['Préhistoire', 'Antiquité', 'Moyen Âge', 'Époque moderne', 'Époque contemporaine'],
   presetLane: 'Grandes périodes',
@@ -447,12 +448,12 @@ export const GUIDES = {
   groups: { tools: 'Outils', selection: 'Éléments sélectionnés', edit: 'Édition', view: 'Affichage', file: 'Fichier', mode: 'Modes', help: 'Aide' },
   gestureList: [
     ['Double-clic', 'Renommer un élément'], ['Glisser un élément', 'Changer sa date'], ['Glisser un bord', 'Allonger une période'],
-    ['Glisser le fond', 'Se déplacer dans le temps'], ['⌘ + molette', 'Zoomer autour du pointeur'], ['Maj + glisser', 'Sélectionner plusieurs éléments'], ['⌥ en glissant', 'Suspendre l’aimantation'],
+    ['Glisser le fond', 'Se déplacer dans le temps'], [keys('⌘ + molette'), 'Zoomer autour du pointeur'], ['Maj + glisser', 'Sélectionner plusieurs éléments'], [keys('⌥ en glissant'), 'Suspendre l’aimantation'],
   ],
   articles: {
     place: { title: 'Placer un événement, une période', words: 'ajouter créer nouveau déplacer renommer',
       steps: ['Appuyez sur E, puis cliquez sur la frise à la date voulue. Pour une période, appuyez sur P et tirez du début à la fin.', 'Écrivez le libellé et validez avec Entrée. Un double-clic permet d’y revenir.', 'Faites glisser l’élément : la date suit. Les flèches ← et → la règlent d’un cran.'],
-      tip: 'L’élément s’aimante aux graduations et aux autres dates. Maintenez ⌥ pour le poser librement.' },
+      tip: keys('L’élément s’aimante aux graduations et aux autres dates. Maintenez ⌥ pour le poser librement.') },
     dates: { title: 'Écrire une date, même incertaine', words: 'avant jésus-christ environ approximative floue siècle bc',
       steps: ['Sélectionnez l’élément, puis écrivez la date dans l’inspecteur, comme vous l’écririez au tableau.', 'Pour une date incertaine, ajoutez « v. » devant l’année ou cochez « Approximative ».', 'Pour une période aux bornes incertaines, cochez « Début flou » ou « Fin floue » : le bord s’estompe.'],
       tip: 'Une année seule suffit. Le jour et le mois n’apparaissent que si vous les donnez.' },
@@ -463,7 +464,7 @@ export const GUIDES = {
       steps: ['Dans la structure, à gauche, cliquez sur + à côté de « Bandes ».', 'Nommez la bande : « Politique », « Arts », « Ailleurs dans le monde ».', 'Sélectionnez des éléments et changez-les de bande avec ↑ et ↓, ou dans l’inspecteur.'],
       tip: 'Une bande repliée disparaît aussi de l’impression : pratique pour préparer deux versions.' },
     import: { title: 'Importer un tableau', words: 'csv excel libreoffice coller copier micetf wikidata',
-      steps: ['Préparez deux colonnes dans votre tableur : la date et le libellé. Une colonne « Fin » fait une période.', 'Copiez les cellules, puis collez-les ici avec ⌘V. Ou ouvrez le fichier .csv.', 'Les lignes illisibles sont ignorées et comptées dans le message.'],
+      steps: ['Préparez deux colonnes dans votre tableur : la date et le libellé. Une colonne « Fin » fait une période.', keys('Copiez les cellules, puis collez-les ici avec ⌘V. Ou ouvrez le fichier .csv.'), 'Les lignes illisibles sont ignorées et comptées dans le message.'],
       tip: 'Un seul fait à ajouter ? « Insérer depuis Wikidata » cherche les dates et l’image pour vous.' },
     figures: { title: 'Choisir une représentation', words: 'spirale cercle cadran serpentin colonne vignettes verticale forme',
       steps: ['Cliquez dans le vide pour afficher l’inspecteur du document.', 'Sous « Représentation », choisissez un croquis : la même frise se redessine aussitôt.', 'Continuez à modifier : sélection, glissement et renommage fonctionnent sur chaque dessin.'],
@@ -490,7 +491,7 @@ export const GUIDES = {
       steps: ['Ouvrez la relecture : elle liste ce qui gênerait à l’impression.', 'Cliquez sur un point pour aller à l’élément concerné.', 'Corrigez : le point disparaît de la liste.'],
       tip: 'La relecture vérifie la forme. L’exactitude des dates reste votre affaire.' },
     export: { title: 'Imprimer ou exporter', words: 'pdf png svg image papier a4 a3 mural affiche',
-      steps: ['Ouvrez l’export avec ⌘E.', 'Choisissez le format : PDF à la taille de la feuille, frise murale en plusieurs pages, image, page web, texte.', 'Vérifiez le nombre de pages annoncé, puis enregistrez.'],
+      steps: [keys('Ouvrez l’export avec ⌘E.'), 'Choisissez le format : PDF à la taille de la feuille, frise murale en plusieurs pages, image, page web, texte.', 'Vérifiez le nombre de pages annoncé, puis enregistrez.'],
       tip: 'Les feuilles d’une frise murale se recouvrent d’un centimètre, avec des repères de coupe pour les assembler.' },
     film: { title: 'Faire un film de la frise', words: 'vidéo animation mp4 gif webm mouvement',
       steps: ['Ouvrez « Créer un film ». L’aperçu joue le film exact.', 'Choisissez la mise en scène : visite guidée, dévoilement ou traversée.', 'Réglez le rythme et la forme de l’image, puis créez le film. Il est fabriqué sur votre appareil.'],
@@ -499,10 +500,10 @@ export const GUIDES = {
       steps: ['Ouvrez « Partager par un lien ».', 'Choisissez ce qui s’affiche à l’ouverture : la frise ou le quiz.', 'Copiez le lien, ou projetez son code QR.'],
       tip: 'La frise est contenue dans le lien, sans les images. Rien n’est déposé sur un serveur.' },
     save: { title: 'Garder et transporter vos frises', words: 'sauvegarder fichier krono ordinateur perdre',
-      steps: ['Vos frises s’enregistrent seules, dans ce navigateur et sur cet appareil.', 'Pour changer d’ordinateur, enregistrez un fichier .krono avec ⌘S.', 'Ouvrez-le ailleurs avec ⌘O, ou en le déposant dans « Mes frises ».'],
+      steps: ['Vos frises s’enregistrent seules, dans ce navigateur et sur cet appareil.', keys('Pour changer d’ordinateur, enregistrez un fichier .krono avec ⌘S.'), keys('Ouvrez-le ailleurs avec ⌘O, ou en le déposant dans « Mes frises ».')],
       tip: 'Effacer les données du navigateur efface aussi les frises : gardez un fichier .krono des plus importantes.' },
     fast: { title: 'Tout faire au clavier', words: 'palette commande raccourci rechercher',
-      steps: ['Appuyez sur ⌘K et écrivez ce que vous voulez faire : « film », « quiz », « thème ».', 'La même palette trouve aussi vos éléments, par leur nom ou leur date.', 'Validez avec Entrée.'],
+      steps: [keys('Appuyez sur ⌘K et écrivez ce que vous voulez faire : « film », « quiz », « thème ».'), 'La même palette trouve aussi vos éléments, par leur nom ou leur date.', 'Validez avec Entrée.'],
       tip: 'Sur Windows et Linux, la touche Ctrl remplace ⌘.' },
   },
   /** textes des illustrations */
@@ -601,6 +602,28 @@ export const AGENT_SKILL = {
   download: 'Télécharger SKILL.md',
 } as const;
 
+export const CONTEXT = {
+  menu: 'Menu contextuel', color: 'Couleur', rename: 'Renommer', details: 'Nom, dates et description…', image: 'Image',
+  imageSize: 'Taille', sizes: { small: 'Petite', medium: 'Moyenne', large: 'Grande' },
+  imageTint: 'Teinte', tints: { none: 'Couleurs d’origine', gray: 'Noir et blanc', sepia: 'Sépia', duo: 'Deux encres' },
+  imageMore: 'Forme, cadre et cadrage…', noImage: 'Aucune image dans la sélection',
+  copyStyle: 'Copier l’apparence', pasteStyle: 'Coller l’apparence', moveTo: 'Déplacer vers la bande',
+  toPeriod: 'Transformer en période', toEvent: 'Transformer en événement',
+  mask: 'Sur la fiche élève', masks: { none: 'Tout montrer', label: 'Cacher le nom', date: 'Cacher la date', both: 'Cacher le nom et la date' }, clearMasks: 'Retirer les blancs de la fiche',
+  select: 'Sélectionner', sameColor: 'De la même couleur', sameLane: 'De la même bande', sameKind: 'Du même type', before: 'Jusqu’ici', after: 'À partir d’ici', during: 'En même temps',
+  focus: 'Zoomer dessus', fitAxis: 'Ajuster l’axe à la sélection', fitAxisAll: 'Ajuster l’axe aux éléments',
+  laneSettings: 'Nom et réglages…', selectLaneItems: 'Sélectionner ses éléments', colorLaneItems: 'Donner sa couleur à ses éléments', laneAbove: 'Nouvelle bande au-dessus', laneBelow: 'Nouvelle bande en dessous',
+  lane: (name: string): string => `Bande « ${name} »`,
+  eventHere: (date: string): string => `Événement ici : ${date}`, periodHere: (date: string): string => `Période à partir de ${date}`, imagesHere: 'Images ici…',
+  startHere: (date: string): string => `Commencer l’axe : ${date}`, endHere: (date: string): string => `Terminer l’axe : ${date}`,
+  breakHere: (date: string): string => `Couper l’axe : ${date}`, removeBreak: (date: string): string => `Retirer la coupure : ${date}`,
+  axisSettings: 'Réglages de l’axe…', styleSettings: 'Tous les réglages…',
+} as const;
+export const INSPECTOR = {
+  documentTabs: 'Réglages de la frise', itemTabs: 'Réglages de l’élément',
+  frise: 'Frise', look: 'Style', axis: 'Axe', content: 'Contenu', style: 'Style', image: 'Image',
+} as const;
+
 export const AGENTS = {
   tabs: 'Façon de travailler', live: 'En direct', file: 'Avec un fichier',
   badge: 'Expérimental',
@@ -692,7 +715,7 @@ export const TUTORIAL = {
   restart: 'Découvrir KronoFrise',
   completed: 'Terminé',
   doneTitle: 'Vous savez construire une frise',
-  done: 'Il ne reste qu’à l’exporter : ⌘E propose le PDF, la page web, le SVG et le PNG.',
+  done: keys('Il ne reste qu’à l’exporter : ⌘E propose le PDF, la page web, le SVG et le PNG.'),
   placeTitle: 'Placez un premier événement',
   placeBody: 'Choisissez l’outil Événement, puis cliquez sur la frise à la date voulue.',
   moveTitle: 'Déplacez-le dans le temps',

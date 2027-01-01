@@ -81,8 +81,8 @@ test('présente la frise pas à pas, puis revient à l’édition', async ({ pag
 
 test('la barre d’outils et son menu étroit annoncent les commandes du registre', async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toHaveAttribute('data-tip', 'Annuler · ⌘Z');
-  await expect(page.getByRole('button', { name: 'Afficher ou masquer la structure' })).toHaveAttribute('data-tip', /· ⌘1$/);
+  await expect(page.getByRole('button', { name: 'Annuler', exact: true })).toHaveAttribute('data-tip', /^Annuler · (⌘|Ctrl\+)Z$/);
+  await expect(page.getByRole('button', { name: 'Afficher ou masquer la structure' })).toHaveAttribute('data-tip', /· (⌘|Ctrl\+)1$/);
 
   await page.setViewportSize({ width: 600, height: 900 });
   await page.getByRole('button', { name: 'Autres commandes' }).click();

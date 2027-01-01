@@ -380,3 +380,11 @@ dialog:has(.setupForm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .stylePanel > summary:hover { color: var(--accent); }
 .stylePanel::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 6px; transition: block-size var(--motion-camera) var(--ease-camera), content-visibility var(--motion-camera) allow-discrete; }
 .stylePanel[open]::details-content { block-size: auto; }
+
+/* Volets : toute la largeur, parts égales, toujours à portée en haut du panneau. */
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--chrome-bg-inset); border-radius: 9px; }
+.tabs.tabs > button { flex: 1 1 auto; justify-content: center; min-width: 0; min-height: 26px; padding: 0 8px; color: var(--text-secondary); background: transparent; border: 0; border-radius: 7px; font: inherit; font-size: var(--fs-caption); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.tabs.tabs > button[aria-pressed=true] { color: var(--accent); background: var(--field-bg); }
+.inspectorContent > .tabs { position: sticky; top: 6px; z-index: 3; margin: 0 0 var(--space-4); }
+.inspectorContent > .tabs > button { flex: 1 1 0; }
+.inspectorContent > .tabs + .panelSection { border-top: 0; padding-top: 0; margin-top: 0; }

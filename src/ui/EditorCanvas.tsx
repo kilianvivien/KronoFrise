@@ -23,6 +23,8 @@ import { canvasMeasurer } from './measureText';
 import { Icon } from './icons';
 import { PALETTE } from './palette';
 import { moveSelection, precisionAt, selectedStart, snapDate } from './canvasMath';
+import { isMac } from './keys';
+import type { CanvasSpot } from './contextMenus';
 import type { Camera } from './presentationCamera';
 import { useReflow } from './useReflow';
 import styles from './Editor.module.css';
@@ -39,7 +41,11 @@ interface Props {
   readOnly?: boolean;
   /** ouvre les modèles depuis une feuille vide */
   onTemplates?: () => void;
+  onMenu?: (spot: CanvasSpot) => void;
+  /** nommer un élément depuis ailleurs ; `created` s'ajoute à la frise une fois nommé */
+  renaming?: Renaming | null;
 }
+export interface Renaming { id: string; serial: number; created?: Item | undefined }
 interface Point { x: number; y: number }
 interface Gesture {
   pointerId: number; start: Point; current: Point; moved: boolean;
@@ -49,7 +55,7 @@ interface Gesture {
 }
 interface Editing { id: string; value: string; created?: Item }
 
-export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, glide, insets, worksheet = false, readOnly = false, onTemplates }: Props): JSX.Element {
+export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, glide, insets, worksheet = false, readOnly = false, onTemplates, onMenu, renaming = null }: Props): JSX.Element {
   const state = useStore(editorStore);
   const doc = state.preview ?? state.document;
   const theme = documentTheme(doc);
@@ -103,6 +109,18 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     // A focus request is one camera action, not a camera lock on each render.
   }, [focusItem]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (editing) { finishingEdit.current = false; input.current?.focus(); input.current?.select(); } }, [editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!renaming) return;
+    const current = editorStore.getState(), { id, created } = renaming, item = created ?? current.document.items.find((item) => item.id === id);
+    if (!item) return;
+    // À l'image suivante : le menu qui le demande a fini de rendre le focus.
+    const frame = requestAnimationFrame(() => {
+      if (created) current.previewCommand(addItems(current.document, [created]));
+      current.select([id]); setEditing({ id, value: item.label, ...(created ? { created } : {}) });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [renaming]);
 
   useEffect(() => { if (axisEdit) { axisFinishing.current = false; axisInput.current?.focus(); axisInput.current?.select(); } }, [axisEdit?.edge]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -176,7 +194,7 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     state.previewCommand(null); setEditing(null); setTool('auto'); host.current?.focus();
   };
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (editing || axisEdit || axisMenu || (event.button !== 0 && event.button !== 1)) return;
+    if (editing || axisEdit || axisMenu || /* un clic droit, sur Mac */ (event.ctrlKey && isMac) || (event.button !== 0 && event.button !== 1)) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const intent = pointers.current.down({ id: event.pointerId, type: event.pointerType, x: event.clientX - rect.left, y: event.clientY - rect.top });
     if (intent === 'ignore') return;
@@ -317,7 +335,14 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
       const lane = scene.lanes.find((entry) => y >= entry.y && y < entry.y + entry.height) ?? scene.lanes[0];
       void createFromImages(files, snapDate(scale, event.clientX - rect.left, false).date, lane?.id ?? doc.lanes[0]!.id);
     }}
-    onContextMenu={(event) => { if (readOnly) return; const rect = host.current?.getBoundingClientRect(); const y = event.clientY - (rect?.top ?? 0) + (host.current?.scrollTop ?? 0); if (y >= scene.baselineY - 16) { event.preventDefault(); const x = event.clientX - (rect?.left ?? 0); setAxisMenu({ index: null, x, date: formatDate(snapDate(scale, x, false).date) }); } }}
+    onContextMenu={(event) => {
+      if (readOnly || editing || axisEdit || event.target instanceof HTMLInputElement) return;
+      event.preventDefault(); cancel();
+      const rect = host.current!.getBoundingClientRect(), id = (event.target as Element).closest('[data-item-id]')?.getAttribute('data-item-id') ?? null;
+      const x = event.clientX - rect.left, y = event.clientY - rect.top + host.current!.scrollTop;
+      const lane = scene.lanes.find((lane) => y >= lane.y && y <= lane.anchorY);
+      onMenu?.({ x: event.clientX, y: event.clientY, itemId: id, laneId: lane?.id ?? null, date: snapDate(scale, x, false).date, axis: y >= scene.baselineY - 16 });
+    }}
     onPointerCancel={(event) => { if (pointers.current.has(event.pointerId)) cancel(); }}
     onLostPointerCapture={(event) => { if (pointers.current.has(event.pointerId)) cancel(); }}
     onFocus={(event) => {
@@ -327,7 +352,8 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
       const target = event.target instanceof Element ? event.target : null;
       const id = target?.closest('[data-item-id]')?.getAttribute('data-item-id');
       const selection = editorStore.getState().selection;
-      if (id && (selection.length !== 1 || selection[0] !== id)) state.select([id]);
+      // Un élément d'une sélection multiple la garde : le clic droit donne aussi le focus.
+      if (id && !selection.includes(id)) state.select([id]);
     }}
     onDoubleClick={(event) => {
       const target = event.target instanceof Element ? event.target : null;

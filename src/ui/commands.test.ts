@@ -49,15 +49,16 @@ describe('registre des commandes', () => {
   });
 
   it('écrit les raccourcis comme les infobulles d’avant le registre', () => {
-    expect(shortcutLabel('edit.undo')).toBe('⌘Z');
-    expect(shortcutLabel('edit.redo')).toBe('⇧⌘Z');
-    expect(shortcutLabel('file.saveAs')).toBe('⇧⌘S');
+    expect(shortcutLabel('edit.undo', true)).toBe('⌘Z');
+    expect(shortcutLabel('edit.redo', true)).toBe('⇧⌘Z');
+    expect(shortcutLabel('edit.redo', false)).toBe('Ctrl+Maj+Z');
+    expect(shortcutLabel('file.saveAs', true)).toBe('⇧⌘S');
     expect(shortcutLabel('edit.delete')).toBe('⌫');
     expect(shortcutLabel('tool.navigate')).toBe('Échap');
     expect(shortcutLabel('tool.event')).toBe('E');
-    expect(shortcutLabel('view.zoomOut')).toBe('⌘−');
-    expect(shortcutLabel('view.zoomIn')).toBe('⌘+');
-    expect(shortcutLabel('view.inspector')).toBe('⌘2');
+    expect(shortcutLabel('view.zoomOut', true)).toBe('⌘−');
+    expect(shortcutLabel('view.zoomIn', true)).toBe('⌘+');
+    expect(shortcutLabel('view.inspector', true)).toBe('⌘2');
     expect(shortcutLabel('mode.edit')).toBeUndefined();
   });
 });

@@ -4,6 +4,7 @@ import agentSkillUrl from '../agent/kronofrise/SKILL.md?url';
 import { platform, type AgentAccess } from '../platform';
 import { agentsStore, closeAgents, openAgents, renewAgents } from '../store/agents';
 import { AGENT_SKILL, AGENTS, EDITOR } from './strings';
+import { Segments } from './Segments';
 import { Modal } from './Modal';
 import editorStyles from './Editor.module.css';
 import styles from './AgentSkillDialog.module.css';
@@ -12,10 +13,10 @@ import styles from './AgentSkillDialog.module.css';
 export function AgentSkillDialog({ onClose }: { onClose: () => void }): JSX.Element {
   const canConnect = platform().agents !== null, [live, setLive] = useState(canConnect);
   return <Modal title={AGENT_SKILL.title} onClose={onClose}>
-    {canConnect && <div className={`segments ${styles.tabs}`} role="group" aria-label={AGENTS.tabs}>
+    {canConnect && <Segments className={`tabs ${styles.tabs}`} label={AGENTS.tabs}>
       <button type="button" aria-pressed={live} onClick={() => setLive(true)}>{AGENTS.live}</button>
       <button type="button" aria-pressed={!live} onClick={() => setLive(false)}>{AGENTS.file}</button>
-    </div>}
+    </Segments>}
     {live ? <Live /> : <>
       <p className={styles.intro}>{AGENT_SKILL.intro}</p>
       <ol className={styles.steps}>
@@ -61,9 +62,9 @@ function Live(): JSX.Element {
     </label>
     {open && access && <div className="appear">
       <h3 className={styles.heading}>{AGENTS.setup}</h3>
-      <div className={`segments ${styles.tabs}`} role="group" aria-label={AGENTS.setup}>
+      <Segments className="tabs" label={AGENTS.setup}>
         {CLIENTS.map((id) => <button key={id} type="button" aria-pressed={client === id} onClick={() => setClient(id)}>{AGENTS.clients[id].name}</button>)}
-      </div>
+      </Segments>
       <p className={styles.hint}>{AGENTS.clients[client].hint}</p>
       <div className={styles.code}>
         <pre tabIndex={0}>{text}</pre>

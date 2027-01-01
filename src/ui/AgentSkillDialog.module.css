@@ -17,12 +17,13 @@
 .door b, .door small { display: block; }
 .door b { font-weight: 600; }
 .door small { color: var(--text-secondary); font-size: var(--fs-caption); }
-.door input { flex: none; appearance: none; width: 36px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--text-tertiary); cursor: pointer; transition: background-color var(--motion-ui) var(--ease-ui); }
-.door input::before { content: ''; display: block; width: 18px; height: 18px; margin: 2px; border-radius: 50%; background: white; box-shadow: var(--shadow-panel); transition: translate var(--motion-camera) var(--ease-spring); }
-.door input:checked { background: var(--accent); }
+.door input { flex: none; position: relative; appearance: none; width: 36px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--text-tertiary) !important; cursor: pointer; transition: background-color var(--motion-ui) var(--ease-ui); }
+.door input::before, .door input:checked::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; margin: 0; border: 0; rotate: none; scale: none; border-radius: 50%; background: white; box-shadow: var(--shadow-panel); transition: translate var(--motion-camera) var(--ease-spring); }
+.door input::after { content: none !important; }
+.door input:checked { background: var(--accent) !important; }
 .door input:checked::before { translate: 14px; }
 .heading { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-caption); font-weight: 600; }
-.hint { margin: 0 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption); }
+.hint { margin: var(--space-3) 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption); }
 .code { position: relative; margin-bottom: var(--space-3); }
 .code pre { margin: 0; padding: var(--space-3); padding-right: 88px; overflow: auto; max-height: 160px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; user-select: text; background: var(--chrome-bg-inset); border-radius: var(--radius-control); }
 .code button { position: absolute; top: 8px; right: 8px; }

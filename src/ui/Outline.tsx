@@ -15,7 +15,7 @@ import { Icon } from './icons';
 import { resolveBase } from './palette';
 import { M2 } from './strings';
 
-export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onFocus: (id: string) => void }): JSX.Element {
+export function Outline({ onLane, onFocus, onMenu }: { onLane: (id: string) => void; onFocus: (id: string) => void; onMenu: (x: number, y: number, target: { itemId: string } | { laneId: string }) => void }): JSX.Element {
   const state = useStore(editorStore), doc = state.document;
   const [search, setSearch] = useState('');
   const [dropLane, setDropLane] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onF
           commit(setLane(state.selection.includes(id) ? state.selection : [id], lane.id));
         }
       }}>
-      <div className="laneHeading">
+      <div className="laneHeading" onContextMenu={(event) => { event.preventDefault(); onMenu(event.clientX, event.clientY, { laneId: lane.id }); }}>
         <button className="iconOnly" aria-label={lane.collapsed ? M2.expand : M2.collapse} title={lane.collapsed ? M2.expand : M2.collapse} aria-expanded={!lane.collapsed}
           onClick={() => commit({ name: 'updateLane', laneId: lane.id, patch: { collapsed: !lane.collapsed } })}>
           <Icon name={lane.collapsed ? 'chevronRight' : 'chevronDown'} />
@@ -77,6 +77,7 @@ export function Outline({ onLane, onFocus }: { onLane: (id: string) => void; onF
 
       {(!lane.collapsed || search !== '') && matches.filter((item) => item.laneId === lane.id).map((item) =>
         <button className="outlineItem" key={item.id} aria-pressed={state.selection.includes(item.id)} draggable
+          onContextMenu={(event) => { event.preventDefault(); onMenu(event.clientX, event.clientY, { itemId: item.id }); }}
           onDragStart={(event) => { event.dataTransfer.setData('application/x-krono-item', item.id); event.dataTransfer.effectAllowed = 'move'; }}
           onClick={() => {
             if (lane.collapsed) commit({ name: 'updateLane', laneId: lane.id, patch: { collapsed: false } });

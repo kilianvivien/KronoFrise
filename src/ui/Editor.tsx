@@ -5,7 +5,7 @@ import { addItems, deleteItems, setLane } from '../core/commands';
 import { createDocument } from '../core/document';
 import type { Item } from '../core/types';
 import { axisCovering, middleOfAxis } from '../core/axis';
-import { formatDate } from '../core/dates';
+import { formatDate, toFractionalYear } from '../core/dates';
 import { datePrecision, moveSelection, nudgeStep, selectedStart } from './canvasMath';
 import { csvItems } from '../core/importers';
 import { newId } from '../core/ids';
@@ -15,7 +15,7 @@ import { isEdited, isPreserved, linkedFile, loadFile, openDocument, relinkFile, 
 import { platform } from '../platform';
 import { COMMAND_IDS, commandForKey, iconOf, isCommandId, isEnabled, menuKey, matches, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { AGENTS, APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WINDOW, WORKSHEET } from './strings';
+import { AGENTS, APP_LINKS, CONTEXT, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WINDOW, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
 import { FIGURE_ZOOM_MAX, FigureCanvas } from './FigureCanvas';
 import { useThumbnail } from './useThumbnail';
@@ -42,6 +42,10 @@ import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
 import { AgentSkillDialog } from './AgentSkillDialog';
+import { ContextMenu, type OpenMenu } from './ContextMenu';
+import { axisMenu, canvasMenu, itemMenu, laneMenu, type CanvasSpot, type MenuHost } from './contextMenus';
+import type { Renaming } from './EditorCanvas';
+import { isDocumentTab, showTab, TAB_OF } from './inspectorTabs';
 import { useAgentPresence } from './agentPresence';
 import { SetupDialog } from './SetupDialog';
 import { Outline } from './Outline';
@@ -121,6 +125,9 @@ export function Editor(): JSX.Element {
   const [title, setTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string[]>([]);
   const agents = useAgentPresence();
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), [setMenu]);
+  const [renaming, setRenaming] = useState<Renaming | null>(null);
   const [notice, showNotice] = useState<{ text: string; exported: boolean } | null>(null);
   const setNotice = useCallback((text: string | null) => showNotice(text === null ? null : { text, exported: false }), []);
   /** un fichier vient d'être écrit : l'avis propose de le montrer */
@@ -415,9 +422,30 @@ export function Editor(): JSX.Element {
   });
   const showSpot = (spot: Spot): void => {
     changeMode('edit'); state.select([]); setLaneId(null);
-    if (spot === 'lanes') { setReviewing(false); setSidebar(true); if (window.matchMedia('(max-width: 1100px)').matches) setInspector(false); } else revealInspector();
+    if (spot === 'lanes') { setReviewing(false); setSidebar(true); if (window.matchMedia('(max-width: 1100px)').matches) setInspector(false); } else { showTab(TAB_OF[spot]); revealInspector(); }
     spotlight(spot);
   };
+  // Les menus contextuels se construisent au moment du clic, sur l'état de cet instant.
+  const openMenu = (x: number, y: number, itemId: string | null, build: (host: MenuHost) => OpenMenu['entries']): void => {
+    if (!editMode || !ready) return;
+    const current = editorStore.getState();
+    if (itemId !== null && !current.selection.includes(itemId)) current.select([itemId]);
+    const selection = editorStore.getState().selection, has = selection.length > 0;
+    const host: MenuHost = {
+      doc: current.document, select: (ids) => { current.select(ids); setLaneId(null); },
+      // La sélection vient peut-être de changer : ces deux commandes en dépendent.
+      handlers: { ...handlers, 'edit.duplicate': { ...handlers['edit.duplicate'], enabled: has }, 'edit.delete': { ...handlers['edit.delete'], enabled: has } },
+      rename: (id, created) => setRenaming((previous) => ({ id, created, serial: (previous?.serial ?? 0) + 1 })),
+      focus: (id) => { const item = current.document.items.find((item) => item.id === id); if (item) showItem(item); },
+      inspect: (tab) => { showTab(tab); if (isDocumentTab(tab)) { current.select([]); setLaneId(null); } revealInspector(); },
+      showLane: (id) => { current.select([]); setLaneId(id); revealInspector(); },
+      visibleYears: (toFractionalYear(current.document.axis.end) - toFractionalYear(current.document.axis.start)) / (current.document.figure === undefined ? zoom : 1),
+    };
+    setMenu({ x, y, label: CONTEXT.menu, entries: build(host) });
+  };
+  const selectedOr = (id: string): readonly string[] => { const { selection } = editorStore.getState(); return selection.includes(id) ? selection : [id]; };
+  const onCanvasMenu = (spot: CanvasSpot): void => openMenu(spot.x, spot.y, spot.itemId, (host) =>
+    spot.itemId !== null ? itemMenu(host, selectedOr(spot.itemId)) : spot.axis ? axisMenu(host, spot.date) : canvasMenu(host, spot));
   const command = (id: IconCommandId, options: CommandLook = {}) =>
     <CommandButton id={id} handlers={handlers} {...options} />;
   const finishTitle = (commit: boolean) => {
@@ -427,7 +455,10 @@ export function Editor(): JSX.Element {
     setTitle(null);
   };
 
-  return <div className={styles.app}>
+  return <div className={styles.app} onContextMenu={(event) => {
+    // Dans l'application, le menu de la page (« Recharger »…) n'a pas de sens ; celui d'un champ de texte, si.
+    if (platform().kind === 'desktop' && !editable(event.target)) event.preventDefault();
+  }}>
     <header data-tauri-drag-region className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
       <div ref={toolbarRow} data-tauri-drag-region className={styles.toolbarContent} data-compact={compact}>
       {command('view.sidebar')}
@@ -474,15 +505,16 @@ export function Editor(): JSX.Element {
           <h2 className="srOnly">{EDITOR.sidebar}</h2>
           {reviewing ? <Review editable={editMode} onClose={() => setReviewing(false)} onTitle={() => setTitle(state.document.meta.title)}
             onItem={(item) => { showItem(item); if (window.matchMedia('(max-width: 1100px)').matches) setSidebar(false); }} /> :
-          <Outline onLane={(id) => { setLaneId(id); revealInspector(); }} onFocus={(id) => { setLaneId(null); revealInspector(); setFocusItem({ id, serial: Date.now() }); }} />}
+          <Outline onLane={(id) => { setLaneId(id); revealInspector(); }} onFocus={(id) => { setLaneId(null); revealInspector(); setFocusItem({ id, serial: Date.now() }); }}
+            onMenu={(x, y, target) => openMenu(x, y, 'itemId' in target ? target.itemId : null, (host) => 'itemId' in target ? itemMenu(host, selectedOr(target.itemId)) : laneMenu(host, target.laneId))} />}
         </div>
       </aside>
       {sidebar && <div className="sidebarResize" role="separator" aria-label={M2.resizeSidebar} aria-orientation="vertical" aria-valuemin={200} aria-valuemax={360} aria-valuenow={sidebarWidth} tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setSidebarWidth(Math.max(200, Math.min(360, sidebarWidth + (e.key === 'ArrowLeft' ? -10 : 10)))); } }}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setSidebarWidth(Math.max(200, Math.min(360, e.clientX))); }} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} />}
       <main className={styles.main} data-tour="canvas">{state.ready ? <>{state.document.figure !== undefined
-        ? <FigureCanvas key={`${state.document.id}-${state.document.figure}`} figureId={state.document.figure} tool={tool} setTool={setTool} zoom={Math.min(zoom, FIGURE_ZOOM_MAX)} setZoom={setZoom} glide={glide} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} />
-        : <EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} glide={glide} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} />}
+        ? <FigureCanvas key={`${state.document.id}-${state.document.figure}`} figureId={state.document.figure} tool={tool} setTool={setTool} zoom={Math.min(zoom, FIGURE_ZOOM_MAX)} setZoom={setZoom} glide={glide} onWidth={setCanvasWidth} focusItem={focusItem} worksheet={worksheet && !answerKey} readOnly={worksheet} onMenu={onCanvasMenu} renaming={renaming} />
+        : <EditorCanvas insets={insets} key={state.document.id} tool={tool} setTool={setTool} zoom={zoom} setZoom={setZoom} pan={pan} setPan={setPan} onWidth={setCanvasWidth} focusItem={focusItem} glide={glide} worksheet={worksheet && !answerKey} readOnly={worksheet} onTemplates={() => setLibrary(true)} onMenu={onCanvasMenu} renaming={renaming} />}
         <div className={styles.navigator}>
         {state.document.figure === undefined ? <Minimap insets={insets} width={canvasWidth} zoom={zoom} pan={pan} setPan={setPan} /> : <p className={styles.figureNote}><Icon name="figure" />{FIGURES.names[state.document.figure]}</p>}
         <div className={styles.zoomGroup} role="group" aria-label={TOOLBAR.zoom}>
@@ -524,6 +556,7 @@ export function Editor(): JSX.Element {
     {merging && <MergeDialog onClose={() => setMerging(false)} onMerged={(message) => { setMerging(false); setNotice(message); fit(); review(); }} />}
     {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     </Suspense>
+    {menu && <ContextMenu key={`${menu.x}-${menu.y}`} menu={menu} onClose={closeMenu} />}
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
     {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onFilm={() => { setExporting(false); setFilming(true); }} onDone={announceExport} onCopied={setNotice} />}

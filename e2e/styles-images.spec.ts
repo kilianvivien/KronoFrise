@@ -10,6 +10,8 @@ async function openRevolution(page: Page): Promise<void> {
   await (await chooser).setFiles('src/core/fixtures/revolution.krono');
   await expect(page.getByRole('button', { name: 'La Révolution française', exact: true })).toBeVisible();
 }
+/** les volets de l'inspecteur */
+const tab = (page: Page, name: string) => page.getByRole('group', { name: /^Réglages de/ }).getByRole('button', { name, exact: true }).click();
 const sheet = (page: Page) => page.locator('[data-tour=canvas] > :first-child svg').first();
 const paper = (page: Page) => sheet(page).evaluate((svg) => getComputedStyle(svg).backgroundColor);
 /** Une image dessinée sur place : aucune à livrer avec les tests. */
@@ -34,6 +36,7 @@ async function drop(page: Page, name: string, at: { x: number; y: number }): Pro
 test('un style prêt à l’emploi se pose, se retouche, se garde et s’annule', async ({ page }) => {
   await openRevolution(page);
   const before = await paper(page);
+  await tab(page, 'Style');
   await page.getByRole('button', { name: 'Néon', exact: true }).first().click();
   await expect.poll(() => paper(page)).toBe('rgb(14, 11, 34)');
   await page.getByText('Personnaliser', { exact: true }).click();
@@ -60,6 +63,7 @@ test('un style prêt à l’emploi se pose, se retouche, se garde et s’annule'
 test('un élément prend une couleur hors palette, reprise ensuite d’un clic', async ({ page }) => {
   await openRevolution(page);
   await page.getByRole('button', { name: /Waterloo, 18 juin/ }).click();
+  await tab(page, 'Style');
   const hex = page.getByRole('textbox', { name: 'Autre couleur, code hexadécimal' });
   await hex.fill('ff00aa'); await hex.press('Enter');
   await expect(page.getByRole('button', { name: 'Couleur #FF00AA' })).toHaveAttribute('aria-pressed', 'true');
@@ -94,6 +98,7 @@ test('une période porte une image, et une photo passe derrière la frise', asyn
   await expect(empire.locator('image')).toHaveAttribute('width', '40');
   await page.keyboard.press('Escape');
   await page.getByRole('region', { name: 'Frise chronologique' }).click({ position: { x: 30, y: 60 } });
+  await tab(page, 'Style');
   const chooser = page.waitForEvent('filechooser');
   await page.locator('section', { has: page.getByRole('heading', { name: 'Image de fond' }) }).getByRole('button', { name: 'Ajouter une image…' }).click();
   await (await chooser).setFiles({ name: 'carte.jpg', mimeType: 'image/jpeg', buffer: await picture(page, 'image/jpeg') });

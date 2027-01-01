@@ -11,6 +11,7 @@
  * chaque commande, et quand elle est disponible, est fourni par l'éditeur
  * (`CommandHandlers`), qui seul connaît l'état de l'interface.
  */
+import { isMac, keys } from './keys';
 import type { IconName } from './icons';
 import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, FILM, GUIDES, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
 
@@ -162,12 +163,12 @@ const KEY_GLYPHS: Readonly<Record<string, string>> = {
   '-': '−', '=': '+',
 };
 
-/** Le raccourci tel qu'une infobulle ou un menu macOS l'écrit : « ⇧⌘Z ». */
-export function shortcutLabel(id: CommandId): string | undefined {
+/** Le raccourci tel qu'une infobulle l'écrit : « ⇧⌘Z » sur Mac, « Ctrl+Maj+Z » ailleurs. */
+export function shortcutLabel(id: CommandId, mac = isMac): string | undefined {
   const command = spec(id);
-  if (command.hint !== undefined) return command.hint;
+  if (command.hint !== undefined) return keys(command.hint, mac);
   const combo = command.keys?.[0];
   if (combo === undefined) return undefined;
   const key = KEY_GLYPHS[combo.key] ?? combo.key.toUpperCase();
-  return `${combo.shift === true ? '⇧' : ''}${combo.mod === true ? '⌘' : ''}${key}`;
+  return keys(`${combo.shift === true ? '⇧' : ''}${combo.mod === true ? '⌘' : ''}${key}`, mac);
 }

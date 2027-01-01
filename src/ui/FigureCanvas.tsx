@@ -22,6 +22,9 @@ import { CanvasPointers } from './canvasPointers';
 import { dateAtTime, datePrecision, moveSelection, selectedStart } from './canvasMath';
 import type { Tool } from './gesturePolicy';
 import { canvasMeasurer } from './measureText';
+import type { CanvasSpot } from './contextMenus';
+import type { Renaming } from './EditorCanvas';
+import { isMac } from './keys';
 import type { Camera } from './presentationCamera';
 import { CANVAS, EDITOR } from './strings';
 import { createFromImages, imageFiles, setItemImage } from './images';
@@ -37,10 +40,11 @@ interface Props {
   zoom: number; setZoom: (zoom: number) => void; glide: (to: Camera, width: number) => void;
   onWidth: (width: number) => void; focusItem: { id: string; serial: number } | null;
   worksheet?: boolean; readOnly?: boolean;
+  onMenu?: (spot: CanvasSpot) => void; renaming?: Renaming | null;
 }
 interface Gesture { id: number; kind: 'pan' | 'move' | 'create'; x: number; y: number; centre: { x: number; y: number }; time: number | null; itemId?: string; ids: readonly string[]; moved: boolean; command: Command | null; created?: Item }
 
-export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, onWidth, focusItem, worksheet = false, readOnly = false }: Props): JSX.Element {
+export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, onWidth, focusItem, worksheet = false, readOnly = false, onMenu, renaming = null }: Props): JSX.Element {
   const state = useStore(editorStore), doc = state.preview ?? state.document, theme = documentTheme(doc);
   const host = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const pointers = useRef(new CanvasPointers()), gesture = useRef<Gesture | null>(null), pinch = useRef<{ distance: number; zoom: number } | null>(null);
@@ -121,7 +125,7 @@ export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, on
   const color = state.document.items.at(-1)?.color ?? 'brique', laneId = doc.lanes[0]!.id;
 
   const onDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if (editing || (event.button !== 0 && event.button !== 1)) return;
+    if (editing || (event.ctrlKey && isMac) || (event.button !== 0 && event.button !== 1)) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const intent = pointers.current.down({ id: event.pointerId, type: event.pointerType, x: event.clientX - rect.left, y: event.clientY - rect.top });
     if (intent === 'ignore') return;
@@ -194,6 +198,15 @@ export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, on
     const item = readOnly ? undefined : state.document.items.find((candidate) => candidate.id === id);
     if (item) { state.select([item.id]); setEditing({ id: item.id, value: item.label }); }
   };
+  const startNaming = useEffectEvent(({ id, created }: Renaming) => {
+    if (!created) { rename(id); return; }
+    state.previewCommand(addItems(state.document, [created])); state.select([id]); setEditing({ id, value: created.label, created });
+  });
+  useEffect(() => {
+    if (!renaming) return;
+    const frame = requestAnimationFrame(() => startNaming(renaming));
+    return () => cancelAnimationFrame(frame);
+  }, [renaming]);
   const boxes = figure.items.filter((item) => state.selection.includes(item.id)).map((item) => item.box);
   const editBox = editing ? figure.items.find((item) => item.id === editing.id)?.box : undefined;
 
@@ -208,7 +221,13 @@ export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, on
       else void createFromImages(files, fromFractionalYear(timeAt(at(event)), precision), laneId);
     }}
     onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={cancel}
-    onFocus={(event) => { const id = idAt(event.target); if (id !== undefined && (state.selection.length !== 1 || state.selection[0] !== id)) state.select([id]); }}
+    onFocus={(event) => { const id = idAt(event.target); if (id !== undefined && !state.selection.includes(id)) state.select([id]); }}
+    onContextMenu={(event) => {
+      if (readOnly || editing) return;
+      event.preventDefault(); cancel();
+      const point = at(event);
+      onMenu?.({ x: event.clientX, y: event.clientY, itemId: idAt(event.target) ?? null, laneId: null, date: dateAtTime(timeAt(point), precision), axis: false });
+    }}
     onDoubleClick={(event) => rename(idAt(event.target))}
     onKeyDown={(event) => { const id = idAt(event.target); if (id !== undefined && (event.key === 'Enter' || event.key === 'F2')) { event.preventDefault(); event.stopPropagation(); rename(id); } }}>
     {paper.length > 0 && <svg className={styles.figurePaper} aria-hidden="true" width={size.width} height={size.height}><Marks id="sheet" marks={paper} /></svg>}

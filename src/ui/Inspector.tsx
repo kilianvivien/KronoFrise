@@ -22,7 +22,9 @@ import { SavedStyles, StylePanel, surprise } from './StylePanel';
 import { FillPicker } from './FillPicker';
 import { LookPicker, ThemePicker } from './ThemePicker';
 import { Worksheet } from './Worksheet';
-import { FILLS, M2, STYLE, TOOLBAR } from './strings';
+import { FILLS, INSPECTOR, M2, STYLE, TOOLBAR } from './strings';
+import { Segments } from './Segments';
+import { DOCUMENT_TABS, inspectorTabs, ITEM_TABS, showTab, type InspectorTab } from './inspectorTabs';
 import type { Mode } from './mode';
 
 const SHAPES = [
@@ -35,7 +37,7 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
   laneId: string | null; onLane: (id: string | null) => void; fit: () => void;
   mode?: Mode; answerKey?: boolean; onAnswerKey?: (value: boolean) => void;
 }): JSX.Element {
-  const state = useStore(editorStore), doc = state.document;
+  const state = useStore(editorStore), doc = state.document, tabs = useStore(inspectorTabs);
   const items = doc.items.filter((item) => state.selection.includes(item.id));
   const lane = !items.length ? doc.lanes.find((lane) => lane.id === laneId) : undefined;
   const item = items.length === 1 ? items[0] : undefined;
@@ -58,14 +60,21 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
     </section>
   </div>;
 
-  if (items.length) return <div className="inspectorContent" key={items.map((i) => i.id).join(',')}>
+  if (items.length) {
+  const lanes = <label className="field"><span>{M2.lane}</span>
+    <select value={items.every((i) => i.laneId === items[0]!.laneId) ? items[0]!.laneId : ''} onChange={(e) => patch({ laneId: e.target.value })}>
+      <option value="" disabled>—</option>
+      {doc.lanes.map((l) => <option key={l.id} value={l.id}>{l.name || M2.unnamedLane}</option>)}
+    </select>
+  </label>;
+  return <div className="inspectorContent" key={items.map((i) => i.id).join(',')}>
     <Header
       title={item ? item.label || M2.item : M2.selectionCount(items.length)}
       badge={item ? (item.kind === 'event' ? M2.event : M2.period) : M2.item}
       onBack={back}
     />
-    {item && <section className="panelSection">
-      <h3>{M2.details}</h3>
+    {item && <Tabs label={INSPECTOR.itemTabs} tabs={ITEM_TABS} value={tabs.item} />}
+    {item && tabs.item === 'content' && <section className="panelSection">
       <Field label={M2.label} value={item.label} onCommit={(label) => patch({ label })} />
       <Field label={M2.description} value={item.description ?? ''} multiline onCommit={(description) => patch({ description: description || null })} />
       {item.kind === 'event' ? <>
@@ -74,41 +83,41 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       </> : <>
         <DateField label={M2.start} value={item.start} onChange={(start) => patch({ start })} />
         <DateField label={M2.end} value={item.end} hint onChange={(end) => patch({ end })} />
-        <Choices label={M2.shape} value={item.shape} options={SHAPES} onChange={(shape) => patch({ shape })} />
-        <Check label={M2.fuzzyStart} value={!!item.fuzzyStart} onChange={(fuzzyStart) => patch({ fuzzyStart })} />
-        <Check label={M2.fuzzyEnd} value={!!item.fuzzyEnd} onChange={(fuzzyEnd) => patch({ fuzzyEnd })} />
       </>}
+      {lanes}
     </section>}
 
-    <section className="panelSection">
-      <h3>{M2.appearance}</h3>
+    {(!item || tabs.item === 'style') && <section className="panelSection">
+      {!item && <h3>{M2.appearance}</h3>}
       <Colors value={items[0]!.color} onChange={(color) => patch({ color })} />
       <FillPicker value={items.every((i) => (i.fillStyle ?? 'tint') === (items[0]!.fillStyle ?? 'tint')) ? (items[0]!.fillStyle ?? 'tint') : null}
         color={items[0]!.color} theme={documentTheme(doc)} disabled={items.every((i) => i.kind === 'period' && i.shape === 'bracket')}
         onChange={(fillStyle) => patch({ fillStyle: fillStyle === 'tint' ? null : fillStyle })} />
       {items.some((i) => i.kind === 'period' && i.shape === 'bracket') && <p>{FILLS.bracketHint}</p>}
-    </section>
-
-    <section className="panelSection">
-      <h3>{M2.placement}</h3>
-      <label className="field"><span>{M2.lane}</span>
-        <select value={items.every((i) => i.laneId === items[0]!.laneId) ? items[0]!.laneId : ''} onChange={(e) => patch({ laneId: e.target.value })}>
-          <option value="" disabled>—</option>
-          {doc.lanes.map((l) => <option key={l.id} value={l.id}>{l.name || M2.unnamedLane}</option>)}
-        </select>
-      </label>
-      {item && <>
-        <Check label={M2.pinned} value={item.pinnedRow !== undefined} onChange={(pinned) => patch({ pinnedRow: pinned ? 0 : null })} />
-        {item.pinnedRow !== undefined && <Field label={M2.row} type="number" value={String(item.pinnedRow + 1)} onCommit={(value) => patch({ pinnedRow: Number(value) - 1 })} />}
+    </section>}
+    {item && tabs.item === 'style' && <section className="panelSection">
+      {item.kind === 'period' && <>
+        <Choices label={M2.shape} value={item.shape} options={SHAPES} onChange={(shape) => patch({ shape })} />
+        <Check label={M2.fuzzyStart} value={!!item.fuzzyStart} onChange={(fuzzyStart) => patch({ fuzzyStart })} />
+        <Check label={M2.fuzzyEnd} value={!!item.fuzzyEnd} onChange={(fuzzyEnd) => patch({ fuzzyEnd })} />
       </>}
-      {!item && <p>{M2.multiHint}</p>}
-    </section>
+      <Check label={M2.pinned} value={item.pinnedRow !== undefined} onChange={(pinned) => patch({ pinnedRow: pinned ? 0 : null })} />
+      {item.pinnedRow !== undefined && <Field label={M2.row} type="number" value={String(item.pinnedRow + 1)} onCommit={(value) => patch({ pinnedRow: Number(value) - 1 })} />}
+    </section>}
+    {item && tabs.item === 'image' && <ImagePanel item={item} doc={doc} />}
 
-    {item && <ImagePanel item={item} doc={doc} />}
+    {!item && <section className="panelSection">
+      <h3>{M2.placement}</h3>
+      {lanes}
+      <p>{M2.multiHint}</p>
+    </section>}
   </div>;
+  }
 
   return <div className="inspectorContent">
     <header className="panelHeader"><h2>{M2.document}</h2></header>
+    <Tabs label={INSPECTOR.documentTabs} tabs={DOCUMENT_TABS} value={tabs.document} />
+    {tabs.document === 'frise' && <>
     <section className="panelSection">
       <Field label={M2.title} value={doc.meta.title} onCommit={(title) => commit({ name: 'setTitle', title })} />
       <Field label={M2.author} value={doc.meta.author ?? ''} onCommit={(author) => commit({ name: 'setAuthor', author: author || null })} />
@@ -135,6 +144,8 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       <h3>{FIGURES.title}</h3>
       <FigurePicker value={doc.figure} theme={documentTheme(doc)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
     </section>
+    </>}
+    {tabs.document === 'look' && <>
     <section className="panelSection" data-guide="looks">
       <h3>{STYLE.looks}</h3>
       <p>{STYLE.looksHint}</p>
@@ -149,13 +160,22 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       {doc.style !== undefined && <p>{STYLE.themeHint}</p>}
     </section>
     <BackgroundPanel doc={doc} />
+    </>}
+    {tabs.document === 'axis' && <>
+      <AxisEditor axis={doc.axis} />
     <section className="panelSection">
       <h3>{M2.preset}</h3>
       <p>{M2.presetHint}</p>
       <PanelButton icon="preset" label={M2.presetAction} onClick={() => { commit(greatPeriodsPreset(doc)); fit(); }} />
     </section>
-    <AxisEditor axis={doc.axis} />
+    </>}
   </div>;
+}
+
+function Tabs({ label, tabs, value }: { label: string; tabs: readonly InspectorTab[]; value: InspectorTab }): JSX.Element {
+  return <Segments className="tabs" label={label}>
+    {tabs.map((tab) => <button key={tab} type="button" aria-pressed={tab === value} onClick={() => showTab(tab)}>{INSPECTOR[tab]}</button>)}
+  </Segments>;
 }
 
 function Header({ title, badge, onBack }: { title: string; badge: string; onBack: () => void }): JSX.Element {
