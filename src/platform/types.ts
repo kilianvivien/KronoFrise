@@ -87,6 +87,19 @@ export interface Question {
 }
 export type Answer = 'yes' | 'no' | 'cancel';
 
+/** L'adresse locale et la clé à donner à un agent. */
+export interface AgentAccess { readonly url: string; readonly token: string }
+/** La porte des agents externes (MCP) : seule une application peut écouter une adresse. */
+export interface AgentDoor {
+  /** Ouvre ; la clé reste la même d'une fois à l'autre. */
+  open(): Promise<AgentAccess>;
+  close(): Promise<void>;
+  /** Change de clé : les agents configurés avec l'ancienne n'entrent plus. */
+  renew(): Promise<AgentAccess>;
+  /** Qui répond aux messages ; null = aucune réponse attendue. */
+  serve(handler: (message: string) => string | null): () => void;
+}
+
 export interface Platform {
   readonly kind: 'web' | 'desktop';
   readonly capabilities: PlatformCapabilities;
@@ -130,4 +143,6 @@ export interface Platform {
   onMenuCommand(listener: (id: string) => void): () => void;
   /** Accorde dialogues et menus du système au choix d'apparence ; null = suivre le système. */
   setColorScheme(scheme: 'light' | 'dark' | null): void;
+  /** null là où un agent ne peut pas entrer : une page web n'écoute aucune adresse */
+  readonly agents: AgentDoor | null;
 }

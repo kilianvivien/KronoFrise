@@ -7,7 +7,9 @@ use tauri::ipc::Request;
 use tauri::Manager;
 use tauri::{AppHandle, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::files::{message, raw_body};
@@ -48,7 +50,11 @@ pub async fn ask(
         .title(title)
         .kind(MessageDialogKind::Warning)
         .parent(&window)
-        .buttons(MessageDialogButtons::YesNoCancelCustom(yes.clone(), no.clone(), cancel))
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            yes.clone(),
+            no.clone(),
+            cancel,
+        ))
         .blocking_show_with_result();
     Ok(match answer {
         MessageDialogResult::Yes | MessageDialogResult::Ok => 0,
@@ -89,7 +95,10 @@ pub async fn print_pdf(window: WebviewWindow, request: Request<'_>) -> Result<()
         std::fs::create_dir_all(&folder).map_err(message)?;
         let path = folder.join("impression.pdf");
         std::fs::write(&path, bytes).map_err(message)?;
-        window.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(message)
+        window
+            .opener()
+            .open_path(path.to_string_lossy(), None::<&str>)
+            .map_err(message)
     }
 }
 
@@ -143,7 +152,9 @@ mod mac {
                     // SAFETY: Tauri rend le NSWindow de cette fenêtre, que
                     // `target` garde en vie, et nous sommes sur le fil principal.
                     let window = unsafe { pointer.cast::<NSWindow>().as_ref() };
-                    window.map(task).ok_or_else(|| "fenêtre absente".to_string())
+                    window
+                        .map(task)
+                        .ok_or_else(|| "fenêtre absente".to_string())
                 });
                 let _ = send.send(result);
             })
@@ -184,14 +195,17 @@ mod mac {
 
     pub fn note_recent(path: &Path) {
         if let Some(main) = MainThreadMarker::new() {
-            NSDocumentController::sharedDocumentController(main).noteNewRecentDocumentURL(&url(path));
+            NSDocumentController::sharedDocumentController(main)
+                .noteNewRecentDocumentURL(&url(path));
         }
     }
 
     pub fn clear_recents() {
         if let Some(main) = MainThreadMarker::new() {
             // SAFETY: l'expéditeur est facultatif.
-            unsafe { NSDocumentController::sharedDocumentController(main).clearRecentDocuments(None) };
+            unsafe {
+                NSDocumentController::sharedDocumentController(main).clearRecentDocuments(None)
+            };
         }
     }
 }

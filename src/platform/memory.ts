@@ -75,6 +75,7 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
     updateMenu: () => {},
     onMenuCommand: () => () => {},
     setColorScheme: () => {},
+    agents: null,
     deliver: (files) => { for (const listener of listeners) listener(files); },
   };
   return platform;

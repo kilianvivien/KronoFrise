@@ -50,7 +50,9 @@ pub enum Saved {
     /// Le fichier a changé sur le disque depuis qu'on l'a lu.
     Conflict,
     #[serde(rename = "saved")]
-    Written { file: FileRef },
+    Written {
+        file: FileRef,
+    },
 }
 
 #[derive(Default)]
@@ -75,16 +77,26 @@ impl Files {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
-        Files { inner: Mutex::new(Inner { recents, ..Inner::default() }), store }
+        Files {
+            inner: Mutex::new(Inner {
+                recents,
+                ..Inner::default()
+            }),
+            store,
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
         // Un verrou empoisonné ne protège ici aucun invariant fragile.
-        self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub fn set_opened(&self, paths: Vec<PathBuf>) {
-        self.lock().opened.extend(paths.into_iter().filter(|path| is_readable(path)));
+        self.lock()
+            .opened
+            .extend(paths.into_iter().filter(|path| is_readable(path)));
     }
 
     pub fn set_dropped(&self, paths: &[PathBuf]) {
@@ -128,7 +140,10 @@ impl Files {
     fn write(&self, path: &Path, text: &str) -> Result<FileRef, String> {
         write_atomic(path, text.as_bytes()).map_err(message)?;
         self.remember(path);
-        Ok(FileRef { name: name_of(path), path: path.to_path_buf() })
+        Ok(FileRef {
+            name: name_of(path),
+            path: path.to_path_buf(),
+        })
     }
 }
 
@@ -141,7 +156,11 @@ pub async fn open_documents(
     label: String,
     multiple: bool,
 ) -> Result<Vec<RawFile>, String> {
-    let dialog = app.dialog().file().set_parent(&window).add_filter(label, &READABLE);
+    let dialog = app
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter(label, &READABLE);
     let picked = if multiple {
         dialog.blocking_pick_files().unwrap_or_default()
     } else {
@@ -152,7 +171,13 @@ pub async fn open_documents(
         // « Réunir » ne fait que lire : ces fichiers ne sont pas des documents ouverts.
         return local(picked)
             .iter()
-            .map(|path| Ok(RawFile { name: name_of(path), text: decode(&read_capped(path)?), path: None }))
+            .map(|path| {
+                Ok(RawFile {
+                    name: name_of(path),
+                    text: decode(&read_capped(path)?),
+                    path: None,
+                })
+            })
             .collect();
     }
     local(picked).iter().map(|path| files.read(path)).collect()
@@ -187,7 +212,10 @@ pub async fn recent_documents(files: State<'_, Files>) -> Result<Vec<FileRef>, S
     Ok(recents
         .into_iter()
         .filter(|path| path.exists())
-        .map(|path| FileRef { name: name_of(&path), path })
+        .map(|path| FileRef {
+            name: name_of(&path),
+            path,
+        })
         .collect())
 }
 
@@ -290,11 +318,21 @@ pub async fn reveal_export(app: AppHandle, files: State<'_, Files>) -> Result<()
 
 #[tauri::command]
 pub async fn dropped_files(files: State<'_, Files>) -> Result<Vec<String>, String> {
-    Ok(files.lock().dropped.iter().map(|path| name_of(path)).collect())
+    Ok(files
+        .lock()
+        .dropped
+        .iter()
+        .map(|path| name_of(path))
+        .collect())
 }
 
 fn dropped(files: &Files, index: usize) -> Result<PathBuf, String> {
-    files.lock().dropped.get(index).cloned().ok_or_else(|| DENIED.into())
+    files
+        .lock()
+        .dropped
+        .get(index)
+        .cloned()
+        .ok_or_else(|| DENIED.into())
 }
 
 /// Le fichier déposé devient le document ouvert.
@@ -323,19 +361,27 @@ pub fn message(error: impl std::fmt::Display) -> String {
 }
 
 fn local(picked: Vec<FilePath>) -> Vec<PathBuf> {
-    picked.into_iter().filter_map(|path| path.into_path().ok()).collect()
+    picked
+        .into_iter()
+        .filter_map(|path| path.into_path().ok())
+        .collect()
 }
 
 fn name_of(path: &Path) -> String {
-    path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn has_extension(path: &Path, extension: &str) -> bool {
-    path.extension().is_some_and(|found| found.eq_ignore_ascii_case(extension))
+    path.extension()
+        .is_some_and(|found| found.eq_ignore_ascii_case(extension))
 }
 
 fn is_readable(path: &Path) -> bool {
-    READABLE.iter().any(|extension| has_extension(path, extension))
+    READABLE
+        .iter()
+        .any(|extension| has_extension(path, extension))
 }
 
 /// « Ma frise v1.2 » devient « Ma frise v1.2.krono », jamais « Ma frise v1.krono ».
@@ -351,7 +397,9 @@ fn with_extension(path: PathBuf, extension: &str) -> PathBuf {
 }
 
 fn modified(path: &Path) -> Option<SystemTime> {
-    fs::metadata(path).and_then(|metadata| metadata.modified()).ok()
+    fs::metadata(path)
+        .and_then(|metadata| metadata.modified())
+        .ok()
 }
 
 fn read_capped(path: &Path) -> Result<Vec<u8>, String> {
@@ -392,7 +440,8 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 fn replace(target: &Path, temporary: &Path) -> io::Result<()> {
     use objc2_foundation::{NSFileManager, NSFileManagerItemReplacementOptions, NSString, NSURL};
     if target.exists() {
-        let url = |path: &Path| NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+        let url =
+            |path: &Path| NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
         let replaced = NSFileManager::defaultManager()
             .replaceItemAtURL_withItemAtURL_backupItemName_options_resultingItemURL_error(
                 &url(target),
@@ -421,7 +470,8 @@ mod tests {
     struct Folder(PathBuf);
     impl Folder {
         fn new(name: &str) -> Self {
-            let path = std::env::temp_dir().join(format!("kronofrise-{name}-{}", std::process::id()));
+            let path =
+                std::env::temp_dir().join(format!("kronofrise-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&path);
             fs::create_dir_all(&path).unwrap();
             Folder(path)
@@ -482,7 +532,12 @@ mod tests {
         let seen = files.lock().granted[&path];
         assert_eq!(modified(&path), seen);
         let later = SystemTime::now() + std::time::Duration::from_secs(5);
-        fs::File::options().write(true).open(&path).unwrap().set_modified(later).unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
         assert_ne!(modified(&path), seen);
     }
 
@@ -490,14 +545,23 @@ mod tests {
     fn un_fichier_trop_gros_n_est_pas_lu() {
         let folder = Folder::new("gros");
         let path = folder.0.join("gros.krono");
-        fs::File::create(&path).unwrap().set_len(MAX_FILE_BYTES + 1).unwrap();
+        fs::File::create(&path)
+            .unwrap()
+            .set_len(MAX_FILE_BYTES + 1)
+            .unwrap();
         assert_eq!(read_capped(&path).unwrap_err(), TOO_LARGE);
     }
 
     #[test]
     fn l_extension_s_ajoute_sans_ronger_le_nom() {
-        assert_eq!(with_extension("v1.2".into(), DOCUMENT), PathBuf::from("v1.2.krono"));
-        assert_eq!(with_extension("a.KRONO".into(), DOCUMENT), PathBuf::from("a.KRONO"));
+        assert_eq!(
+            with_extension("v1.2".into(), DOCUMENT),
+            PathBuf::from("v1.2.krono")
+        );
+        assert_eq!(
+            with_extension("a.KRONO".into(), DOCUMENT),
+            PathBuf::from("a.KRONO")
+        );
         assert_eq!(with_extension("a".into(), ".pdf"), PathBuf::from("a.pdf"));
     }
 }

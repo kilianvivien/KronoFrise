@@ -4,6 +4,7 @@
 //! du système. Le document, sa validation, les menus et tous les textes vivent
 //! en TypeScript, où ils sont testés une fois pour toutes les plateformes.
 
+mod agents;
 mod files;
 mod window;
 
@@ -28,7 +29,9 @@ fn deliver(app: &AppHandle, paths: Vec<PathBuf>) {
 /// Les chemins d'une ligne de commande, relatifs au dossier d'où elle part.
 #[cfg(not(target_os = "macos"))]
 fn arguments(args: impl Iterator<Item = String>, folder: &std::path::Path) -> Vec<PathBuf> {
-    args.filter(|arg| !arg.starts_with('-')).map(|arg| folder.join(arg)).collect()
+    args.filter(|arg| !arg.starts_with('-'))
+        .map(|arg| folder.join(arg))
+        .collect()
 }
 
 pub fn run() {
@@ -37,7 +40,10 @@ pub fn run() {
     // programme : il passe son fichier à la fenêtre déjà ouverte, et s'arrête.
     #[cfg(not(target_os = "macos"))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, folder| {
-        deliver(app, arguments(args.into_iter().skip(1), std::path::Path::new(&folder)));
+        deliver(
+            app,
+            arguments(args.into_iter().skip(1), std::path::Path::new(&folder)),
+        );
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.unminimize();
             let _ = window.set_focus();
@@ -58,10 +64,14 @@ pub fn run() {
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             app.manage(Files::load(data.join("recents.json")));
+            app.manage(agents::Agents::new(data.join("agents.json")));
             #[cfg(not(target_os = "macos"))]
             deliver(
                 app.handle(),
-                arguments(std::env::args().skip(1), &std::env::current_dir().unwrap_or_default()),
+                arguments(
+                    std::env::args().skip(1),
+                    &std::env::current_dir().unwrap_or_default(),
+                ),
             );
             Ok(())
         })
@@ -86,6 +96,10 @@ pub fn run() {
             files::dropped_files,
             files::dropped_document,
             files::dropped_bytes,
+            agents::agents_start,
+            agents::agents_stop,
+            agents::agents_renew,
+            agents::agent_reply,
             window::set_document,
             window::ask,
             window::copy_text,
@@ -97,7 +111,12 @@ pub fn run() {
         .run(|_app, _event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {
-                deliver(_app, urls.iter().filter_map(|url| url.to_file_path().ok()).collect());
+                deliver(
+                    _app,
+                    urls.iter()
+                        .filter_map(|url| url.to_file_path().ok())
+                        .collect(),
+                );
             }
         });
 }

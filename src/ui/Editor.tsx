@@ -15,7 +15,7 @@ import { isEdited, isPreserved, linkedFile, loadFile, openDocument, relinkFile, 
 import { platform } from '../platform';
 import { COMMAND_IDS, commandForKey, iconOf, isCommandId, isEnabled, menuKey, matches, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WINDOW, WORKSHEET } from './strings';
+import { AGENTS, APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WINDOW, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
 import { FIGURE_ZOOM_MAX, FigureCanvas } from './FigureCanvas';
 import { useThumbnail } from './useThumbnail';
@@ -42,6 +42,7 @@ import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
 import { AgentSkillDialog } from './AgentSkillDialog';
+import { useAgentPresence } from './agentPresence';
 import { SetupDialog } from './SetupDialog';
 import { Outline } from './Outline';
 import { Review } from './Review';
@@ -119,6 +120,7 @@ export function Editor(): JSX.Element {
   const [sidebarWidth, setSidebarWidth] = useState(264);
   const [title, setTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string[]>([]);
+  const agents = useAgentPresence();
   const [notice, showNotice] = useState<{ text: string; exported: boolean } | null>(null);
   const setNotice = useCallback((text: string | null) => showNotice(text === null ? null : { text, exported: false }), []);
   /** un fichier vient d'être écrit : l'avis propose de le montrer */
@@ -496,7 +498,9 @@ export function Editor(): JSX.Element {
     </div>
     <footer className={styles.footer} inert={covered}>
       <span className={styles.status} role="status">
-        {state.selection.length
+        {agents.message !== null
+          ? <><Icon name="agentSkill" />{agents.message}</>
+          : state.selection.length
           ? <><Icon name="navigate" />{selectedLabel ?? EDITOR.selected(state.selection.length)}</>
           : state.savedRevision === state.revision
             ? <><Icon name="check" />{EDITOR.saved}</>
@@ -507,7 +511,7 @@ export function Editor(): JSX.Element {
       {command('view.review', { above: true })}
       {command('view.palette', { above: true })}
       {command('help.guides', { above: true })}
-      <IconButton icon="agentSkill" label={APP_LINKS.agentSkill} above atEnd onClick={() => setAgentSkill(true)} />
+      <IconButton icon="agentSkill" label={agents.open ? AGENTS.footer : APP_LINKS.agentSkill} {...(agents.open ? { pressed: true } : {})} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
     <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />

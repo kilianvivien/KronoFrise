@@ -601,6 +601,27 @@ export const AGENT_SKILL = {
   download: 'Télécharger SKILL.md',
 } as const;
 
+export const AGENTS = {
+  tabs: 'Façon de travailler', live: 'En direct', file: 'Avec un fichier',
+  badge: 'Expérimental',
+  intro: 'Un agent comme Claude Code, Codex, Mistral Vibe ou Antigravity peut lire la frise ouverte et la modifier sous vos yeux. Chaque modification s’annule comme les vôtres.',
+  switch: 'Autoriser les agents de cet ordinateur',
+  off: 'Fermé. Aucun agent ne peut entrer.', busy: 'Un instant…', on: 'Ouvert jusqu’à ce que vous quittiez KronoFrise.',
+  failed: 'L’accès n’a pas pu s’ouvrir. Réessayez, ou relancez KronoFrise.',
+  setup: 'À faire une fois, dans votre agent', copy: 'Copier', copied: 'Copié',
+  clients: {
+    claude: { name: 'Claude Code', hint: 'Collez cette commande dans un terminal, puis lancez Claude Code.' },
+    codex: { name: 'Codex', hint: 'Ajoutez ces lignes à ~/.codex/config.toml.' },
+    vibe: { name: 'Mistral Vibe', hint: 'Ajoutez ces lignes à ~/.vibe/config.toml.' },
+    antigravity: { name: 'Antigravity', hint: 'Dans Manage MCP Servers → View raw config, ajoutez ce bloc.' },
+    other: { name: 'Autre', hint: 'Serveur MCP en HTTP : l’adresse, puis l’en-tête à envoyer.' },
+  },
+  ask: 'Demandez ensuite, par exemple : « Ajoute à ma frise cinq inventions de la Renaissance, avec leurs dates. »',
+  secret: 'Ces réglages contiennent une clé secrète : ne les partagez pas.', renew: 'Changer de clé',
+  renewHint: 'Les agents déjà configurés devront recevoir la nouvelle.',
+  footer: 'Accès des agents ouvert', working: 'Un agent a modifié la frise', reading: 'Un agent lit la frise',
+} as const;
+
 export const PWA = {
   installTitle: 'Installer KronoFrise',
   installHint: 'Retrouvez vos frises dans une fenêtre dédiée, même hors connexion.',

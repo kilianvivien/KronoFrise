@@ -144,4 +144,5 @@ export const webPlatform: Platform = {
   updateMenu: () => {},
   onMenuCommand: () => () => {},
   setColorScheme: () => {},
+  agents: null,
 };

@@ -13,11 +13,12 @@ import { EDITOR, WINDOW } from '../ui/strings';
 import { listenForDrops } from './desktop/drop';
 import type { System } from './desktop/menu';
 import { installMenu, type RecentFile } from './desktop/native';
-import type { Answer, DocumentFile, Platform, Question, RawFile } from './types';
+import type { AgentAccess, Answer, DocumentFile, Platform, Question, RawFile } from './types';
 
 /** Un lien partagé doit s'ouvrir chez celui qui le reçoit : il mène au site. */
 const PUBLIC_URL = 'https://kronofrise.vercel.app/';
 const EVENT_OPENED = 'krono://opened';
+const EVENT_AGENT = 'krono://agent';
 
 interface NativeFile { name: string; text: string; path: string | null }
 type Saved = { status: 'cancelled' } | { status: 'conflict' } | { status: 'saved'; file: { name: string; path: string } };
@@ -147,5 +148,14 @@ export async function startDesktop(system: System): Promise<Platform> {
     updateMenu: (items) => menu.update(items),
     onMenuCommand: (listener) => commands.listen(listener),
     setColorScheme: (scheme) => { void setTheme(scheme).catch(fail); },
+    agents: {
+      open: () => call<AgentAccess>('agents_start'),
+      close: () => call('agents_stop'),
+      renew: () => call<AgentAccess>('agents_renew'),
+      serve: (handler) => {
+        const stop = listen<{ id: number; body: string }>(EVENT_AGENT, ({ payload: { id, body } }) => { void call('agent_reply', { id, body: handler(body) }).catch(fail); });
+        return () => { void stop.then((unlisten) => unlisten()).catch(fail); };
+      },
+    },
   };
 }
