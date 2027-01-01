@@ -2,9 +2,8 @@
  * Point d'entrée de la couche plateforme : l'implémentation est choisie une
  * fois, au démarrage, et le reste de l'application l'obtient par `platform()`.
  *
- * Phase 2 (PLAN-v2.md) : quand `import.meta.env.TAURI_ENV_PLATFORM` est
- * défini, `initPlatform` chargera `./tauri` par un `import()` dynamique, ce
- * qui laisse le code de bureau hors du paquet web.
+ * `__DESKTOP__` est remplacé à la construction (vite.config.ts) : dans le
+ * paquet web la branche disparaît, et `./tauri` avec elle.
  */
 import type { Platform } from './types';
 import { webPlatform } from './web';
@@ -16,8 +15,9 @@ export function platform(): Platform {
 }
 
 /** À appeler avant le premier rendu. */
-export function initPlatform(): Promise<Platform> {
-  return Promise.resolve(current);
+export async function initPlatform(): Promise<Platform> {
+  if (__DESKTOP__ !== false) current = await (await import('./tauri')).startDesktop(__DESKTOP__);
+  return current;
 }
 
 /** Pour les tests : remplace la plateforme et rend la précédente. */
@@ -27,4 +27,4 @@ export function setPlatform(next: Platform): Platform {
   return previous;
 }
 
-export type { DocumentFile, ExportRequest, Platform, RawFile, SaveResult, WindowState } from './types';
+export type { Answer, DocumentFile, ExportRequest, MenuItemState, Platform, Question, RawFile, SaveResult, WindowState } from './types';

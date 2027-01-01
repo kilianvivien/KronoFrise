@@ -3,7 +3,7 @@
  * nommés, des réponses de sélecteur préparées à l'avance, et le relevé de
  * tout ce que l'application lui a demandé.
  */
-import type { DocumentFile, ExportRequest, Platform, RawFile, SaveResult, WindowState } from './types';
+import type { Answer, DocumentFile, ExportRequest, Platform, Question, RawFile, SaveResult, WindowState } from './types';
 
 export interface MemoryPlatform extends Platform {
   /** le contenu de chaque fichier écrit, par nom */
@@ -16,6 +16,11 @@ export interface MemoryPlatform extends Platform {
   readonly exports: { blob: Blob; request: ExportRequest }[];
   readonly windowStates: WindowState[];
   readonly copied: string[];
+  /** les questions posées, et les réponses préparées ; sans réponse, la plateforme ne demande rien */
+  readonly questions: Question[];
+  readonly answers: Answer[];
+  /** ce que `lastFile` rendra */
+  last: RawFile | null;
   /** simule un fichier ouvert depuis le Finder */
   deliver(files: RawFile[]): void;
 }
@@ -24,7 +29,7 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
   const listeners = new Set<(files: RawFile[]) => void>();
   const platform: MemoryPlatform = {
     kind: 'web',
-    capabilities: { saveInPlace, nativeMenu: false, fileAssociations: false },
+    capabilities: { saveInPlace, nativeMenu: false, menuShortcuts: false, fileAssociations: false, print: false, reveal: false },
     disk: new Map(),
     openAnswers: [],
     saveAnswers: [],
@@ -32,6 +37,9 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
     exports: [],
     windowStates: [],
     copied: [],
+    questions: [],
+    answers: [],
+    last: null,
     openFile: () => {
       platform.prompts.open++;
       return Promise.resolve(platform.openAnswers.shift() ?? null);
@@ -59,6 +67,14 @@ export function createMemoryPlatform({ saveInPlace = true } = {}): MemoryPlatfor
     appUrl: () => 'https://kronofrise.test/',
     setWindowState: (state) => { platform.windowStates.push(state); },
     onOpenFiles: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    lastFile: () => Promise.resolve(platform.last),
+    ask: (question) => { platform.questions.push(question); return Promise.resolve(platform.answers.shift() ?? null); },
+    onClose: () => () => {},
+    printPdf: () => Promise.resolve(),
+    revealExport: () => Promise.resolve(),
+    updateMenu: () => {},
+    onMenuCommand: () => () => {},
+    setColorScheme: () => {},
     deliver: (files) => { for (const listener of listeners) listener(files); },
   };
   return platform;

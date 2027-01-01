@@ -44,7 +44,7 @@ const pureLayerRules = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'src-tauri', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'dist-desktop', 'coverage', 'src-tauri', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

@@ -4,8 +4,8 @@
  * Tout ce que l'application demande au monde extérieur (choisir un fichier,
  * l'écrire, remettre un export, nommer la fenêtre) passe par cette interface.
  * Le navigateur en a une implémentation (`web.ts`), les tests une autre
- * (`memory.ts`), et l'application macOS en aura une troisième (`tauri.ts`,
- * phase 2) sans qu'un composant ait à le savoir.
+ * (`memory.ts`), et l'application macOS une troisième (`tauri.ts`) sans qu'un
+ * composant ait à le savoir.
  *
  * La plateforme ne connaît pas le format `.krono` : elle transporte du texte
  * et des octets. Lire, valider et sérialiser un document reste le travail de
@@ -48,16 +48,44 @@ export interface WindowState {
   readonly title: string;
   /** modifié depuis le dernier enregistrement dans un fichier */
   readonly edited: boolean;
+  /** le fichier lié, que la fenêtre représente ; null pour une frise jamais enregistrée */
+  readonly file: DocumentFile | null;
 }
 
 export interface PlatformCapabilities {
   /** ⌘S réécrit le fichier ouvert sans redemander où l'enregistrer */
   readonly saveInPlace: boolean;
-  /** la barre de menus native porte les commandes (phase 2) */
+  /**
+   * Qui entend les raccourcis avec ⌘ : la page, ou la barre de menus. Sous
+   * macOS c'est le menu ; que les deux répondent ferait tout deux fois.
+   */
+  readonly menuShortcuts: boolean;
+  /** la barre de menus native porte les commandes */
   readonly nativeMenu: boolean;
   /** le système peut ouvrir un `.krono` dans l'application (Finder, Dock) */
   readonly fileAssociations: boolean;
+  /** le dialogue d'impression du système reçoit notre PDF */
+  readonly print: boolean;
+  /** un export écrit peut être montré dans le Finder */
+  readonly reveal: boolean;
 }
+
+/** L'état d'une commande dans la barre de menus. */
+export interface MenuItemState {
+  readonly enabled: boolean;
+  /** absent = pas une bascule */
+  readonly checked?: boolean;
+}
+
+/** Une question du système à trois issues ; `cancel` ne change rien. */
+export interface Question {
+  readonly title: string;
+  readonly text: string;
+  readonly yes: string;
+  readonly no: string;
+  readonly cancel: string;
+}
+export type Answer = 'yes' | 'no' | 'cancel';
 
 export interface Platform {
   readonly kind: 'web' | 'desktop';
@@ -83,4 +111,23 @@ export interface Platform {
    * Finder, dépôt sur le Dock). Renvoie la fonction de désabonnement.
    */
   onOpenFiles(listener: (files: RawFile[]) => void): () => void;
+  /** Le dernier document ouvert ou enregistré, pour y relier la frise restaurée au lancement. */
+  lastFile(): Promise<RawFile | null>;
+  /**
+   * Interroge avant de quitter un fichier modifié. null quand la plateforme
+   * n'a pas à le demander : l'autosauvegarde garde alors le travail.
+   */
+  ask(question: Question): Promise<Answer | null>;
+  /** Consulté avant de fermer la fenêtre ou de quitter ; false retient l'application. */
+  onClose(canClose: () => Promise<boolean>): () => void;
+  /** Ouvre le dialogue d'impression sur ce PDF. */
+  printPdf(pdf: Uint8Array): Promise<void>;
+  /** Montre le dernier export dans le Finder. */
+  revealExport(): Promise<void>;
+  /** Reflète l'état des commandes dans la barre de menus. */
+  updateMenu(items: Readonly<Record<string, MenuItemState>>): void;
+  /** Une commande choisie dans la barre de menus. */
+  onMenuCommand(listener: (id: string) => void): () => void;
+  /** Accorde dialogues et menus du système au choix d'apparence ; null = suivre le système. */
+  setColorScheme(scheme: 'light' | 'dark' | null): void;
 }
