@@ -39,7 +39,10 @@ interface KronoDocument {
   };
   axis: Axis;
   themeId: string;                   // e.g. "manuel-scolaire" (default)
-  figure?: "median" | "column" | "serpentine" | "dial" | "spiral" | "cards"; // absent = classic bands
+  figure?: "median" | "column" | "serpentine" | "dial" | "spiral" | "cards"
+        | "river" | "table";         // absent = classic bands
+  style?: DocumentStyle;             // personal look, on top of the theme (see below)
+  background?: { src: string; strength?: "medium" | "strong"; tint?: ImageTint }; // picture behind the whole frise
   titleBlock?: TitleBlock;           // M4; absent = no title drawn on the canvas
   lanes: Lane[];                     // ≥ 1; a new doc has one lane {name: ""}
   items: Item[];
@@ -48,6 +51,21 @@ interface KronoDocument {
 ```
 
 `figure` is additive and optional, so the schema stays `krono/1`. It only says how the document is drawn: axis, lanes and items are untouched, and removing it gives back the bands. Set through the undoable command `setFigure` (`null` removes it).
+
+`style` and `background` are additive and optional on the same terms. Every field of a style is optional; an absent one comes from the theme.
+
+```ts
+interface DocumentStyle {
+  paper?: string; ink?: string; accent?: string;   // #RRGGBB
+  backdrop?: BackdropId | "none"; pattern?: "strong";
+  face?: FaceId; titleFace?: FaceId; titleSize?: TitleSize;
+  colorway?: Colorway;               // shifts every item colour without rewriting it
+  intensity?: Intensity; corners?: Corners; stroke?: Stroke;
+  shadow?: "hard"; marker?: Marker; markerSize?: "large";
+}
+```
+
+The accepted identifiers are the constants of `core/types.ts`, and the schema refuses any other. Renderers never read `style` directly: they take the resolved theme from `documentTheme(doc)`. Commands: `setStyle` and `setBackground` (`null` removes), and `dressDocument`, which sets theme and style in one undo step.
 
 ## 3. Axis & segments (elastic time)
 
@@ -130,14 +148,23 @@ interface ItemBase {
   laneId: string;                    // must reference an existing lane
   label: string;
   description?: string;              // shown in inspector & presentation mode
-  color: string;                     // palette id ("brique") — NOT a hex.
-                                     // Custom hex allowed with prefix "#", but the
-                                     // picker only offers the 12 palette ids.
+  color: string;                     // palette id ("brique") or custom "#RRGGBB"
   fillStyle?: 'tint' | 'solid' | 'none' | 'hatch' | 'crosshatch' | 'dots' | 'lines' | 'grid'
             | 'gradient';   // M4
                                      // absent = tint; same color, different surface treatment
-  image?: { src: string; }           // data URL (embedded) — .krono files are self-contained
+  image?: ItemImage;                 // embedded picture — .krono files are self-contained
   pinnedRow?: number;                // manual stacking override; absent = auto layout
+}
+
+interface ItemImage {
+  src: string;                       // data URL
+  size?: "medium" | "large";         // absent = small thumbnail
+  position?: "top";                  // absent = left of the text
+  shape?: "square" | "circle" | "arch" | "hexagon" | "stamp"; // absent = rounded
+  fit?: "contain"; focus?: "top" | "bottom" | "left" | "right";
+  frame?: "line" | "photo";
+  tint?: "gray" | "sepia" | "duo";   // duo = the item's ink on the paper
+  credit?: string;
 }
 
 interface EventItem extends ItemBase {

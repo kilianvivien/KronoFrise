@@ -48,9 +48,18 @@ export const EVENT_DOT_SIZE = 7;
 export const EVENT_CHIP_HEIGHT = 22;
 /** Puce avec la date sur une deuxième ligne (DESIGN.md §4). */
 export const EVENT_CHIP_HEIGHT_WITH_DATE = 35;
+/** Un libellé plus long que cela passe à la ligne dans sa puce. */
+export const EVENT_TEXT_MAX = 240;
+/** Interligne d'un libellé sur plusieurs lignes (13 px × 1,2). */
+export const LABEL_LINE_HEIGHT = 15.5;
+/** Une barre qui demanderait plus de lignes garde son libellé à côté. */
+export const PERIOD_MAX_LINES = 5;
 /** Puce avec image : vignette de 40 px + 4 px de marge (DESIGN.md §4). */
-export const EVENT_CARD_HEIGHT = 48;
 export const EVENT_IMAGE_SIZE = 40;
+/** côté d'une image, selon sa taille choisie */
+export const IMAGE_SIDES = { small: EVENT_IMAGE_SIZE, medium: 72, large: 120 } as const;
+/** arrondi par défaut d'une image */
+export const IMAGE_RADIUS = 5;
 
 /** Ligne à compléter d'un élément masqué : au moins 48 px (DESIGN.md §5). */
 export const MASK_LINE_MIN_WIDTH = 48;
@@ -62,6 +71,8 @@ export const AXIS_BAND_HEIGHT = 40;
 
 /** Titre du document sur le canevas : `--fs-display` de DESIGN.md §2. */
 export const TITLE_FONT_SIZE = 24;
+/** corps choisis dans les réglages personnels (DESIGN.md §25) */
+export const TITLE_SIZES = { large: 36, poster: 56 } as const;
 /** Sous-titre ou description : le corps courant. */
 export const TITLE_SUBTITLE_SIZE = 13;
 /** Auteur et date : la légende. */

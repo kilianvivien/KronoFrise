@@ -12,7 +12,7 @@ import type { Measurer } from '../layout/measure';
 import { itemBoxes, type SceneGraph } from '../layout/scene';
 import type { FigureId, KronoDocument } from '../core/types';
 import { buildFigure, figureBoxes, type Box, type Figure } from '../figures';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 
 export interface SceneOptions {
   /** largeur de la scène, en pixels CSS */
@@ -46,7 +46,7 @@ export function asBands(doc: KronoDocument): KronoDocument {
 
 /** Largeur de dessin d'une figure : en portrait, les rangées se resserrent plutôt que de rapetisser. */
 export function figureWidth(id: FigureId, portrait = false): number {
-  return id === 'column' ? 900 : portrait && (id === 'median' || id === 'serpentine' || id === 'cards') ? 800 : 1200;
+  return id === 'column' ? 900 : portrait && (id === 'median' || id === 'serpentine' || id === 'cards' || id === 'river' || id === 'table') ? 800 : 1200;
 }
 
 export function exportFigure(doc: KronoDocument, id: FigureId, options: Omit<SceneOptions, 'width' | 'height'> & { width?: number }): Figure {
@@ -66,22 +66,22 @@ export function exportBounds(doc: KronoDocument, options: SceneOptions): Drawing
 /** SVG autonome : le fichier s'ouvre correctement hors de l'application. */
 export async function exportSvg(doc: KronoDocument, options: SceneOptions): Promise<string> {
   const { figureToSvgString, renderToSvgString } = await import('../renderer/renderToSvgString');
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   // La fonte du thème voyage avec le fichier : un SVG ouvert sur une machine
   // qui n'a pas EB Garamond doit tout de même s'afficher en Garamond, sinon
   // « ce qui est exporté » cesse d'être « ce qui a été vu ». Le PNG hérite de
   // la règle, puisqu'il est rasterisé depuis ce SVG.
-  const { faceFontRule } = await import('./fonts');
+  const { themeFontRules } = await import('./fonts');
   if (doc.figure !== undefined) return figureToSvgString({
     figure: exportFigure(doc, doc.figure, { ...options, width: figureWidth(doc.figure) }), title: doc.meta.title, theme,
     ...(options.transparent === true ? { transparent: true } : {}),
-  }, await faceFontRule(theme.face));
+  }, await themeFontRules(theme));
   return renderToSvgString({
     scene: exportScene(doc, options),
     title: doc.meta.title,
     theme,
     ...(options.transparent === true ? { transparent: true } : {}),
-  }, await faceFontRule(theme.face));
+  }, await themeFontRules(theme));
 }
 
 export interface PngOptions extends SceneOptions {

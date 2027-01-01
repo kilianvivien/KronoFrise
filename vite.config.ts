@@ -39,8 +39,19 @@ function kronofrisePwa(): Plugin {
   };
 }
 
+/** « darwin », « windows » ou « linux » : posé par l'outil Tauri, et par lui seul. */
+const desktop = process.env.TAURI_ENV_PLATFORM ?? false;
+
 export default defineConfig({
-  plugins: [react(), kronofrisePwa()],
+  // Une application installée n'a besoin ni de cache hors ligne ni d'invitation à l'installer.
+  plugins: [react(), ...(desktop !== false ? [] : [kronofrisePwa()])],
+  define: { __DESKTOP__: JSON.stringify(desktop) },
+  ...(desktop !== false ? {
+    clearScreen: false,
+    server: { strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
+    // À part : `dist/` reste le site, et rien que le site.
+    build: { outDir: 'dist-desktop', target: desktop === 'windows' ? 'chrome111' : 'safari16.4' },
+  } : {}),
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'node',

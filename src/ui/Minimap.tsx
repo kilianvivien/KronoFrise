@@ -3,7 +3,8 @@ import { useStore } from 'zustand';
 import { toFractionalYear } from '../core/dates';
 import { makeScale, type ScaleInsets } from '../layout/scale';
 import { editorStore } from '../store/editor';
-import { resolveBase } from './palette';
+import { themedBase } from '../renderer/themeColors';
+import { documentTheme } from '../themes/style';
 import { clampPan, panLimits } from './camera';
 import { M2 } from './strings';
 
@@ -22,6 +23,7 @@ export function Minimap({ width, zoom, pan, setPan, insets }: { insets: ScaleIns
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  const theme = documentTheme(doc);
   const lane = (HEIGHT - 12) / Math.max(doc.lanes.length, 1);
   const full = makeScale(doc.axis, track, 0, 1, insets), view = makeScale(doc.axis, width, pan, zoom, insets);
   const left = full.timeToX(view.xToTime(0)), right = full.timeToX(view.xToTime(width));
@@ -39,8 +41,8 @@ export function Minimap({ width, zoom, pan, setPan, insets }: { insets: ScaleIns
         const x = full.timeToX(toFractionalYear(item.kind === 'event' ? item.date : item.start));
         const thickness = Math.max(2, Math.min(lane - 2, 12));
         return item.kind === 'event'
-          ? <rect key={item.id} x={x - 1} y={y} width={2} height={thickness} rx={1} fill={resolveBase(item.color)} />
-          : <rect key={item.id} x={x} y={y + thickness / 4} width={Math.max(2, full.timeToX(toFractionalYear(item.end)) - x)} height={thickness / 2} rx={1} fill={resolveBase(item.color)} opacity={.45} />;
+          ? <rect key={item.id} x={x - 1} y={y} width={2} height={thickness} rx={1} fill={themedBase(item.color, theme)} />
+          : <rect key={item.id} x={x} y={y + thickness / 4} width={Math.max(2, full.timeToX(toFractionalYear(item.end)) - x)} height={thickness / 2} rx={1} fill={themedBase(item.color, theme)} opacity={.45} />;
       })}
     </svg>
   </div>;

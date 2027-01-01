@@ -41,6 +41,7 @@ export function documentVariables(theme: Theme): CSSProperties {
     '--ink': ink, '--ink-muted': ruler, '--ink-faint': minor,
     '--text-primary': ink, '--text-secondary': ruler, '--text-tertiary': minor,
     '--font-doc': faceById(theme.face).family,
+    '--font-title': faceById(theme.titleFace ?? theme.face).family,
   } as CSSProperties;
 }
 
@@ -66,7 +67,7 @@ export function Frise({ scene, theme = MANUEL_SCOLAIRE, title, children, transpa
       <title>{title}</title>
       {theme.monochrome === true && <defs><filter id="journal-monochrome"><feColorMatrix type="saturate" values="0" /></filter></defs>}
       {!transparent && <rect x={0} y={0} width={scene.width} height={scene.height} fill={theme.paper} />}
-      {!transparent && theme.backdrop !== undefined && <g aria-hidden="true"><Marks id="paper" marks={backdrop(theme, scene.width, scene.height)} /></g>}
+      {!transparent && (theme.backdrop ?? theme.photo) !== undefined && <g aria-hidden="true"><Marks id="paper" marks={backdrop(theme, scene.width, scene.height)} /></g>}
       {shows('base') && scene.title && <TitleBlock title={scene.title} />}
       {shows('base') && <Lanes scene={scene} theme={theme} />}
       {/* Les connecteurs d'abord : ils passent derrière toutes les puces. */}

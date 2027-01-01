@@ -48,7 +48,9 @@ Required root fields:
 | `meta` | `title`, `createdAt`, `modifiedAt`; optional `author`; all strings. Use ISO 8601 UTC timestamps for dates. |
 | `axis` | `start`, `end`, `segments` as described below |
 | `themeId` | Default `"manuel-scolaire"` |
-| `figure` | Optional. How the frise is drawn: `median`, `column`, `serpentine`, `dial`, `spiral` or `cards`. Omit it for the classic bands |
+| `figure` | Optional. How the frise is drawn: `median`, `column`, `serpentine`, `dial`, `spiral`, `cards`, `river` or `table` (bands × time slices, for comparisons). Omit it for the classic bands |
+| `style` | Optional personal look, see *Style* |
+| `background` | Optional `{"src":"data:image/jpeg;base64,…"}`, a picture behind the frise; optional `strength` (`medium`, `strong`) and `tint` |
 | `lanes` | At least one lane |
 | `items` | Array of events and periods; may be empty |
 | `pedagogy` | `{"maskedItems": []}` by default |
@@ -115,6 +117,18 @@ Fill styles: `tint` (default), `solid`, `none`, `hatch`, `crosshatch`, `dots`,
 Document themes: `manuel-scolaire`, `craie`, `parchemin`, `journal`, `officielle`,
 `tableau`, `cahier`, `nuit`, `vase`, `kraft`, `affiche`, `atlas`. These are document themes. The app's terracotta/light/dark appearance
 preferences do not belong in `.krono` files.
+
+### Style and pictures
+
+`style` changes the theme's look; every field is optional. `paper`, `ink` and
+`accent` are `#RRGGBB` (keep ink readable on paper), `shadow` is `"hard"`,
+`pattern` is `"strong"`. Use other fields only with values copied from a file the
+user supplied, or listed by the app's `list_styles` tool. Omit `style` unless asked.
+
+An item's `image` also accepts `size` (`medium`, `large`), `position` (`"top"`),
+`shape` (`square`, `circle`, `arch`, `hexagon`, `stamp`), `fit` (`"contain"`),
+`focus` (`top`, `bottom`, `left`, `right`), `frame` (`line`, `photo`), `tint`
+(`gray`, `sepia`, `duo`) and `credit` (author or source).
 
 ### Teaching masks
 

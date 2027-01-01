@@ -98,6 +98,7 @@ export const CONFIRM = {
 /** Les erreurs nomment le correctif (DESIGN.md §9). */
 export const ERRORS = {
   duplicateId: 'les identifiants des éléments et des bandes doivent être uniques',
+  invalidColor: 'une couleur s’écrit #RRGGBB',
   invalidMasks: 'les masques doivent référencer des éléments existants sans doublons',
   notAKronoFile:
     'Ce fichier n’est pas une frise KronoFrise (.krono). Vérifiez le fichier ou importez un export MiCetF.',
@@ -128,6 +129,7 @@ export const DEV = {
   hint: 'Molette pour naviguer, ⌘/Ctrl + molette pour zoomer.',
 } as const;
 
+export const LOOK_NAMES = { pop: 'Pop art', neon: 'Néon', disco: 'Années 70', blueprint: 'Plan d’architecte', illumination: 'Enluminure', candy: 'Bonbon', sea: 'Grand large', riso: 'Deux encres', typewriter: 'Dossier', dusk: 'Crépuscule', manifesto: 'Manifeste', arcade: 'Arcade', deco: 'Art déco', woodblock: 'Estampe', azulejo: 'Faïence', terrazzo: 'Terrazzo', expedition: 'Expédition', street: 'Mur de rue', circus: 'Chapiteau', herbarium: 'Herbier' } as const;
 export const THEME_NAMES = { manuel: 'Manuel scolaire', craie: 'Craie', parchemin: 'Parchemin', journal: 'Journal', officielle: 'Frise officielle', tableau: 'Tableau blanc', cahier: 'Cahier', nuit: 'Nuit étoilée', vase: 'Vase grec', kraft: 'Papier découpé', affiche: 'Affiche', atlas: 'Atlas' } as const;
 export const GREAT_PERIOD_NAMES = ['Préhistoire', 'Antiquité', 'Moyen Âge', 'Époque moderne', 'Époque contemporaine'] as const;
 export const PRESET_LANE_NAME = 'Grandes périodes';

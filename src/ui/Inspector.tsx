@@ -4,24 +4,27 @@
  * une bande, ou les éléments sélectionnés ; il ne décide de rien lui-même :
  * chaque modification est une commande annulable.
  */
-import { useRef, type JSX } from 'react';
+import { type JSX } from 'react';
 import { useStore } from 'zustand';
-import { deleteLane, type ItemPatch } from '../core/commands';
+import { deleteLane, dressDocument, type ItemPatch } from '../core/commands';
 import { greatPeriodsPreset } from '../core/presets';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { FigurePicker } from './FigurePicker';
 import { morph } from './morph';
 import { FIGURES } from './strings';
 import { AxisEditor } from './AxisEditor';
 import { DateField } from './DateField';
-import { Check, Choices, Colors, Field, PanelButton, commit, patchTitleBlock, reportError } from './fields';
+import { Check, Choices, Colors, Field, PanelButton, commit, patchTitleBlock } from './fields';
 import { Icon } from './icons';
-import { importImage } from './images';
+import { BackgroundPanel, ImagePanel } from './ImagePanel';
+import { SavedStyles, StylePanel, surprise } from './StylePanel';
 import { FillPicker } from './FillPicker';
-import { ThemePicker } from './ThemePicker';
+import { LookPicker, ThemePicker } from './ThemePicker';
 import { Worksheet } from './Worksheet';
-import { FILLS, M2, TOOLBAR } from './strings';
+import { FILLS, INSPECTOR, M2, STYLE, TOOLBAR } from './strings';
+import { Segments } from './Segments';
+import { DOCUMENT_TABS, inspectorTabs, ITEM_TABS, showTab, type InspectorTab } from './inspectorTabs';
 import type { Mode } from './mode';
 
 const SHAPES = [
@@ -34,11 +37,10 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
   laneId: string | null; onLane: (id: string | null) => void; fit: () => void;
   mode?: Mode; answerKey?: boolean; onAnswerKey?: (value: boolean) => void;
 }): JSX.Element {
-  const state = useStore(editorStore), doc = state.document;
+  const state = useStore(editorStore), doc = state.document, tabs = useStore(inspectorTabs);
   const items = doc.items.filter((item) => state.selection.includes(item.id));
   const lane = !items.length ? doc.lanes.find((lane) => lane.id === laneId) : undefined;
   const item = items.length === 1 ? items[0] : undefined;
-  const upload = useRef<HTMLInputElement>(null);
   const patch = (patch: ItemPatch) => commit({ name: 'updateItems', label: 'inspectItems', patches: items.map((item) => ({ itemId: item.id, patch })) });
   const back = () => { state.select([]); onLane(null); };
 
@@ -58,14 +60,21 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
     </section>
   </div>;
 
-  if (items.length) return <div className="inspectorContent" key={items.map((i) => i.id).join(',')}>
+  if (items.length) {
+  const lanes = <label className="field"><span>{M2.lane}</span>
+    <select value={items.every((i) => i.laneId === items[0]!.laneId) ? items[0]!.laneId : ''} onChange={(e) => patch({ laneId: e.target.value })}>
+      <option value="" disabled>—</option>
+      {doc.lanes.map((l) => <option key={l.id} value={l.id}>{l.name || M2.unnamedLane}</option>)}
+    </select>
+  </label>;
+  return <div className="inspectorContent" key={items.map((i) => i.id).join(',')}>
     <Header
       title={item ? item.label || M2.item : M2.selectionCount(items.length)}
       badge={item ? (item.kind === 'event' ? M2.event : M2.period) : M2.item}
       onBack={back}
     />
-    {item && <section className="panelSection">
-      <h3>{M2.details}</h3>
+    {item && <Tabs label={INSPECTOR.itemTabs} tabs={ITEM_TABS} value={tabs.item} />}
+    {item && tabs.item === 'content' && <section className="panelSection">
       <Field label={M2.label} value={item.label} onCommit={(label) => patch({ label })} />
       <Field label={M2.description} value={item.description ?? ''} multiline onCommit={(description) => patch({ description: description || null })} />
       {item.kind === 'event' ? <>
@@ -74,56 +83,41 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       </> : <>
         <DateField label={M2.start} value={item.start} onChange={(start) => patch({ start })} />
         <DateField label={M2.end} value={item.end} hint onChange={(end) => patch({ end })} />
+      </>}
+      {lanes}
+    </section>}
+
+    {(!item || tabs.item === 'style') && <section className="panelSection">
+      {!item && <h3>{M2.appearance}</h3>}
+      <Colors value={items[0]!.color} onChange={(color) => patch({ color })} />
+      <FillPicker value={items.every((i) => (i.fillStyle ?? 'tint') === (items[0]!.fillStyle ?? 'tint')) ? (items[0]!.fillStyle ?? 'tint') : null}
+        color={items[0]!.color} theme={documentTheme(doc)} disabled={items.every((i) => i.kind === 'period' && i.shape === 'bracket')}
+        onChange={(fillStyle) => patch({ fillStyle: fillStyle === 'tint' ? null : fillStyle })} />
+      {items.some((i) => i.kind === 'period' && i.shape === 'bracket') && <p>{FILLS.bracketHint}</p>}
+    </section>}
+    {item && tabs.item === 'style' && <section className="panelSection">
+      {item.kind === 'period' && <>
         <Choices label={M2.shape} value={item.shape} options={SHAPES} onChange={(shape) => patch({ shape })} />
         <Check label={M2.fuzzyStart} value={!!item.fuzzyStart} onChange={(fuzzyStart) => patch({ fuzzyStart })} />
         <Check label={M2.fuzzyEnd} value={!!item.fuzzyEnd} onChange={(fuzzyEnd) => patch({ fuzzyEnd })} />
       </>}
+      <Check label={M2.pinned} value={item.pinnedRow !== undefined} onChange={(pinned) => patch({ pinnedRow: pinned ? 0 : null })} />
+      {item.pinnedRow !== undefined && <Field label={M2.row} type="number" value={String(item.pinnedRow + 1)} onCommit={(value) => patch({ pinnedRow: Number(value) - 1 })} />}
     </section>}
+    {item && tabs.item === 'image' && <ImagePanel item={item} doc={doc} />}
 
-    <section className="panelSection">
-      <h3>{M2.appearance}</h3>
-      <Colors value={items[0]!.color} onChange={(color) => patch({ color })} />
-      <FillPicker value={items.every((i) => (i.fillStyle ?? 'tint') === (items[0]!.fillStyle ?? 'tint')) ? (items[0]!.fillStyle ?? 'tint') : null}
-        color={items[0]!.color} theme={themeById(doc.themeId)} disabled={items.every((i) => i.kind === 'period' && i.shape === 'bracket')}
-        onChange={(fillStyle) => patch({ fillStyle: fillStyle === 'tint' ? null : fillStyle })} />
-      {items.some((i) => i.kind === 'period' && i.shape === 'bracket') && <p>{FILLS.bracketHint}</p>}
-    </section>
-
-    <section className="panelSection">
+    {!item && <section className="panelSection">
       <h3>{M2.placement}</h3>
-      <label className="field"><span>{M2.lane}</span>
-        <select value={items.every((i) => i.laneId === items[0]!.laneId) ? items[0]!.laneId : ''} onChange={(e) => patch({ laneId: e.target.value })}>
-          <option value="" disabled>—</option>
-          {doc.lanes.map((l) => <option key={l.id} value={l.id}>{l.name || M2.unnamedLane}</option>)}
-        </select>
-      </label>
-      {item && <>
-        <Check label={M2.pinned} value={item.pinnedRow !== undefined} onChange={(pinned) => patch({ pinnedRow: pinned ? 0 : null })} />
-        {item.pinnedRow !== undefined && <Field label={M2.row} type="number" value={String(item.pinnedRow + 1)} onCommit={(value) => patch({ pinnedRow: Number(value) - 1 })} />}
-      </>}
-      {!item && <p>{M2.multiHint}</p>}
-    </section>
-
-    {item?.kind === 'event' && <section className="panelSection imageField">
-      <h3>{M2.image}</h3>
-      {item.image ? <img src={item.image.src} alt={item.label} /> : <p>{M2.imageHint}</p>}
-      <input hidden type="file" ref={upload} accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-        const file = event.target.files?.[0]; event.target.value = '';
-        const id = item.id, documentId = doc.id;
-        if (file) void importImage(file).then((image) => {
-          const current = editorStore.getState();
-          if (current.document.id === documentId && current.document.items.some((i) => i.id === id)) commit({ name: 'updateItems', label: 'setImage', patches: [{ itemId: id, patch: { image } }] });
-        }).catch(reportError);
-      }} />
-      <div className="row">
-        <PanelButton icon="image" label={item.image ? M2.replaceImage : M2.addImage} onClick={() => upload.current?.click()} />
-        {item.image && <PanelButton icon="trash" danger label={M2.removeImage} onClick={() => patch({ image: null })} />}
-      </div>
+      {lanes}
+      <p>{M2.multiHint}</p>
     </section>}
   </div>;
+  }
 
   return <div className="inspectorContent">
     <header className="panelHeader"><h2>{M2.document}</h2></header>
+    <Tabs label={INSPECTOR.documentTabs} tabs={DOCUMENT_TABS} value={tabs.document} />
+    {tabs.document === 'frise' && <>
     <section className="panelSection">
       <Field label={M2.title} value={doc.meta.title} onCommit={(title) => commit({ name: 'setTitle', title })} />
       <Field label={M2.author} value={doc.meta.author ?? ''} onCommit={(author) => commit({ name: 'setAuthor', author: author || null })} />
@@ -148,19 +142,40 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
     </section>
     <section className="panelSection" data-guide="figure">
       <h3>{FIGURES.title}</h3>
-      <FigurePicker value={doc.figure} theme={themeById(doc.themeId)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
+      <FigurePicker value={doc.figure} theme={documentTheme(doc)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
+    </section>
+    </>}
+    {tabs.document === 'look' && <>
+    <section className="panelSection" data-guide="looks">
+      <h3>{STYLE.looks}</h3>
+      <p>{STYLE.looksHint}</p>
+      <LookPicker doc={doc} onChange={(look) => morph(() => commit(dressDocument(look.themeId, look.style)))} />
+      <PanelButton icon="theme" label={STYLE.surprise} onClick={surprise} />
+      <StylePanel doc={doc} />
+      <SavedStyles doc={doc} />
     </section>
     <section className="panelSection" data-guide="theme">
       <h3>{M2.theme}</h3>
-      <ThemePicker value={doc.themeId} onChange={(themeId) => morph(() => commit({ name: 'setTheme', themeId }))} />
+      <ThemePicker value={doc.themeId} onChange={(themeId) => morph(() => commit(dressDocument(themeId)))} />
+      {doc.style !== undefined && <p>{STYLE.themeHint}</p>}
     </section>
+    <BackgroundPanel doc={doc} />
+    </>}
+    {tabs.document === 'axis' && <>
+      <AxisEditor axis={doc.axis} />
     <section className="panelSection">
       <h3>{M2.preset}</h3>
       <p>{M2.presetHint}</p>
       <PanelButton icon="preset" label={M2.presetAction} onClick={() => { commit(greatPeriodsPreset(doc)); fit(); }} />
     </section>
-    <AxisEditor axis={doc.axis} />
+    </>}
   </div>;
+}
+
+function Tabs({ label, tabs, value }: { label: string; tabs: readonly InspectorTab[]; value: InspectorTab }): JSX.Element {
+  return <Segments className="tabs" label={label}>
+    {tabs.map((tab) => <button key={tab} type="button" aria-pressed={tab === value} onClick={() => showTab(tab)}>{INSPECTOR[tab]}</button>)}
+  </Segments>;
 }
 
 function Header({ title, badge, onBack }: { title: string; badge: string; onBack: () => void }): JSX.Element {

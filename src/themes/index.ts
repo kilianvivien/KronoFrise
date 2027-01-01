@@ -1,5 +1,5 @@
 import { THEME_NAMES } from '../shared/strings';
-import type { BackdropId } from './backdrop';
+import type { BackdropId, Colorway, ImageTint, Marker } from '../core/types';
 import { DEFAULT_FACE, type FaceId } from '../shared/faces';
 /**
  * Thèmes — données pures (PLAN.md §3.4). Un thème décrit l'apparence du
@@ -56,6 +56,22 @@ export interface Theme {
   backdrop?: BackdropId;
   /** couleur propre au motif */
   ornament?: string;
+  /** absent : les couleurs de la palette telles quelles */
+  colorway?: Colorway;
+  /** repère d'un événement ; absent : la pastille */
+  marker?: Marker;
+  /** grossissement du repère ; absent : 1 */
+  markerScale?: number;
+  /** motif du papier appuyé */
+  strongPattern?: boolean;
+  /** image derrière la frise, déjà pâlie */
+  photo?: { src: string; opacity: number; tint?: ImageTint; inks?: readonly [string, string] };
+  /** ombre portée franche, décalée, dans l'encre de l'axe */
+  shadow?: boolean;
+  /** fonte du titre ; absente : celle du document */
+  titleFace?: FaceId;
+  /** réglages personnels (themes/style.ts) : le papier n'est plus celui que le thème connaissait */
+  custom?: boolean;
 }
 
 export const MANUEL_SCOLAIRE: Theme = {

@@ -4,7 +4,7 @@ import type { FigureId, KronoDocument } from '../core/types';
 import { buildFigure, type Box } from '../figures';
 import { between, focusOn, overviewOf } from '../figures/view';
 import { FigureView } from '../renderer/FigureView';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { canvasMeasurer } from './measureText';
 import { easeCamera } from './presentationCamera';
 import styles from './Presentation.module.css';
@@ -31,7 +31,7 @@ export function FigureStage({ doc, figureId, current, visible, size, duration }:
     return () => cancelAnimationFrame(frame);
   }, [target, duration]);
   const appear = useMemo(() => visible === null ? undefined : new Map(figure.items.map((item) => [item.id, visible.has(item.id) ? 1 : 0])), [figure, visible]);
-  return <FigureView figure={figure} title={doc.meta.title} theme={themeById(doc.themeId)} view={view} style={{ width: '100%', height: '100%' }} {...(appear ? { appear } : {})}>
+  return <FigureView figure={figure} title={doc.meta.title} theme={documentTheme(doc)} view={view} style={{ width: '100%', height: '100%' }} {...(appear ? { appear } : {})}>
     {box && <rect className={styles.highlight} x={box.x - 4} y={box.y - 4} width={box.width + 8} height={box.height + 8} rx={8} />}
   </FigureView>;
 }

@@ -1,3 +1,4 @@
+import { keys } from './keys';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_IDS, commandForKey, shortcutLabel, spec, type KeyLike } from './commands';
 
@@ -49,15 +50,29 @@ describe('registre des commandes', () => {
   });
 
   it('écrit les raccourcis comme les infobulles d’avant le registre', () => {
-    expect(shortcutLabel('edit.undo')).toBe('⌘Z');
-    expect(shortcutLabel('edit.redo')).toBe('⇧⌘Z');
-    expect(shortcutLabel('file.saveAs')).toBe('⇧⌘S');
+    expect(shortcutLabel('edit.undo', true)).toBe('⌘Z');
+    expect(shortcutLabel('edit.redo', true)).toBe('⇧⌘Z');
+    expect(shortcutLabel('edit.redo', false)).toBe('Ctrl+Maj+Z');
+    expect(shortcutLabel('file.saveAs', true)).toBe('⇧⌘S');
     expect(shortcutLabel('edit.delete')).toBe('⌫');
     expect(shortcutLabel('tool.navigate')).toBe('Échap');
     expect(shortcutLabel('tool.event')).toBe('E');
-    expect(shortcutLabel('view.zoomOut')).toBe('⌘−');
-    expect(shortcutLabel('view.zoomIn')).toBe('⌘+');
-    expect(shortcutLabel('view.inspector')).toBe('⌘2');
+    expect(shortcutLabel('view.zoomOut', true)).toBe('⌘−');
+    expect(shortcutLabel('view.zoomIn', true)).toBe('⌘+');
+    expect(shortcutLabel('view.inspector', true)).toBe('⌘2');
     expect(shortcutLabel('mode.edit')).toBeUndefined();
   });
+});
+
+describe('raccourcis de l’application de bureau', () => {
+  it('ne valent que là : un navigateur garde ⌘N et ⌘P', () => {
+    expect(commandForKey(key('n', { mod: true }))).toBeNull();
+    expect(commandForKey(key('n', { mod: true }), true)).toBe('file.new');
+    expect(commandForKey(key('p', { mod: true }), true)).toBe('file.print');
+  });
+});
+
+it('écrit les touches du clavier qu’on a', () => {
+  expect(keys('⌘ + molette, ⇧⌘S, ⌘E, ⌥ en glissant', false)).toBe('Ctrl + molette, Ctrl+Maj+S, Ctrl+E, Alt en glissant');
+  expect(keys('⇧⌘S', true)).toBe('⇧⌘S');
 });

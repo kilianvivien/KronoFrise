@@ -32,7 +32,7 @@ export function SharedView({ start, onEdit }: { start: ShareStart; onEdit: () =>
   const { zoom, pan, setZoom, setPan, glide } = useCamera();
   const [width, setWidth] = useState(800);
   const insets = useMemo(() => fitInsets(doc, width, canvasMeasurer), [doc, width]);
-  useEffect(() => { platform().setWindowState({ title: doc.meta.title, edited: false }); }, [doc.meta.title]);
+  useEffect(() => { platform().setWindowState({ title: doc.meta.title, edited: false, file: null }); }, [doc.meta.title]);
   const item = selection.length === 1 ? doc.items.find((candidate) => candidate.id === selection[0]) : undefined;
   const back = (): void => setMode('view');
 

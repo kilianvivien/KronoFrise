@@ -14,6 +14,9 @@
 }
 .toolbarContent { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); min-width: 0; }
 .desktopCommands { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
+/* macOS : la barre d'outils est la barre de titre, et laisse la place des trois
+   boutons. En plein écran ils disparaissent, la place revient. */
+:global(:root[data-shell=darwin]:not([data-fullscreen=true])) .toolbar { padding-left: 88px; }
 .inspectorToggle { display: flex; align-items: center; }
 .separator { flex: 0 0 1px; height: 18px; margin: 0 var(--space-2); background: var(--hairline); }
 .spacer { flex: 1; }
@@ -75,9 +78,10 @@
   content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; z-index: 30; transform: translateX(-50%);
   padding: 4px var(--space-2); white-space: nowrap; pointer-events: none;
   color: var(--on-accent); background: var(--tooltip-bg); border-radius: 6px; font-size: var(--fs-caption); font-weight: 400; letter-spacing: 0;
-  opacity: 0; transition: opacity var(--motion-ui) var(--ease-ui);
+  opacity: 0; translate: 0 -4px; transition: opacity var(--motion-ui) var(--ease-ui), translate var(--motion-camera) var(--ease-spring);
 }
-.tip:hover::after, .tip:focus-visible::after { opacity: 1; transition-delay: 350ms; }
+.tip:hover::after, .tip:focus-visible::after { opacity: 1; translate: none; transition-delay: 350ms; }
+.tipAbove::after { translate: 0 4px; }
 .tip:disabled::after { content: none; }
 .tipEnd::after { left: auto; right: 0; transform: none; }
 .tipAbove::after { top: auto; bottom: calc(100% + 8px); }
@@ -105,9 +109,9 @@
 .canvas:focus-visible { box-shadow: 0 0 0 2px var(--accent), var(--shadow-sheet); }
 .canvas[data-tool=event], .canvas[data-tool=period] { cursor: crosshair; }
 .canvas [data-item-id] { cursor: grab; }
-.canvas [data-item-id], .selection { transition: opacity var(--motion-camera) var(--ease-ui); }
+.canvas [data-item-id], .selection { transition: opacity var(--motion-camera) var(--ease-ui), translate var(--motion-camera) var(--ease-camera); }
 /* Un élément créé, ou rétabli, arrive en fondu : on voit où. */
-@starting-style { .canvas [data-item-id], .canvas .selection { opacity: 0; } }
+@starting-style { .canvas [data-item-id] { opacity: 0; translate: 0 8px; } .canvas .selection { opacity: 0; } }
 .canvas[data-dragging=true] [data-item-id] { transition: none; }
 .canvas [data-item-id] > rect { transition: stroke-width var(--motion-ui) var(--ease-ui); }
 .canvas [data-item-id]:hover > rect { stroke-width: 1.5px; }
@@ -170,6 +174,11 @@
 /* ---- notification : confirmation discrète, erreur explicite ---- */
 .notification { composes: appear from global; position: fixed; right: var(--space-4); bottom: 54px; z-index: 40; display: flex; align-items: center; gap: var(--space-3); max-width: min(480px, calc(100vw - 32px)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--field-bg); border: 1px solid var(--hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-popover); }
 .notification > span { flex: 1; }
+.notification { transition: opacity var(--motion-ui) var(--ease-ui), transform 320ms var(--ease-spring); }
+@starting-style { .notification { opacity: 0; transform: translateY(20px) scale(.96); } }
+/* « Enregistré » se coche sous les yeux. */
+.status svg :global([data-gesture=draw]) { stroke-dasharray: 1; animation: written 420ms var(--ease-camera); }
+@keyframes written { from { stroke-dashoffset: 1; } }
 .notification > svg { flex: 0 0 16px; color: var(--accent); }
 .notification[data-kind=error] { border-color: var(--danger); }
 .notification[data-kind=error] > svg { color: var(--danger); }
@@ -182,6 +191,10 @@
 .fitted { width: auto; max-width: calc(100vw - 32px); }
 @starting-style { .dialog::backdrop { opacity: 0; } }
 .dialogActions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
+
+/* La boîte arrive d'un peu plus loin que les petits panneaux ; le fond se voile. */
+.dialog { transition: opacity var(--motion-ui) var(--ease-ui), transform 320ms var(--ease-camera); }
+@starting-style { .dialog { opacity: 0; transform: translateY(16px) scale(.965); } }
 
 /* ---- barre étroite : les commandes cachées restent mesurables ---- */
 .toolbar .overflowTrigger { display: none; }

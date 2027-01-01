@@ -79,6 +79,21 @@ export function spiralTrack(cx: number, cy: number, r0: number, pitch: number, t
   return sampled(length, at, (from, to) => every(from, to));
 }
 
+/** Une courbe `y = f(x)` de gauche à droite, parcourue à longueur constante. */
+export function curveTrack(from: number, to: number, f: (x: number) => number): Track {
+  const steps = Math.max(2, Math.ceil((to - from) / 3)), dx = (to - from) / steps, lengths = [0];
+  for (let i = 1; i <= steps; i++) lengths.push(lengths[i - 1]! + Math.hypot(dx, f(from + i * dx) - f(from + (i - 1) * dx)));
+  const length = lengths[steps]!;
+  const at = (s: number): TrackPoint => {
+    const wanted = Math.max(0, Math.min(length, s));
+    let low = 0, high = steps;
+    while (high - low > 1) { const middle = (low + high) >> 1; if (lengths[middle]! <= wanted) low = middle; else high = middle; }
+    const x = from + (low + (wanted - lengths[low]!) / (lengths[high]! - lengths[low]!)) * dx;
+    return { x, y: f(x), angle: Math.atan2(f(x + 0.5) - f(x - 0.5), 1) };
+  };
+  return sampled(length, at, (a, b) => every(a, b));
+}
+
 export function polyline(points: readonly (readonly [number, number])[]): string {
   return `M ${points.map(([x, y]) => `${x} ${y}`).join(' L ')}`;
 }

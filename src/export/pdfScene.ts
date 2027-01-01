@@ -10,31 +10,33 @@
  * replié en « XVIIe » à l'export (docs/spec-gaps.md §8).
  */
 import {
-  appendBezierCurve, clip, closePath, degrees, endPath, lineTo, moveTo,
+  appendBezierCurve, clip, closePath, endPath, lineTo, moveTo,
   LineCapStyle, popGraphicsState, pushGraphicsState, rgb,
   type PDFFont, type PDFImage, type PDFPage,
 } from 'pdf-lib';
 import {
   TICK_LABEL_GAP, TICK_MAJOR_HEIGHT, TICK_MINOR_HEIGHT,
-  CANVAS_PADDING, EVENT_DOT_SIZE, EVENT_IMAGE_SIZE, ROW_GAP,
-  TITLE_FONT_SIZE, TITLE_META_SIZE, TITLE_SUBTITLE_SIZE,
+  CANVAS_PADDING, EVENT_DOT_SIZE,
+  TITLE_META_SIZE, TITLE_SUBTITLE_SIZE,
 } from '../layout/metrics';
 import type { SceneEvent, SceneGraph, ScenePeriod, SceneTitle } from '../layout/scene';
 import { fillPaint, gradientPaint } from '../renderer/FillPattern';
 import {
   arrowPath, bracketPath, CHIP_PADDING_X,
-  chipDateBaseline, chipLabelBaseline, CONNECTOR_OPACITY, coupureStrokes,
-  ARROW_HEAD, gradientLayers, LANE_COLOR_OPACITY, LANE_NAME_BASELINE, leftRoundedPath, MASK_BASELINE_DROP, patternTile,
+  chipDateBaseline, chipLabelBaseline, labelRows, periodLabelBaseline, CONNECTOR_OPACITY, coupureStrokes,
+  ARROW_HEAD, castsShadow, gradientLayers, LANE_COLOR_OPACITY, LANE_NAME_BASELINE, leftRoundedPath, MASK_BASELINE_DROP, patternTile,
   PERIOD_LABEL_PADDING, STRIPE_OPACITY,
 } from '../renderer/shapes';
 // Le calage des libellés en bord de canevas appartient à la mise en page :
 // c'est elle qui a écarté ceux qui se recouvriraient une fois calés.
 import { clampTickLabelX, tickAnchor } from '../layout/ticks';
-import { themeColors } from '../renderer/themeColors';
+import { patternInk, themeColors } from '../renderer/themeColors';
 import { FS_CAPTION, FS_UI } from '../renderer/style';
 import type { Theme } from '../themes';
-import { toRgb01 } from '../ui/tokenValues';
+import { resolveToken, toRgb01 } from '../ui/tokenValues';
 import { mix } from '../shared/palette';
+import { markerPath, SHADOW_OFFSET, type ImageMark } from '../shared/marks';
+import { drawMarks } from './pdfMarks';
 
 /** Repère : la scène est en pixels, l'origine en haut à gauche ; le PDF non. */
 export interface Frame {
@@ -50,6 +52,8 @@ export interface PdfContext {
   frame: Frame;
   font: PDFFont;
   bold: PDFFont;
+  /** fonte du titre ; la même que `bold` quand le style n'en choisit pas */
+  title: PDFFont;
   theme: Theme;
   /** images déjà incorporées, par source */
   images: Map<string, PDFImage>;
@@ -78,6 +82,7 @@ interface TextOptions {
   size: number;
   color: string;
   bold?: boolean;
+  title?: boolean;
   /** ancrage horizontal, comme `text-anchor` en SVG */
   anchor?: 'start' | 'middle' | 'end';
   opacity?: number;
@@ -85,7 +90,7 @@ interface TextOptions {
 
 function drawText(context: PdfContext, text: string, px: number, py: number, options: TextOptions): void {
   const { frame } = context;
-  const font = options.bold === true ? context.bold : context.font;
+  const font = options.title === true ? context.title : options.bold === true ? context.bold : context.font;
   const size = options.size * frame.scale;
   const safe = toPdfText(text);
   const width = font.widthOfTextAtSize(safe, size);
@@ -141,7 +146,7 @@ export function drawPath(context: PdfContext, path: string, options: ShapeOption
     scale: frame.scale,
     ...(options.fill === undefined || options.fill === 'transparent' ? { color: undefined } : { color: color(options.fill) }),
     // `scale` s'applique déjà au trait : le multiplier ici l'amincissait deux fois.
-    ...(options.stroke === undefined ? { borderWidth: 0 } : { borderColor: color(options.stroke), borderWidth: options.lineWidth ?? 1 }),
+    ...(options.stroke === undefined || options.lineWidth === 0 ? { borderWidth: 0 } : { borderColor: color(options.stroke), borderWidth: options.lineWidth ?? 1 }),
     ...(options.dash === undefined ? {} : { borderDashArray: [...options.dash] }),
     ...(options.round === true ? { borderLineCap: LineCapStyle.Round } : {}),
     ...(options.opacity === undefined ? {} : { opacity: options.opacity, borderOpacity: options.opacity }),
@@ -335,7 +340,7 @@ export function drawScene(context: PdfContext, scene: SceneGraph): void {
 function drawTitleBlock(context: PdfContext, title: SceneTitle): void {
   const anchor = title.anchor === 'middle' ? 'middle' : 'start';
   drawText(context, title.title, title.x, title.titleY, {
-    size: TITLE_FONT_SIZE, color: context.theme.axisInk, bold: true, anchor,
+    size: title.size, color: context.theme.axisInk, title: true, anchor,
   });
   if (title.subtitle !== undefined && title.subtitleY !== undefined) {
     drawText(context, title.subtitle, title.x, title.subtitleY, {
@@ -390,6 +395,9 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
       : roundedRectPath(period.x0, period.y, width, period.height, theme.shape.bar);
     const patterned = period.fillStyle !== undefined && patternTile(period.fillStyle) !== undefined;
     const gradient = period.fillStyle === 'gradient' && !masked;
+    if (castsShadow(theme, period.fillStyle) && !period.fuzzyStart && !period.fuzzyEnd) drawPath(context, period.shape === 'arrow'
+      ? arrowPath(period.x0 + SHADOW_OFFSET, period.y + SHADOW_OFFSET, width, period.height)
+      : roundedRectPath(period.x0 + SHADOW_OFFSET, period.y + SHADOW_OFFSET, width, period.height, theme.shape.bar), { fill: theme.axisInk });
     if (gradient) {
       const { from, to } = gradientPaint(period.color, theme);
       drawGradient(context, path, { x: period.x0, y: period.y, width, height: period.height }, from, to, {
@@ -401,28 +409,23 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
       ...(gradient ? {} : patterned || fill === 'transparent'
         ? { fill: masked ? theme.paper : themeColors(period.color, theme).fill }
         : { fill }),
-      stroke, lineWidth: theme.shape.stroke, ...(dash ? { dash } : {}),
+      stroke, lineWidth: masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke, ...(dash ? { dash } : {}),
     });
     if (patterned && !masked) {
       const box = { x: period.x0, y: period.y, width, height: period.height };
-      drawPattern(context, box, period.fillStyle as string, base,
+      drawPattern(context, box, period.fillStyle as string, patternInk(period.color, theme),
         period.shape === 'arrow' ? { kind: 'arrow', ...box } : { kind: 'rounded', ...box, radius: theme.shape.bar });
     }
   }
 
-  const centerY = period.y + period.height / 2 + 4;
-  if (period.shape === 'bracket') {
-    const left = (period.x0 + period.x1 - period.labelWidth) / 2;
-    if (period.maskLabel === true) drawMaskLine(context, left, period.y - 4, period.labelWidth);
-    else drawText(context, period.label, (period.x0 + period.x1) / 2, period.y - 4, { size: FS_UI, color: text, bold: true, anchor: 'middle' });
-    return;
+  if (period.picture) drawPicture(context, period.picture, base);
+  const centerY = period.y + period.height / 2 + 4, bracket = period.shape === 'bracket';
+  const centred = bracket || period.labelInside, labelX = bracket ? (period.x0 + period.x1) / 2 : period.labelX;
+  for (const row of labelRows(period, periodLabelBaseline(period))) {
+    if (period.maskLabel === true) drawMaskLine(context, centred ? labelX - period.labelWidth / 2 : labelX, row.y, period.labelWidth);
+    else drawText(context, row.text, labelX, row.y, { size: FS_UI, color: text, bold: true, anchor: centred ? 'middle' : 'start' });
   }
-  const labelLeft = period.labelInside ? period.labelX - period.labelWidth / 2 : period.labelX;
-  if (period.maskLabel === true) drawMaskLine(context, labelLeft, centerY, period.labelWidth);
-  else drawText(context, period.label, period.labelX, centerY, {
-    size: FS_UI, color: text, bold: true, anchor: period.labelInside ? 'middle' : 'start',
-  });
-  if (period.labelInside && period.showDates) {
+  if (!bracket && period.labelInside && period.showDates) {
     if (period.maskDate === true) drawMaskLine(context, period.x1 - PERIOD_LABEL_PADDING - period.datesWidth, centerY, period.datesWidth);
     else drawText(context, period.datesLabel, period.x1 - PERIOD_LABEL_PADDING, centerY, {
       size: FS_CAPTION, color: text, anchor: 'end',
@@ -438,12 +441,13 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
   const base = paint.base;
   const fill = masked ? theme.paper : paint.fill;
   const text = masked ? themeColors(event.color, theme).onPaper : paint.text;
-  const hasImage = event.imageSrc !== undefined;
-  const textLeft = event.chip.x + CHIP_PADDING_X + (hasImage ? EVENT_IMAGE_SIZE + ROW_GAP : 0);
+  const hasImage = event.picture !== undefined;
+  const area = event.textBox ?? event.chip, textLeft = area.x + CHIP_PADDING_X;
 
   const patterned = event.fillStyle !== undefined && patternTile(event.fillStyle) !== undefined;
   const gradient = event.fillStyle === 'gradient' && !masked;
   const chipRadius = hasImage ? theme.shape.card : theme.shape.chip;
+  if (castsShadow(theme, event.fillStyle)) drawRect(context, event.chip.x + SHADOW_OFFSET, event.chip.y + SHADOW_OFFSET, event.chip.width, event.chip.height, { fill: theme.axisInk, radius: chipRadius });
   if (gradient) {
     const { from, to } = gradientPaint(event.color, theme);
     drawGradient(
@@ -458,40 +462,36 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
       ? { fill: masked ? theme.paper : themeColors(event.color, theme).fill }
       : { fill }),
     stroke: masked ? 'var(--ink-faint)' : base,
-    lineWidth: theme.shape.stroke,
+    lineWidth: masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke,
     radius: chipRadius,
     ...(masked ? { dash: [3, 3] } : {}),
   });
   if (patterned && !masked) {
-    drawPattern(context, { x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height }, event.fillStyle as string, base,
+    drawPattern(context, { x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height }, event.fillStyle as string, patternInk(event.color, theme),
       { kind: 'rounded', x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height, radius: chipRadius });
   }
 
-  const image = event.imageSrc === undefined ? undefined : context.images.get(event.imageSrc);
-  if (image !== undefined) {
-    const { frame } = context;
-    context.page.drawImage(image, {
-      x: x(frame, event.chip.x + ROW_GAP),
-      y: y(frame, event.chip.y + ROW_GAP + EVENT_IMAGE_SIZE),
-      width: EVENT_IMAGE_SIZE * frame.scale,
-      height: EVENT_IMAGE_SIZE * frame.scale,
-      rotate: degrees(0),
-    });
+  if (event.picture) drawPicture(context, event.picture, base);
+
+  const rows = labelRows(event, chipLabelBaseline(area.y, area.height, event.showDate, event.labelLines?.length));
+  for (const row of rows) {
+    if (event.maskLabel === true) drawMaskLine(context, textLeft, row.y, event.labelWidth);
+    else drawText(context, row.text, textLeft, row.y, { size: FS_UI, color: text });
   }
 
-  const labelY = chipLabelBaseline(event.chip.y, event.chip.height, event.showDate);
-  if (event.maskLabel === true) drawMaskLine(context, textLeft, labelY, event.labelWidth);
-  else drawText(context, event.label, textLeft, labelY, { size: FS_UI, color: text });
-
   if (event.showDate) {
-    const dateY = chipDateBaseline(event.chip.y);
+    const dateY = chipDateBaseline(area.y, rows.length);
     if (event.maskDate === true) drawMaskLine(context, textLeft, dateY, event.dateWidth);
     else drawText(context, event.dateLabel, textLeft, dateY, {
       size: FS_CAPTION, color: text, ...(!masked && event.fillStyle === 'solid' ? {} : { opacity: 0.7 }),
     });
   }
 
-  drawCircle(context, event.x, event.dotY, EVENT_DOT_SIZE / 2, { fill: base, stroke: theme.paper, lineWidth: 1.5 });
+  drawPath(context, markerPath(theme.marker ?? 'dot', event.x, event.dotY, (EVENT_DOT_SIZE / 2) * (theme.markerScale ?? 1)), { fill: base, stroke: theme.paper, lineWidth: 1.5 });
+}
+
+function drawPicture(context: PdfContext, mark: ImageMark, base: string): void {
+  drawMarks(context, [{ ...mark, inks: [base, resolveToken(context.theme.paper)], ...(mark.stroke === undefined ? {} : { stroke: base }) }]);
 }
 
 function drawConnector(context: PdfContext, event: SceneEvent): void {

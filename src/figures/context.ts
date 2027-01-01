@@ -4,13 +4,14 @@ import { chronological, itemEnd, itemSpan, itemStart, maskOf } from '../core/doc
 import type { Item, KronoDocument } from '../core/types';
 import { titleBlock } from '../layout/layout';
 import { approximateMeasurer, cachedMeasurer, foldForFace, forFace, tabular, type Measurer } from '../layout/measure';
-import { TITLE_FONT_SIZE, TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
-import { themeColors, type ThemeColors } from '../renderer/themeColors';
+import { TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
+import { patternInk, themeColors, type ThemeColors } from '../renderer/themeColors';
 import { contrastText } from '../shared/palette';
 import { coupureStrokes } from '../renderer/shapes';
 import { BLANK_NAME } from '../shared/strings';
-import { n, rectPath, type Mark } from '../shared/marks';
-import { themeById, type Theme } from '../themes';
+import { framed, markerPath, n, rectPath, SHADOW_OFFSET, type Mark } from '../shared/marks';
+import type { Theme } from '../themes';
+import { documentTheme } from '../themes/style';
 import { resolveToken } from '../ui/tokenValues';
 import { polyline, type Track } from './track';
 
@@ -62,7 +63,7 @@ export const SMALL = 11;
 const LEADING = 1.25;
 
 export function createContext(doc: KronoDocument, options: FigureOptions): Context {
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const measurer = cachedMeasurer(forFace(options.measurer ?? approximateMeasurer, theme.face));
   const text = (value: string): string => foldForFace(value, theme.face);
   const hidden = new Set(doc.lanes.filter((lane) => lane.collapsed === true).map((lane) => lane.id));
@@ -106,6 +107,17 @@ export function wrap(context: Context, value: string, size: number, bold: boolea
   return lines;
 }
 
+/** Le repère d'un événement sur l'axe, à la forme choisie pour la frise. */
+export function marker(context: Context, x: number, y: number, r: number, fill: string): Mark {
+  const { marker: shape = 'dot', markerScale = 1 } = context.theme, style = { fill, stroke: context.paper, width: 1.5 };
+  return shape === 'dot' ? { kind: 'circle', x, y, r: n(r * markerScale), ...style } : { kind: 'path', d: markerPath(shape, x, y, r * markerScale), ...style };
+}
+
+/** L'ombre franche d'une carte, quand le style en demande une. */
+export function shadow(context: Context, x: number, y: number, width: number, height: number, radius: number): Mark[] {
+  return context.theme.shadow === true ? [{ kind: 'path', d: rectPath(x + SHADOW_OFFSET, y + SHADOW_OFFSET, width, height, radius), fill: context.ink }] : [];
+}
+
 /** La ligne à compléter d'une fiche élève. */
 export function blank(x: number, y: number, width: number, color: string): Mark {
   return { kind: 'path', d: `M ${n(x)} ${n(y)} H ${n(x + width)}`, stroke: color, width: 1.25, dash: [1.5, 3] };
@@ -114,12 +126,14 @@ export function blank(x: number, y: number, width: number, color: string): Mark 
 export interface Card { width: number; height: number; draw(x: number, y: number): Mark[] }
 export interface CardOptions { maxWidth: number; lines?: number; description?: number; image?: boolean; number?: number; plain?: boolean }
 
+const PICTURES = { small: 36, medium: 60, large: 96 } as const;
 /** L'étiquette d'un élément : libellé, dates, et selon la place image et description. */
 export function makeCard(context: Context, entry: Entry, { maxWidth, lines = 2, description = 0, image = true, number, plain = false }: CardOptions): Card {
   const { colors, item, hideLabel, hideDate } = entry, { shape } = context.theme;
   const padX = plain ? 0 : 9, padY = plain ? 0 : 6, disc = number === undefined ? 0 : 24;
-  const picture = image && item.kind === 'event' ? item.image?.src : undefined;
-  const side = picture === undefined ? 0 : 44;
+  const picture = image ? item.image : undefined, px = picture === undefined ? 0 : PICTURES[picture.size ?? 'small'];
+  // Une grande image ne laisserait plus de place au texte : elle passe au-dessus.
+  const above = picture !== undefined && (picture.position === 'top' || picture.size === 'large'), side = px === 0 || above ? 0 : px + 8, lift = above ? px + 6 : 0;
   const inner = maxWidth - padX * 2 - side - disc;
   const label = hideLabel ? [] : wrap(context, entry.label, LABEL, true, inner, lines);
   const text = description > 0 && !hideLabel ? wrap(context, context.text(item.description ?? ''), SMALL, false, inner, description) : [];
@@ -128,21 +142,25 @@ export function makeCard(context: Context, entry: Entry, { maxWidth, lines = 2, 
     hideLabel ? blankWidth : 0, ...label.map((line) => context.width(line, LABEL, true)),
     hideDate ? 70 : context.width(entry.dates, SMALL), ...text.map((line) => context.width(line, SMALL)));
   const labelHeight = Math.max(1, label.length) * LABEL * LEADING, line = SMALL * 1.35;
-  const height = Math.max(labelHeight + line + (text.length > 0 ? 3 + text.length * line : 0) + padY * 2, side === 0 ? 0 : 36 + padY * 2);
-  const width = Math.ceil(content + padX * 2 + side + disc);
+  const block = labelHeight + line + (text.length > 0 ? 3 + text.length * line : 0);
+  const height = Math.max(lift + block + padY * 2, side === 0 ? 0 : px + padY * 2);
+  const width = Math.ceil(Math.max(content, above ? Math.min(px * 1.3, inner) : 0) + padX * 2 + side + disc);
   const inkOn = plain ? context.ink : colors.text;
   return {
     width, height,
     draw(x, y) {
       const marks: Mark[] = [];
-      if (!plain) marks.push({ kind: 'path', d: rectPath(x, y, width, height, side > 0 || text.length > 0 ? shape.card : shape.chip), fill: colors.fill, stroke: colors.base, width: shape.stroke });
+      const radius = px > 0 || text.length > 0 ? shape.card : shape.chip;
+      if (!plain) marks.push(...shadow(context, x, y, width, height, radius), { kind: 'path', d: rectPath(x, y, width, height, radius), fill: colors.fill, stroke: colors.base, width: shape.stroke });
       if (number !== undefined) marks.push(...numberDisc(context, entry, number, x + padX + 9, y + padY + 8));
-      if (picture !== undefined) marks.push({ kind: 'image', x: x + padX + disc, y: y + padY, width: 36, height: 36, src: picture, radius: 4 });
+      if (picture !== undefined) marks.push(framed(picture, x + padX + disc, y + padY, above ? width - padX * 2 - disc : px, px, { color: colors.base, radius: 4, inks: [colors.base, context.paper] }));
       const left = x + padX + disc + side;
-      let baseline = y + padY + LABEL;
+      // Contre une image plus haute que lui, le texte se centre ; une petite vignette le garde en haut.
+      const textTop = y + padY + lift + (side > 0 && picture?.size !== undefined ? Math.max(0, (px - block) / 2) : 0);
+      let baseline = textTop + LABEL;
       if (hideLabel) marks.push(blank(left, baseline, blankWidth, inkOn));
       for (const row of label) { marks.push({ kind: 'text', x: n(left), y: n(baseline), text: row, size: LABEL, color: inkOn, bold: true }); baseline += LABEL * LEADING; }
-      baseline = y + padY + labelHeight + SMALL * 0.95;
+      baseline = textTop + labelHeight + SMALL * 0.95;
       if (hideDate) marks.push(blank(left, baseline, 70, inkOn));
       else marks.push({ kind: 'text', x: n(left), y: n(baseline), text: entry.dates, size: SMALL, color: inkOn, opacity: 0.85 });
       baseline += line + 3;
@@ -239,10 +257,10 @@ export function strip(context: Context, entry: Entry, track: Track, from: number
     for (let s = a + 6; s < b - 4; s += 8) {
       const { x, y, angle } = track.at(s), half = thickness / 2 - 1.5, lean = style === 'hatch' || style === 'crosshatch' ? 3 : 0;
       const point = (o: number, along: number): string => `${n(x + Math.sin(angle) * o + Math.cos(angle) * along)} ${n(y - Math.cos(angle) * o + Math.sin(angle) * along)}`;
-      if (style === 'dots') marks.push({ kind: 'circle', x: n(x + Math.sin(angle) * (offset + half * 0.55)), y: n(y - Math.cos(angle) * (offset + half * 0.55)), r: 1, fill: colors.base });
+      if (style === 'dots') marks.push({ kind: 'circle', x: n(x + Math.sin(angle) * (offset + half * 0.55)), y: n(y - Math.cos(angle) * (offset + half * 0.55)), r: 1, fill: patternInk(item.color, context.theme) });
       else d += `M ${point(offset - half, -lean)} L ${point(offset + half, lean)} `;
     }
-    if (d !== '') marks.push({ kind: 'path', d, stroke: colors.base, width: 0.8, opacity: 0.5 });
+    if (d !== '') marks.push({ kind: 'path', d, stroke: patternInk(item.color, context.theme), width: 0.8, opacity: 0.5 });
   }
   return marks;
 }
@@ -263,7 +281,15 @@ export function stripLabel(context: Context, entry: Entry, track: Track, from: n
   const flipped = Math.cos(track.at(middle).angle) < -0.01;
   // La ligne de base passe un tiers de corps sous le milieu des lettres.
   const baseline = offset + (flipped ? 1 : -1) * LABEL * 0.35;
-  const points = track.points(Math.max(0, middle - width / 2 - 6), Math.min(track.length, middle + width / 2 + 6), baseline);
+  const along = (half: number): [number, number][] => track.points(Math.max(0, middle - half), Math.min(track.length, middle + half), baseline);
+  let points = along(width / 2 + 6);
+  // À l'intérieur d'un virage, la ligne décalée est plus courte que la piste : sans marge, le nom y perdrait ses bouts.
+  const length = (line: readonly [number, number][]): number => line.reduce((sum, [x, y], i) => i === 0 ? 0 : sum + Math.hypot(x - line[i - 1]![0], y - line[i - 1]![1]), 0);
+  if (length(points) < width + 6) {
+    const half = ((width / 2 + 6) * (width + 12)) / length(points);
+    if (half * 2 > to - from) return null;
+    points = along(half);
+  }
   if (flipped) points.reverse();
   if (entry.hideLabel) return [{ kind: 'path', d: polyline(points), stroke: color, width: 1.25, dash: [1.5, 3] }];
   return [{ kind: 'pathText', points, text: entry.label, size: LABEL, color, bold: true }];
@@ -279,10 +305,11 @@ export function boxOf(points: readonly (readonly [number, number])[], margin: nu
 export function titleMarks(context: Context, width: number): { marks: Mark[]; height: number } {
   const title = titleBlock(context.doc, width);
   if (title === undefined) return { marks: [], height: 0 };
-  const line = (text: string | undefined, y: number | undefined, size: number, color: string, bold = false): Mark[] =>
-    text === undefined || y === undefined ? [] : [{ kind: 'text', x: title.x, y, text: context.text(text), size, color, bold, anchor: title.anchor }];
+  // `titleBlock` a déjà replié chaque ligne pour sa fonte.
+  const line = (text: string | undefined, y: number | undefined, size: number, color: string, head = false): Mark[] =>
+    text === undefined || y === undefined ? [] : [{ kind: 'text', x: title.x, y, text, size, color, bold: head, anchor: title.anchor, ...(head ? { title: true } : {}) }];
   return { height: title.height, marks: [
-    ...line(title.title, title.titleY, TITLE_FONT_SIZE, context.ink, true),
+    ...line(title.title, title.titleY, title.size, context.ink, true),
     ...line(title.subtitle, title.subtitleY, TITLE_SUBTITLE_SIZE, context.muted),
     ...line(title.meta, title.metaY, TITLE_META_SIZE, context.muted),
   ] };

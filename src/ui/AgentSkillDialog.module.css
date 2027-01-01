@@ -8,6 +8,26 @@
 .note { margin: var(--space-3) 0 var(--space-5); color: var(--text-tertiary); font-size: var(--fs-caption); }
 .actions { flex-wrap: wrap; }
 .download { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* ---- en direct (DESIGN.md §27) ---- */
+.tabs { margin-bottom: var(--space-4); }
+.badge { display: inline-block; margin-right: 2px; padding: 1px 7px; border-radius: 99px; color: var(--accent); background: var(--accent-tint); font-size: var(--fs-caption); font-weight: 600; }
+.door { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-card); background: var(--chrome-bg); cursor: pointer; transition: border-color var(--motion-ui) var(--ease-ui), background-color var(--motion-ui) var(--ease-ui); }
+.door[data-open=true] { border-color: var(--accent); background: var(--accent-tint); }
+.door b, .door small { display: block; }
+.door b { font-weight: 600; }
+.door small { color: var(--text-secondary); font-size: var(--fs-caption); }
+.door input { flex: none; position: relative; appearance: none; width: 36px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--text-tertiary) !important; cursor: pointer; transition: background-color var(--motion-ui) var(--ease-ui); }
+.door input::before, .door input:checked::before { content: ''; mask: none; animation: none; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; margin: 0; border: 0; rotate: none; scale: none; border-radius: 50%; background: white; box-shadow: var(--shadow-panel); transition: translate var(--motion-camera) var(--ease-spring); }
+.door input::after { content: none !important; }
+.door input:checked { background: var(--accent) !important; }
+.door input:checked::before { translate: 14px; }
+.heading { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-caption); font-weight: 600; }
+.hint { margin: var(--space-3) 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-caption); }
+.code { position: relative; margin-bottom: var(--space-3); }
+.code pre { margin: 0; padding: var(--space-3); padding-right: 88px; overflow: auto; max-height: 160px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; user-select: text; background: var(--chrome-bg-inset); border-radius: var(--radius-control); }
+.code button { position: absolute; top: 8px; right: 8px; }
+.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 @media (pointer: coarse) {
   .actions button, .download { min-height: 44px; }
 }

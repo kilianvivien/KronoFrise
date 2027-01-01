@@ -6,6 +6,7 @@
  * et non dans un composant : l'exporteur PDF appelle exactement les mêmes.
  * Aucune de ces valeurs n'est décidée deux fois.
  */
+import { LABEL_LINE_HEIGHT } from '../layout/metrics';
 import type { FillStyle } from '../core/types';
 
 /* ---- puces et cartes d'événement (DESIGN.md §4) ---- */
@@ -16,11 +17,20 @@ export const CONNECTOR_OPACITY = 0.5;
 /** Trait 2-4 pour les dates approximatives (DESIGN.md §4). */
 export const CIRCA_DASH = '2 4';
 /** Ligne de base du libellé dans une puce, selon qu'elle porte une date. */
-export function chipLabelBaseline(chipY: number, chipHeight: number, showDate: boolean): number {
-  return chipY + (showDate ? 15 : chipHeight / 2 + 4);
+export function chipLabelBaseline(chipY: number, chipHeight: number, showDate: boolean, lines = 1): number {
+  return chipY + (showDate ? 15 : chipHeight / 2 + 4 - (lines - 1) * LABEL_LINE_HEIGHT / 2);
 }
-export function chipDateBaseline(chipY: number): number {
-  return chipY + 29;
+export function chipDateBaseline(chipY: number, lines = 1): number {
+  return chipY + 29 + (lines - 1) * LABEL_LINE_HEIGHT;
+}
+/** Les lignes d'un libellé et leur ligne de base, depuis celle de la première. */
+export function labelRows({ label, labelLines }: { label: string; labelLines?: string[] }, first: number): { text: string; y: number }[] {
+  return (labelLines ?? [label]).map((text, i) => ({ text, y: first + i * LABEL_LINE_HEIGHT }));
+}
+/** Première ligne de base du libellé d'une période : centré dans sa barre, posé au-dessus d'une accolade. */
+export function periodLabelBaseline({ shape, y, height, labelLines }: { shape: string; y: number; height: number; labelLines?: string[] }): number {
+  const extra = ((labelLines?.length ?? 1) - 1) * LABEL_LINE_HEIGHT;
+  return shape === 'bracket' ? y - 4 - extra : y + height / 2 + 4 - extra / 2;
 }
 
 /* ---- périodes ---- */
@@ -151,4 +161,9 @@ export function leftRoundedPath(x: number, y: number, width: number, height: num
   return `M ${x + r} ${y} H ${x + width} V ${y + height} H ${x + r}`
     + ` A ${r} ${r} 0 0 1 ${x} ${y + height - r}`
     + ` V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+}
+
+/** Une forme sans remplissage n'a pas d'ombre : on la verrait au travers. */
+export function castsShadow(theme: { shadow?: boolean }, fillStyle: string | undefined): boolean {
+  return theme.shadow === true && fillStyle !== 'none';
 }

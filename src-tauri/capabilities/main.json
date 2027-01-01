@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Le strict nécessaire : fenêtre, menus, événements. Aucun accès direct aux fichiers ni au shell ; ils passent par les commandes de src/files.rs.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:menu:default",
+    "core:app:allow-set-app-theme",
+    "core:app:allow-version",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-destroy",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

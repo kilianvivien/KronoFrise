@@ -8,7 +8,7 @@
  */
 import type { CSSProperties } from 'react';
 import { MASK_DASH } from './shapes';
-import { TITLE_FONT_SIZE, TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
+import { TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
 
 export const FONT_UI = 'var(--font-ui)';
 /**
@@ -19,6 +19,7 @@ export const FONT_UI = 'var(--font-ui)';
  * ligne sur la balise `<svg>`.
  */
 export const FONT_DOC = 'var(--font-doc, var(--font-ui))';
+export const FONT_TITLE = 'var(--font-title, var(--font-doc, var(--font-ui)))';
 export const FS_UI = 13;
 export const FS_CAPTION = 11;
 
@@ -121,8 +122,7 @@ export function periodDatesStyle(color: string): CSSProperties {
  */
 export const titleStyle: CSSProperties = {
   fill: 'var(--ink)',
-  fontFamily: FONT_DOC,
-  fontSize: TITLE_FONT_SIZE,
+  fontFamily: FONT_TITLE,
   fontWeight: 600,
 };
 

@@ -7,10 +7,13 @@ import { EDITOR, WORKSHEET } from '../ui/strings';
 import type { ScenePeriod } from '../layout/scene';
 import { MANUEL_SCOLAIRE, type Theme } from '../themes';
 import { fillPaint, FillPattern } from './FillPattern';
+import { Picture } from './Marks';
 import { MaskLine } from './MaskLine';
+import { Rows } from './Rows';
 import { themeColors } from './themeColors';
 import { maskedChipStyle, periodDatesStyle, periodLabelStyle } from './style';
-import { arrowPath, bracketPath, FUZZY_LENGTH, PERIOD_LABEL_PADDING as LABEL_PADDING } from './shapes';
+import { SHADOW_OFFSET } from '../shared/marks';
+import { arrowPath, bracketPath, castsShadow, FUZZY_LENGTH, labelRows, PERIOD_LABEL_PADDING as LABEL_PADDING, periodLabelBaseline } from './shapes';
 
 export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: ScenePeriod; theme?: Theme }): JSX.Element {
   const patternId = `period-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -33,6 +36,7 @@ export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: SceneP
       ) : (
         <Bar period={period} base={base} fill={fill} masked={masked} theme={theme} />
       )}
+      {period.picture && <Picture mark={period.picture} color={base} theme={theme} />}
       <Labels period={period} text={labelText} masked={masked} />
     </g>
   );
@@ -47,7 +51,7 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
       <path
         d={arrowPath(period.x0, period.y, width, period.height)}
         fill={fill}
-        strokeWidth={theme.shape.stroke}
+        strokeWidth={masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />
@@ -59,7 +63,7 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
         height={period.height}
         rx={theme.shape.bar}
         fill={fill}
-        strokeWidth={theme.shape.stroke}
+        strokeWidth={masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />
@@ -94,6 +98,10 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
           </mask>
         </defs>
       )}
+      {/* Un bord qui s'estompe ne porte pas d'ombre : elle le trahirait. */}
+      {!needsMask && castsShadow(theme, period.fillStyle) && (period.shape === 'arrow'
+        ? <path d={arrowPath(period.x0 + SHADOW_OFFSET, period.y + SHADOW_OFFSET, width, period.height)} fill="var(--ink)" />
+        : <rect x={period.x0 + SHADOW_OFFSET} y={period.y + SHADOW_OFFSET} width={width} height={period.height} rx={theme.shape.bar} fill="var(--ink)" />)}
       {shape}
     </>
   );
@@ -114,36 +122,15 @@ function Bracket({ period, base }: { period: ScenePeriod; base: string }): JSX.E
 }
 
 function Labels({ period, text, masked }: { period: ScenePeriod; text: string; masked: boolean }): JSX.Element {
-  const centerY = period.y + period.height / 2 + 4;
-  if (period.shape === 'bracket') {
-    const left = (period.x0 + period.x1 - period.labelWidth) / 2;
-    return period.maskLabel === true ? (
-      <MaskLine x={left} y={period.y - 4} width={period.labelWidth} />
-    ) : (
-      <text x={(period.x0 + period.x1) / 2} y={period.y - 4} style={periodLabelStyle(text)}>
-        {period.label}
-      </text>
-    );
-  }
-  // Le libellé est centré : la ligne à compléter part donc de son bord gauche.
-  const labelLeft = period.labelInside ? period.labelX - period.labelWidth / 2 : period.labelX;
+  const centerY = period.y + period.height / 2 + 4, rows = labelRows(period, periodLabelBaseline(period));
+  const centred = period.shape === 'bracket' || period.labelInside, x = period.shape === 'bracket' ? (period.x0 + period.x1) / 2 : period.labelX;
   return (
     <>
-      {period.maskLabel === true ? (
-        <MaskLine x={labelLeft} y={centerY} width={period.labelWidth} />
-      ) : (
-        <text
-          x={period.labelX}
-          y={centerY}
-          style={{
-            ...periodLabelStyle(text),
-            ...(period.labelInside ? {} : { textAnchor: 'start' as const }),
-          }}
-        >
-          {period.label}
-        </text>
-      )}
-      {period.labelInside && period.showDates && (period.maskDate === true ? (
+      {/* Le libellé est centré : la ligne à compléter part donc de son bord gauche. */}
+      {period.maskLabel === true
+        ? rows.map(({ y }) => <MaskLine key={y} x={centred ? x - period.labelWidth / 2 : x} y={y} width={period.labelWidth} />)
+        : <text x={x} y={rows[0]!.y} style={{ ...periodLabelStyle(text), ...(centred ? {} : { textAnchor: 'start' as const }) }}><Rows rows={rows} x={x} /></text>}
+      {period.shape !== 'bracket' && period.labelInside && period.showDates && (period.maskDate === true ? (
         <MaskLine x={period.x1 - LABEL_PADDING - period.datesWidth} y={centerY} width={period.datesWidth} />
       ) : (
         <text x={period.x1 - LABEL_PADDING} y={centerY} style={{ ...periodDatesStyle(text), ...(!masked && period.fillStyle === 'solid' ? { opacity: 1 } : {}) }}>

@@ -7,18 +7,21 @@
  * recouvrent de 10 mm, avec repères de coupe et numéro de page
  * (docs/format.md §9).
  */
-import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFFont, type PDFImage } from 'pdf-lib';
 import { loadFace } from './fonts';
 import { layout } from '../layout/layout';
 import { fitInsets } from '../layout/fit';
 import { makeScale } from '../layout/scale';
 import type { Measurer } from '../layout/measure';
-import type { FigureId, KronoDocument } from '../core/types';
+import type { FigureId, ImageTint, KronoDocument } from '../core/types';
 import type { Figure } from '../figures';
-import { exportFigure, figureWidth } from './render';
-import { themeById, type Theme } from '../themes';
+import { exportFigure, figureWidth, loadImage } from './render';
+import type { Theme } from '../themes';
+import { documentTheme } from '../themes/style';
+import { themeColors } from '../renderer/themeColors';
+import { imageKey, tintMatrix } from '../shared/tint';
 import { FS_CAPTION } from '../renderer/style';
-import { toRgb01 } from '../ui/tokenValues';
+import { resolveToken, toRgb01 } from '../ui/tokenValues';
 import { EXPORT } from '../ui/strings';
 import { drawScene, toPdfText, type PdfContext } from './pdfScene';
 import { drawMarks } from './pdfMarks';
@@ -40,7 +43,7 @@ const CUT_DASH = [3, 3];
 
 export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promise<Uint8Array> {
   if (doc.figure !== undefined && !(options.wall && doc.figure === 'median')) return exportFigurePdf(doc, doc.figure, options);
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const wanted = options.wall ? Math.max(1, Math.round(options.pages ?? 2)) : 1;
   const sceneWidth = sceneWidthFor(options, wanted);
   const sceneHeight = sceneHeightFor(options);
@@ -62,8 +65,8 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
   const wallFigure = stretch(options.worksheet === true), wallKey = answerKey === undefined ? undefined : stretch(false);
   const sheet = paginate(scene.width, wallFigure?.height ?? scene.height, options);
   const pdf = await newPdf(doc);
-  const { font, bold } = await embedFace(pdf, theme);
-  const images = await embedImages(pdf, wallFigure ? imagesOf(doc) : scene.events.flatMap((event) => event.imageSrc === undefined ? [] : [event.imageSrc]));
+  const { font, bold, title } = await embedFace(pdf, theme);
+  const images = await embedImages(pdf, imagesOf(doc));
 
   const scenes: { scene: typeof scene; figure?: Figure | undefined; caption?: string }[] = [
     { scene, figure: wallFigure },
@@ -82,7 +85,7 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
         originY: sheet.height - MARGIN,
         scale: sheet.scale,
       },
-      font, bold, theme, images,
+      font, bold, title, theme, images,
     };
     drawMarks(context, backdrop(theme, figure?.width ?? current.width, figure?.height ?? current.height));
     if (figure) drawFigure(context, figure); else drawScene(context, current);
@@ -116,7 +119,7 @@ async function newPdf(doc: KronoDocument): Promise<PDFDocument> {
   return pdf;
 }
 
-async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFont; bold: PDFFont }> {
+async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFont; bold: PDFFont; title: PDFFont }> {
   // Police réellement incorporée : les 14 polices standard sont en WinAnsi et
   // n'ont pas « ᵉ » (docs/spec-gaps.md §8). `subset` ne garde que les glyphes
   // employés, si bien qu'une frise n'emporte que quelques kilo-octets.
@@ -127,11 +130,18 @@ async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFon
   pdf.registerFontkit(fontkit);
   const font = await pdf.embedFont(face.regular, { subset: true });
   const bold = await pdf.embedFont(face.semibold, { subset: true });
-  return { font, bold };
+  const own = theme.titleFace === undefined || theme.titleFace === theme.face ? undefined : await loadFace(theme.titleFace);
+  const title = own === undefined ? bold : await pdf.embedFont(own.semibold, { subset: true });
+  return { font, bold, title };
 }
 
-function imagesOf(doc: KronoDocument): string[] {
-  return doc.items.flatMap((item) => item.image === undefined ? [] : [item.image.src]);
+/** Les images de la frise, avec la teinte que chacune demande au dessin. */
+function imagesOf(doc: KronoDocument): TintedImage[] {
+  const theme = documentTheme(doc), paper = resolveToken(theme.paper);
+  return [
+    ...(theme.photo === undefined ? [] : [theme.photo]),
+    ...doc.items.flatMap(({ image, color }) => image === undefined ? [] : [{ src: image.src, tint: image.tint, inks: [themeColors(color, theme).base, paper] as const }]),
+  ];
 }
 
 function drawFigure(context: PdfContext, figure: Figure): void {
@@ -142,8 +152,8 @@ function drawFigure(context: PdfContext, figure: Figure): void {
 
 /** Une figure tient sur une feuille : entière, centrée, à la plus grande échelle possible. */
 async function exportFigurePdf(doc: KronoDocument, id: FigureId, options: PdfOptions): Promise<Uint8Array> {
-  const theme = themeById(doc.themeId), pdf = await newPdf(doc), page = pageDimensions(options.size, options.orientation);
-  const { font, bold } = await embedFace(pdf, theme), images = await embedImages(pdf, imagesOf(doc));
+  const theme = documentTheme(doc), pdf = await newPdf(doc), page = pageDimensions(options.size, options.orientation);
+  const { font, bold, title } = await embedFace(pdf, theme), images = await embedImages(pdf, imagesOf(doc));
   const versions = [{ worksheet: options.worksheet === true, caption: undefined as string | undefined }];
   if (options.answerKey === true && options.worksheet === true) versions.push({ worksheet: false, caption: EXPORT.answerKeyPage });
   for (const { worksheet, caption } of versions) {
@@ -151,7 +161,7 @@ async function exportFigurePdf(doc: KronoDocument, id: FigureId, options: PdfOpt
     const sheet = pdf.addPage([page.width, page.height]), paper = toRgb01(theme.paper), room = { width: page.width - 2 * MARGIN, height: page.height - 2 * MARGIN };
     sheet.drawRectangle({ x: 0, y: 0, width: page.width, height: page.height, color: rgb(paper.r, paper.g, paper.b) });
     // Le motif du papier couvre la feuille ; la figure s'y pose.
-    const whole: PdfContext = { page: sheet, font, bold, theme, images, frame: { originX: 0, originY: page.height, scale: PT_PER_PX } };
+    const whole: PdfContext = { page: sheet, font, bold, title, theme, images, frame: { originX: 0, originY: page.height, scale: PT_PER_PX } };
     drawMarks(whole, backdrop(theme, page.width / PT_PER_PX, page.height / PT_PER_PX));
     const scale = Math.min(room.width / figure.width, room.height / figure.height);
     drawFigure({ ...whole, frame: { originX: (page.width - figure.width * scale) / 2, originY: page.height - (page.height - figure.height * scale) / 2, scale } }, figure);
@@ -192,16 +202,38 @@ function drawAssembly(page: ReturnType<PDFDocument['addPage']>, width: number, h
   }
 }
 
+type TintedImage = { src: string; tint?: ImageTint | undefined; inks?: readonly [string, string] | undefined };
 /** Les images du document sont des data URL ; une image illisible est ignorée. */
-export async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
-  const images = new Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>();
-  for (const source of new Set(sources)) {
+export async function embedImages(pdf: PDFDocument, sources: readonly (string | TintedImage)[]): Promise<Map<string, PDFImage>> {
+  const images = new Map<string, PDFImage>();
+  for (const entry of sources) {
+    const { src, tint, inks } = typeof entry === 'string' ? { src: entry } as TintedImage : entry;
+    const key = imageKey({ src, ...(tint === undefined ? {} : { tint }), ...(inks === undefined ? {} : { inks }) });
+    if (images.has(key)) continue;
     try {
+      const source = tint === undefined ? src : await tintImage(src, tintMatrix(tint, inks ?? ['#000000', '#FFFFFF']));
       const jpeg = source.startsWith('data:image/jpeg') || source.startsWith('data:image/jpg');
       const png = source.startsWith('data:image/png');
       if (!jpeg && !png) continue;
-      images.set(source, jpeg ? await pdf.embedJpg(source) : await pdf.embedPng(source));
+      images.set(key, jpeg ? await pdf.embedJpg(source) : await pdf.embedPng(source));
     } catch { /* une image abîmée n'empêche pas d'imprimer la frise */ }
   }
   return images;
+}
+
+/** Le PDF n'a pas de filtre : la teinte se fixe dans les pixels. Sans navigateur (tests, scripts), l'image garde ses couleurs. */
+async function tintImage(src: string, rows: readonly (readonly number[])[]): Promise<string> {
+  if (typeof document === 'undefined') return src;
+  const image = await loadImage(src), canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) return src;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height), { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+    for (let c = 0; c < 3; c++) { const row = rows[c]!; data[i + c] = row[0]! * r + row[1]! * g + row[2]! * b + row[3]! * 255; }
+  }
+  context.putImageData(pixels, 0, 0);
+  return src.startsWith('data:image/png') ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
 }

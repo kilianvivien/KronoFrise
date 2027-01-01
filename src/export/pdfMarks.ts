@@ -1,6 +1,8 @@
 /** Les marques de `shared/marks.ts`, en PDF vectoriel. L'écran a son pendant : `renderer/Marks.tsx`. */
-import { appendBezierCurve, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState } from 'pdf-lib';
-import type { ImageMark, Mark, PathTextMark, TextMark } from '../shared/marks';
+import { appendBezierCurve, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState, type PDFOperator } from 'pdf-lib';
+import { imageAnchor, imageOutline, rectPath, type ImageMark, type Mark, type PathTextMark, type TextMark } from '../shared/marks';
+import { PRINT_EDGE, PRINT_WHITE } from '../shared/palette';
+import { imageKey } from '../shared/tint';
 import { color, drawCircle, drawPath, toPdfText, type PdfContext } from './pdfScene';
 
 export function drawMarks(context: PdfContext, marks: readonly Mark[]): void {
@@ -21,18 +23,22 @@ export function drawMarks(context: PdfContext, marks: readonly Mark[]): void {
   }
 }
 
-function place(context: PdfContext, text: string, px: number, py: number, angle: number, mark: { size: number; color: string; bold?: boolean; opacity?: number }): void {
+function place(context: PdfContext, text: string, px: number, py: number, angle: number, mark: { size: number; color: string; bold?: boolean; title?: boolean; opacity?: number }): void {
   const { frame } = context;
   context.page.drawText(text, {
     x: frame.originX + px * frame.scale, y: frame.originY - py * frame.scale,
-    size: mark.size * frame.scale, font: mark.bold ? context.bold : context.font, color: color(mark.color),
+    size: mark.size * frame.scale, font: fontOf(context, mark), color: color(mark.color),
     // Le PDF tourne dans l'autre sens que le SVG.
     rotate: degrees((-angle * 180) / Math.PI), ...(mark.opacity === undefined ? {} : { opacity: mark.opacity }),
   });
 }
 
-function widthOf(context: PdfContext, text: string, mark: { size: number; bold?: boolean }): number {
-  return (mark.bold ? context.bold : context.font).widthOfTextAtSize(text, mark.size);
+function fontOf(context: PdfContext, mark: { bold?: boolean; title?: boolean }): PdfContext['font'] {
+  return mark.title ? context.title : mark.bold ? context.bold : context.font;
+}
+
+function widthOf(context: PdfContext, text: string, mark: { size: number; bold?: boolean; title?: boolean }): number {
+  return fontOf(context, mark).widthOfTextAtSize(text, mark.size);
 }
 
 function drawTextMark(context: PdfContext, mark: TextMark): void {
@@ -66,21 +72,58 @@ function drawPathText(context: PdfContext, mark: PathTextMark): void {
 }
 
 function drawImageMark(context: PdfContext, mark: ImageMark): void {
-  const image = context.images.get(mark.src);
+  if (mark.mat !== undefined) drawPath(context, rectPath(mark.mat.x, mark.mat.y, mark.mat.width, mark.mat.height, 1.5), { fill: PRINT_WHITE, stroke: PRINT_EDGE, lineWidth: 0.75 });
+  const image = context.images.get(imageKey(mark));
   if (image === undefined) return;
   const { frame, page } = context;
   const x = frame.originX + mark.x * frame.scale, top = frame.originY - mark.y * frame.scale;
   const width = mark.width * frame.scale, height = mark.height * frame.scale;
-  // « slice », comme à l'écran : l'image couvre la vignette, et la vignette la rogne.
-  const ratio = Math.max(width / image.width, height / image.height);
+  // Comme à l'écran : l'image couvre son cadre qui la rogne, ou y tient entière.
+  const ratio = Math[mark.fit === 'contain' ? 'min' : 'max'](width / image.width, height / image.height), anchor = imageAnchor(mark.focus);
   const w = image.width * ratio, h = image.height * ratio;
-  const r = Math.min((mark.radius ?? 0) * frame.scale, width / 2, height / 2), k = r * 0.4477, bottom = top - height, right = x + width;
-  page.pushOperators(
-    pushGraphicsState(), moveTo(x + r, top), lineTo(right - r, top), appendBezierCurve(right - k, top, right, top - k, right, top - r),
-    lineTo(right, bottom + r), appendBezierCurve(right, bottom + k, right - k, bottom, right - r, bottom),
-    lineTo(x + r, bottom), appendBezierCurve(x + k, bottom, x, bottom + k, x, bottom + r),
-    lineTo(x, top - r), appendBezierCurve(x, top - k, x + k, top, x + r, top), closePath(), clip(), endPath(),
-  );
-  page.drawImage(image, { x: x + (width - w) / 2, y: bottom + (height - h) / 2, width: w, height: h });
+  const bottom = top - height;
+  page.pushOperators(pushGraphicsState(), ...outlineOperators(imageOutline(mark), (px, py) => [frame.originX + px * frame.scale, frame.originY - py * frame.scale]), clip(), endPath());
+  page.drawImage(image, { x: x + (width - w) * anchor.x, y: bottom + (height - h) * (1 - anchor.y), width: w, height: h, ...(mark.opacity === undefined ? {} : { opacity: mark.opacity }) });
   page.pushOperators(popGraphicsState());
+  if (mark.stroke !== undefined) drawPath(context, imageOutline(mark), { stroke: mark.stroke, lineWidth: 1.5 });
+}
+
+/**
+ * pdf-lib sait remplir un tracé SVG, pas s'en servir pour découper. Nos
+ * contours n'emploient que M, L, H, V, Z et des arcs droits : on les traduit,
+ * un arc devenant une courbe par quart de tour.
+ */
+function outlineOperators(d: string, at: (x: number, y: number) => [number, number]): PDFOperator[] {
+  const out: PDFOperator[] = [];
+  let x = 0, y = 0;
+  const go = (nx: number, ny: number, pen = lineTo): void => { x = nx; y = ny; out.push(pen(...at(x, y))); };
+  for (const [, letter, rest] of d.matchAll(/([MLHVAZ])([^MLHVAZ]*)/g)) {
+    const v = (rest!.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number);
+    if (letter === 'M') go(v[0]!, v[1]!, moveTo);
+    else if (letter === 'L') go(v[0]!, v[1]!);
+    else if (letter === 'H') go(v[0]!, y);
+    else if (letter === 'V') go(x, v[0]!);
+    else if (letter === 'Z') out.push(closePath());
+    else {
+      const [rx0, ry0, , large, sweep, ex, ey] = v as [number, number, number, number, number, number, number];
+      if (rx0 === 0 || ry0 === 0 || (ex === x && ey === y)) { go(ex, ey); continue; }
+      // Dans le repère où l'ellipse est un cercle de rayon 1.
+      const hx = (x - ex) / 2 / rx0, hy = (y - ey) / 2 / ry0, half = Math.hypot(hx, hy), grow = Math.max(1, half);
+      const rx = rx0 * grow, ry = ry0 * grow, lift = Math.sqrt(Math.max(0, 1 / (half / grow) ** 2 - 1)) * (large === sweep ? -1 : 1);
+      const ux = hx / grow, uy = hy / grow, cx = lift * uy, cy = -lift * ux;
+      const from = Math.atan2(uy - cy, ux - cx), mx = (x + ex) / 2 + cx * rx, my = (y + ey) / 2 + cy * ry;
+      let turn = Math.atan2(-uy - cy, -ux - cx) - from;
+      if (sweep === 1 && turn < 0) turn += Math.PI * 2; else if (sweep === 0 && turn > 0) turn -= Math.PI * 2;
+      const parts = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 2) - 1e-6)), step = turn / parts, k = (4 / 3) * Math.tan(step / 4);
+      for (let i = 0; i < parts; i++) {
+        const a = from + step * i, b = a + step;
+        const p = (px: number, py: number): [number, number] => at(mx + px * rx, my + py * ry);
+        out.push(appendBezierCurve(
+          ...p(Math.cos(a) - k * Math.sin(a), Math.sin(a) + k * Math.cos(a)),
+          ...p(Math.cos(b) + k * Math.sin(b), Math.sin(b) - k * Math.cos(b)), ...p(Math.cos(b), Math.sin(b))));
+      }
+      x = ex; y = ey;
+    }
+  }
+  return out;
 }

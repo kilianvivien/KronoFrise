@@ -61,6 +61,17 @@ describe('commandes : chaque mutation a un inverse exact', () => {
     expect(parseDocument(JSON.parse(JSON.stringify(after))).figure).toBe('spiral');
   });
 
+  it('pose une image derrière la frise, et y revient', () => {
+    const src = 'data:image/png;base64,iVBORw0KGgo=', after = expectExactInverse(doc, { name: 'setBackground', background: { src, strength: 'strong', tint: 'sepia' } });
+    expect(parseDocument(JSON.parse(JSON.stringify(after))).background).toEqual({ src, strength: 'strong', tint: 'sepia' });
+    expect(() => parseDocument({ ...after, background: { src, tint: 'rose' } })).toThrow();
+  });
+  it('garde tous les réglages d’une image, et refuse les inconnus', () => {
+    const image = { src: 'data:image/png;base64,iVBORw0KGgo=', size: 'large', position: 'top', shape: 'arch', fit: 'contain', focus: 'top', frame: 'photo', tint: 'duo', credit: 'Musée' } as const;
+    const after = expectExactInverse(doc, { name: 'updateItems', label: 'setImage', patches: [{ itemId: doc.items[0]!.id, patch: { image } }] });
+    expect(parseDocument(JSON.parse(JSON.stringify(after))).items[0]!.image).toEqual(image);
+    expect(() => parseDocument({ ...doc, items: [{ ...doc.items[0], image: { ...image, shape: 'étoile' } }] })).toThrow();
+  });
   it('redimensionne une période', () => {
     const after = expectExactInverse(doc, resizePeriod('p1', { year: 1799 }, { year: 1815 }));
     expect((after.items[1] as PeriodItem).end).toEqual({ year: 1815 });

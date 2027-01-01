@@ -76,6 +76,8 @@
   --ease-scene: cubic-bezier(0.4, 0, 0.1, 1);
   --ease-ui: ease-out;
   --ease-camera: cubic-bezier(0.2, 0, 0, 1);
+  /* Un léger dépassement, pour les petits gestes seulement : icônes, pastilles, choix. */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.55, 1);
   /* Décalage d'entrée d'un panneau surgissant : discret, jamais un rebond. */
   --motion-rise: 8px;
 

@@ -5,7 +5,7 @@ import { overviewOf } from '../figures/view';
 import { layout } from '../layout/layout';
 import { makeScale } from '../layout/scale';
 import { saveThumbnail } from '../store/persistence';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { canvasMeasurer } from './measureText';
 
 /** La frise dessinée par le rendu partagé : la vignette montre la vraie frise. */
@@ -16,10 +16,10 @@ export async function thumbnailSvg(doc: KronoDocument, width = 400): Promise<{ s
     const figure = buildFigure(doc, doc.figure, { measurer: canvasMeasurer });
     // La vignette a une largeur fixe : une figure haute s'y tient entière, centrée.
     const height = width * 0.625, view = overviewOf(figure, 1.6, 10);
-    return { svg: figureToSvgString({ figure, title: doc.meta.title, theme: themeById(doc.themeId), view }).replace(/ width="[^"]*" height="[^"]*"/, ` width="${width}" height="${height}"`), height };
+    return { svg: figureToSvgString({ figure, title: doc.meta.title, theme: documentTheme(doc), view }).replace(/ width="[^"]*" height="[^"]*"/, ` width="${width}" height="${height}"`), height };
   }
   const scene = layout(doc, makeScale(doc.axis, width, 0, 1, fitInsets(doc, width, canvasMeasurer)), { measurer: canvasMeasurer, height: width * 0.625 });
-  return { svg: renderToSvgString({ scene, title: doc.meta.title, theme: themeById(doc.themeId) }), height: scene.height };
+  return { svg: renderToSvgString({ scene, title: doc.meta.title, theme: documentTheme(doc) }), height: scene.height };
 }
 
 /** Uses the shared renderer; this is a cache, never part of the document transaction. */

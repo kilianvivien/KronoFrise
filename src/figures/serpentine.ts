@@ -8,6 +8,7 @@ import { n, type Mark } from '../shared/marks';
 import {
   boxOf, coupureMark, makeCard, packPeriods, rowOffsets, SMALL, stack, strip, stripLabel, titleMarks,
   type Context, type Figure, type FigureItem,
+  marker,
 } from './context';
 import { nearest, pathTrack, polyline, type Arc, type Line } from './track';
 
@@ -116,7 +117,7 @@ export function serpentine(context: Context, width = 1200): Figure {
     const item = items.get(entry.item.id)!, top = middles[index]! - band / 2, cardY = top - 14 - offsets[index]!.offset[level]! - own;
     const event = entry.item.kind === 'event';
     item.under.push({ kind: 'path', d: `M ${n(anchor)} ${n(cardY + own)} V ${n(top + (event ? 0 : 6))}`, stroke: entry.colors.base, width: 1.25 });
-    if (event) item.over.push({ kind: 'circle', x: n(anchor), y: n(top), r: 5, fill: entry.colors.base, stroke: context.paper, width: 1.5 });
+    if (event) item.over.push(marker(context, n(anchor), n(top), 5, entry.colors.base));
     item.over.push(...card.draw(x, cardY));
     item.box = { x, y: cardY, width: card.width, height: own };
   }));

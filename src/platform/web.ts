@@ -120,8 +120,10 @@ export const webPlatform: Platform = {
     // Lu à chaque appel : les tests et les navigateurs qui chargent l'API
     // tardivement ne figent pas une réponse au chargement du module.
     get saveInPlace() { return typeof pickers().showSaveFilePicker === 'function'; },
-    nativeMenu: false,
+    nativeMenu: false, menuShortcuts: false,
     fileAssociations: false,
+    print: false,
+    reveal: false,
   },
   openFile,
   openFiles: () => pick(true),
@@ -133,4 +135,14 @@ export const webPlatform: Platform = {
   },
   appUrl: () => `${window.location.origin}${window.location.pathname}`,
   onOpenFiles: () => () => {},
+  // Ce que seul un système d'exploitation sait faire : sans effet ici.
+  lastFile: () => Promise.resolve(null),
+  ask: () => Promise.resolve(null),
+  onClose: () => () => {},
+  printPdf: () => Promise.resolve(),
+  revealExport: () => Promise.resolve(),
+  updateMenu: () => {},
+  onMenuCommand: () => () => {},
+  setColorScheme: () => {},
+  agents: null,
 };

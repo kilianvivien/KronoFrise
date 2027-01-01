@@ -13,7 +13,8 @@
 import type { DocumentFile, Platform, RawFile } from '../platform/types';
 import type { KronoDocument } from '../core/types';
 import type { EditorState, EditorStore } from './editor';
-import { decodeAny, kronoFilename, serializeFile } from './fileIO';
+import { decodeAny, decodeFile, kronoFilename, serializeFile } from './fileIO';
+import { EDITOR, WINDOW } from '../ui/strings';
 
 export interface LinkedFile {
   documentId: string;
@@ -99,4 +100,35 @@ export async function loadFile(store: EditorStore, raw: RawFile, canReplace: () 
 export async function openDocument(store: EditorStore, platform: Platform, canReplace: () => Promise<boolean>): Promise<OpenOutcome | null> {
   const raw = await platform.openFile();
   return raw === null ? null : loadFile(store, raw, canReplace);
+}
+
+/**
+ * Relie à son fichier la frise restaurée au lancement. Sans cela, ⌘S
+ * redemanderait où enregistrer un cours rouvert le lendemain. Le contenu est
+ * comparé, date d'enregistrement mise à part : ce qui n'avait pas été
+ * enregistré la veille reste marqué « modifié ».
+ */
+export async function relinkFile(store: EditorStore, platform: Platform): Promise<void> {
+  const raw = await platform.lastFile();
+  if (raw === null || raw.file === null) return;
+  let saved: KronoDocument;
+  try { saved = decodeFile(raw.text); } catch { return; }
+  const state = store.getState();
+  if (state.file !== null || saved.id !== state.document.id) return;
+  const content = (doc: KronoDocument): string => serializeFile(doc, new Date(0));
+  const same = content(saved) === content(state.document);
+  store.setState({ file: { documentId: saved.id, name: raw.name, file: raw.file, revision: same ? state.revision : -1 } });
+}
+
+/**
+ * Propose d'enregistrer un fichier modifié avant de le quitter ; false si
+ * l'utilisateur préfère rester. Là où la plateforme ne pose pas la question,
+ * l'autosauvegarde suffit.
+ */
+export async function settleFile(store: EditorStore, platform: Platform): Promise<boolean> {
+  const state = store.getState(), linked = linkedFile(state);
+  if (linked === null || !isEdited(state)) return true;
+  const answer = await platform.ask({ title: WINDOW.saveTitle(linked.name), text: WINDOW.saveText, yes: EDITOR.save, no: WINDOW.dontSave, cancel: WINDOW.cancel });
+  if (answer === 'cancel') return false;
+  return answer !== 'yes' || (await saveDocument(store, platform)).status === 'saved';
 }

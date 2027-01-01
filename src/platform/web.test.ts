@@ -83,9 +83,9 @@ describe('plateforme web — fenêtre', () => {
   it('nomme l’onglet d’après la frise, avec une marque quand le fichier est modifié', () => {
     const doc = { title: '' };
     vi.stubGlobal('document', doc);
-    webPlatform.setWindowState({ title: 'La Révolution', edited: false });
+    webPlatform.setWindowState({ title: 'La Révolution', edited: false, file: null });
     expect(doc.title).toBe('La Révolution — KronoFrise');
-    webPlatform.setWindowState({ title: 'La Révolution', edited: true });
+    webPlatform.setWindowState({ title: 'La Révolution', edited: true, file: null });
     expect(doc.title).toBe('• La Révolution — KronoFrise');
   });
 });

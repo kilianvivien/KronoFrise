@@ -1,0 +1,71 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "KronoFrise",
+  "version": "0.1.0",
+  "identifier": "fr.kronofrise.app",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist-desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "KronoFrise",
+        "width": 1320,
+        "height": 860,
+        "minWidth": 820,
+        "minHeight": 560,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 18, "y": 26 },
+        "backgroundColor": "#EFEBE4"
+      }
+    ],
+    "security": {
+      "capabilities": ["main"],
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob: https://upload.wikimedia.org",
+        "media-src": "'self' blob:",
+        "worker-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost data: blob: https://www.wikidata.org https://commons.wikimedia.org https://upload.wikimedia.org",
+        "object-src": "'none'",
+        "base-uri": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
+    "category": "Education",
+    "copyright": "© KronoFrise, licence Apache 2.0",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
+    "fileAssociations": [
+      {
+        "ext": ["krono"],
+        "name": "Frise KronoFrise",
+        "role": "Editor",
+        "rank": "Owner",
+        "mimeType": "application/vnd.kronofrise+json",
+        "exportedType": { "identifier": "fr.kronofrise.krono", "conformsTo": ["public.json"] }
+      },
+      {
+        "ext": ["csv", "tsv"],
+        "name": "Tableau",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": ["public.comma-separated-values-text", "public.tab-separated-values-text"]
+      }
+    ],
+    "windows": { "nsis": { "languages": ["French"] } },
+    "linux": { "deb": { "section": "education" } },
+    "macOS": { "minimumSystemVersion": "13.0" }
+  }
+}

@@ -11,6 +11,7 @@
  * chaque commande, et quand elle est disponible, est fourni par l'éditeur
  * (`CommandHandlers`), qui seul connaît l'état de l'interface.
  */
+import { isMac, keys } from './keys';
 import type { IconName } from './icons';
 import { COMMAND_LABELS, CONFIRM, EDITOR, EXPORT, FILM, GUIDES, LIBRARY, M2, TOOLBAR, TUTORIAL } from './strings';
 
@@ -32,6 +33,11 @@ export interface CommandSpec {
   readonly group: CommandGroup;
   readonly icon?: IconName;
   readonly keys?: readonly KeyCombo[];
+  /**
+   * Raccourci de l'application de bureau seulement : un navigateur garde
+   * ⌘N et ⌘P pour lui, l'y annoncer serait mentir.
+   */
+  readonly desktopKey?: KeyCombo;
   /** raccourci affiché quand il ne se déduit pas de `keys` */
   readonly hint?: string;
 }
@@ -41,13 +47,14 @@ const DELETE_KEYS: readonly KeyCombo[] = [
 ];
 
 export const COMMANDS = {
-  'file.new': { label: COMMAND_LABELS.newDocument, group: 'file', icon: 'plus' },
+  'file.new': { label: COMMAND_LABELS.newDocument, group: 'file', icon: 'plus', desktopKey: { key: 'n', mod: true, shift: false } },
   'file.library': { label: LIBRARY.open, group: 'file', icon: 'library' },
   'file.open': { label: EDITOR.open, group: 'file', icon: 'open', keys: [{ key: 'o', mod: true }] },
   'file.save': { label: EDITOR.save, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: false }] },
   'file.saveAs': { label: EDITOR.saveAs, group: 'file', icon: 'save', keys: [{ key: 's', mod: true, shift: true }] },
   'file.merge': { label: COMMAND_LABELS.merge, group: 'file', icon: 'merge' },
   'file.export': { label: EXPORT.open, group: 'file', icon: 'export', keys: [{ key: 'e', mod: true }] },
+  'file.print': { label: COMMAND_LABELS.print, group: 'file', icon: 'print', desktopKey: { key: 'p', mod: true, shift: false } },
   'file.film': { label: FILM.command, group: 'file', icon: 'film' },
   'file.share': { label: COMMAND_LABELS.share, group: 'file', icon: 'share' },
 
@@ -93,6 +100,10 @@ export type CommandId = keyof typeof COMMANDS;
 export type IconCommandId = { [K in CommandId]: (typeof COMMANDS)[K] extends { icon: IconName } ? K : never }[CommandId];
 export const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];
 
+export function isCommandId(id: string): id is CommandId {
+  return Object.hasOwn(COMMANDS, id);
+}
+
 export function spec(id: CommandId): CommandSpec {
   return COMMANDS[id];
 }
@@ -130,12 +141,20 @@ export function matches(combo: KeyCombo, event: KeyLike): boolean {
 }
 
 /** La commande dont un raccourci correspond à la touche, ou null. */
-export function commandForKey(event: KeyLike): CommandId | null {
+export function commandForKey(event: KeyLike, desktop = false): CommandId | null {
   for (const id of COMMAND_IDS) {
-    const keys: readonly KeyCombo[] | undefined = spec(id).keys;
+    const { keys, desktopKey } = spec(id);
     if (keys?.some((combo) => matches(combo, event))) return id;
+    if (desktop && desktopKey !== undefined && matches(desktopKey, event)) return id;
   }
   return null;
+}
+
+/** La combinaison que la barre de menus affiche ; une touche nue y volerait la saisie. */
+export function menuKey(id: CommandId): KeyCombo | undefined {
+  const { keys, desktopKey } = spec(id);
+  const combo = desktopKey ?? keys?.[0];
+  return combo?.mod === true ? combo : undefined;
 }
 
 const KEY_GLYPHS: Readonly<Record<string, string>> = {
@@ -144,12 +163,12 @@ const KEY_GLYPHS: Readonly<Record<string, string>> = {
   '-': '−', '=': '+',
 };
 
-/** Le raccourci tel qu'une infobulle ou un menu macOS l'écrit : « ⇧⌘Z ». */
-export function shortcutLabel(id: CommandId): string | undefined {
+/** Le raccourci tel qu'une infobulle l'écrit : « ⇧⌘Z » sur Mac, « Ctrl+Maj+Z » ailleurs. */
+export function shortcutLabel(id: CommandId, mac = isMac): string | undefined {
   const command = spec(id);
-  if (command.hint !== undefined) return command.hint;
+  if (command.hint !== undefined) return keys(command.hint, mac);
   const combo = command.keys?.[0];
   if (combo === undefined) return undefined;
   const key = KEY_GLYPHS[combo.key] ?? combo.key.toUpperCase();
-  return `${combo.shift === true ? '⇧' : ''}${combo.mod === true ? '⌘' : ''}${key}`;
+  return keys(`${combo.shift === true ? '⇧' : ''}${combo.mod === true ? '⌘' : ''}${key}`, mac);
 }

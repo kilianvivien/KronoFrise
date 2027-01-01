@@ -12,7 +12,7 @@ import type { KronoDocument } from '../core/types';
 import { itemBoxes } from '../layout/scene';
 import { renderToSvgString } from '../renderer/renderToSvgString';
 import { shuffle } from '../shared/shuffle';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { QUIZ, VIEWER } from '../ui/strings';
 import { resolveToken } from '../ui/tokenValues';
 import { escapeHtml, escapeJson } from './html';
@@ -25,7 +25,7 @@ export async function exportQuizHtml(doc: KronoDocument, options: SceneOptions):
   const scene = exportScene(question, masked);
   const svg = await exportSvg(question, masked);
   // Sans la fonte, déjà portée par la première image.
-  const answers = renderToSvgString({ scene: exportScene(doc, { ...options, worksheet: false }), title: doc.meta.title, theme: themeById(doc.themeId) });
+  const answers = renderToSvgString({ scene: exportScene(doc, { ...options, worksheet: false }), title: doc.meta.title, theme: documentTheme(doc) });
   const boxes = itemBoxes(scene);
   const labels = shuffle(quizItems(doc), doc.id).flatMap((item) => {
     const box = boxes.get(item.id);
@@ -51,7 +51,7 @@ export async function exportQuizHtml(doc: KronoDocument, options: SceneOptions):
 <style>
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: ${token('--text-primary')}; background: ${token('--chrome-bg')}; }
-  #frise { flex: 1; min-height: 0; overflow: auto; background: ${resolveToken(themeById(doc.themeId).paper)}; }
+  #frise { flex: 1; min-height: 0; overflow: auto; background: ${resolveToken(documentTheme(doc).paper)}; }
   #frise svg { margin: 0 auto; }
   #frise [data-item-id]:focus-visible, .label:focus-visible, footer button:focus-visible { outline: 3px solid ${token('--focus-ring')}; outline-offset: 1px; }
   #frise.armed [data-item-id] { cursor: pointer; }

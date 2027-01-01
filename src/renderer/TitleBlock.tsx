@@ -13,7 +13,7 @@ import { titleMetaStyle, titleStyle, titleSubtitleStyle } from './style';
 export function TitleBlock({ title }: { title: SceneTitle }): JSX.Element {
   return (
     <g>
-      <text x={title.x} y={title.titleY} style={{ ...titleStyle, textAnchor: title.anchor }}>
+      <text x={title.x} y={title.titleY} style={{ ...titleStyle, fontSize: title.size, textAnchor: title.anchor }}>
         {title.title}
       </text>
       {title.subtitle !== undefined && title.subtitleY !== undefined && (

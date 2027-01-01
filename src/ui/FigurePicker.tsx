@@ -36,6 +36,8 @@ export function FigureSketch({ id, theme }: { id: Choice; theme: Theme }): JSX.E
       <circle cx={48} cy={26} r={18} fill="none" stroke={a.base} strokeWidth={5} pathLength={100} strokeDasharray="22 78" transform="rotate(-40 48 26)" /><circle cx={48} cy={26} r={18} fill="none" stroke={c.base} strokeWidth={5} pathLength={100} strokeDasharray="30 70" transform="rotate(60 48 26)" />{chip(74, 12, 16, a)}{chip(6, 32, 16, c)}</>,
     spiral: <path d="M48 26c0-3 5-3 6 1 1 6-7 9-12 5-7-6-2-17 8-17 13 0 18 14 11 22-9 10-27 6-31-6C26 16 38 4 52 5" fill="none" stroke={a.base} strokeWidth={4} strokeLinecap="round" />,
     cards: <>{[a, b, c, b, c, a].map((tone, i) => <g key={i}><rect x={9 + (i % 3) * 27} y={6 + Math.floor(i / 3) * 21} width={23} height={18} rx={2} fill={tone.fill} stroke={tone.base} /><path d={`M${12 + (i % 3) * 27} ${19 + Math.floor(i / 3) * 21}h17`} stroke={tone.base} /></g>)}</>,
+    river: <><path d="M0 30C14 12 28 12 42 27S72 44 96 20" stroke={c.fill} strokeWidth={15} /><path d="M0 22.5C14 4.5 28 4.5 44 19S72 36 96 12.5M0 37.5C14 19.5 28 19.5 40 35S72 52 96 27.5" stroke={c.base} /><path d="M14 23C22 17 30 19 38 26" stroke={a.base} strokeWidth={4} /><path d="M56 35C66 38 76 35 86 28" stroke={b.base} strokeWidth={4} />{chip(40, 5, 22, a)}{chip(18, 40, 22, b)}</>,
+    table: <><rect x={8} y={6} width={80} height={7} rx={1.5} fill={ink} /><path d="M8 28H88M8 46H88M30 13V46M50 13V46M70 13V46" stroke={line} />{chip(33, 17, 14, a)}{chip(53, 17, 14, b)}{chip(12, 17, 12, c, 5)}{chip(12, 34, 12, c, 5)}{chip(33, 33, 34, b)}{chip(73, 33, 12, a)}</>,
   };
   return <svg viewBox="0 0 96 52" aria-hidden="true" fill="none"><rect width={96} height={52} rx={4} fill={resolveToken(theme.paper)} />{art[id]}</svg>;
 }

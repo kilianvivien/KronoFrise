@@ -46,14 +46,13 @@ function remapIds(doc: KronoDocument, make: (index: number, count: number) => st
 }
 
 export function imageCount(doc: KronoDocument): number {
-  return doc.items.filter((item) => item.image !== undefined).length;
+  return doc.items.filter((item) => item.image !== undefined).length + (doc.background === undefined ? 0 : 1);
 }
 
 function withoutImages(doc: KronoDocument): KronoDocument {
-  return {
-    ...doc,
-    items: doc.items.map((item) => { const copy = { ...item }; delete copy.image; return copy; }),
-  };
+  const light = { ...doc, items: doc.items.map((item) => { const copy = { ...item }; delete copy.image; return copy; }) };
+  delete light.background;
+  return light;
 }
 
 /** Le fragment d'adresse, « # » compris. Les images n'y tiennent pas : elles sont laissées. */

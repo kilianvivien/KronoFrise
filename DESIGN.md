@@ -109,7 +109,7 @@ Type usage: UI text is `--fs-ui`/regular; panel headers `--fs-title`/600; never 
 - Toolbar contents, left → right: sidebar toggle · document title (editable on click, `--fs-title`/600) · undo/redo · duplicate/delete · tool group (navigate | événement | période) · Wikidata · *flexible space* · mode switch (Édition | Présentation | Fiche élève | Quiz) · library · open · save · share · **export** · inspector toggle. Commands are icons (decided by Kilian 2026-08-31); from 1280px the four modes and the export also show their name, because they answer "where am I" and "how do I get it out". Export is the only filled button of the bar. An open panel is the normal state: its toggle is `--text-primary`, never accent. The toolbar always stays on one row. When the full command row no longer fits, modes and file commands move into an overflow menu; below 600px the editing commands join them.
 - Zoom controls (−, percentage / fit button, +) share the minimap's row. The minimap shows its frame only when the view is partial.
 - App controls stay in the footer: appearance, palette (⌘K), tutorial, downloadable agent skill, GitHub. The inspector toggle always occupies a separate column at the top right. On iPad, enlarge touch targets, support two-finger zoom and Pencil editing, and use mutually exclusive overlay panels at widths up to 1100px.
-- **Every icon button carries an `aria-label` and a tooltip** naming the command and its shortcut ("Annuler · ⌘Z"). Tooltip = the dark chip of §5 (`--tooltip-bg`, `--on-accent`, `--fs-caption`, radius 5px, padding 3px 8px), 8px below the button, 350ms delay, right-aligned for the last button of the bar. Icons: 16px, 1.5px stroke, `currentColor`, no fill (`src/ui/icons.tsx`).
+- **Every icon button carries an `aria-label` and a tooltip** naming the command and its shortcut ("Annuler · ⌘Z"). Tooltip = the dark chip of §5 (`--tooltip-bg`, `--on-accent`, `--fs-caption`, radius 5px, padding 3px 8px), 8px below the button, 350ms delay, right-aligned for the last button of the bar. Icons: our own set (`src/ui/icons.tsx`, no icon package): 18px, 1.75px stroke, `currentColor`, with one tinted area and at most one part that moves on hover.
 - Separators in the toolbar: 1px hairline, 16px tall, `--space-3` horizontal margin.
 
 ### Component recipes
@@ -261,9 +261,9 @@ Motion rules. Motion explains where something came from or went; it is never dec
 - **Arrivals**: surfaces fade in with an 8px rise and 1.5% of scale; dialogs also fade out (an inert copy, 140ms, the app underneath already responds). A created or restored item fades in on the canvas. Library tiles stagger by 30ms.
 - **Exclusive choices**: the thumb of a segmented control slides to the new choice.
 - **Press**: a button shrinks to 97% while held. No other scale change, none on hover.
-- **Changing theme or representation**: the old sheet fades out over the new one in 260ms, as an inert copy. Not a native view transition, which makes the page deaf to the mouse while it runs.
+- **Changing theme, look or representation**: the new sheet opens in a circle from the pointer, over an inert copy of the old one (a plain fade where masks cannot be animated). Not a native view transition, which makes the page deaf to the mouse while it runs.
 - Layout reflow after a drop: 140ms. Panels collapse in 240ms.
-- No springs, no bounce, no parallax. Exports never contain motion, except the film (§23).
+- `--ease-spring` (one small overshoot) is for small things that answer a hand: icons, thumbs, notifications. Never for panels, the camera or the paper. No parallax. Exports never contain motion, except the film (§23).
 - `prefers-reduced-motion`: everything lands on its final state at once.
 
 ## 9. Voice & microcopy (`strings.ts`)
@@ -359,17 +359,20 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 
 ## 22. Representations (2026-12-27)
 
-One document, seven drawings: Frise à bandes (default), Axe central, Colonne, Serpentin, Cadran, Spirale, Vignettes.
+One document, nine drawings: Frise à bandes (default), Axe central, Colonne, Serpentin, Cadran, Spirale, Vignettes, Fleuve, Tableau.
 
 - They share the theme, the item colours and the editing gestures: select, multi-select, rename, drag to change a date, create with E and P. Dragging follows the drawn track, whatever its shape. Vignettes have no scale, so they cannot be dragged.
 - At 100% a drawing fits the window whole, or fills its width when fitting it whole would make the text too small. ⌘ + wheel or pinch zooms up to 8×, around the pointer.
 - Connectors are thin and always pass behind the labels. When labels do not fit around a spiral, numbered discs refer to a legend.
 - Vignettes say openly that they are not to scale: each card carries a small axis that locates it.
+- **Fleuve**: time flows from one edge of the sheet to the other. Dates follow the upper bank, periods are currents side by side, events alternate between the banks. The water is the ink « Ardoise » of the theme, always light enough for the labels.
+- **Tableau**: one row per band, one column per slice of time, with round boundaries; each axis segment has its own slices. Columns are equal in width, and periods cross them to scale. For comparing what happens at the same moment.
 - The minimap only makes sense for the bands; elsewhere the name of the representation takes its place.
 
 ## 23. Film (2026-12-27)
 
-- Three stagings: **Visite guidée** (the camera goes from item to item), **Dévoilement** (fixed shot, items appear in order), **Traversée** (the camera follows the axis, the date runs, and slows down where events crowd together).
+- Nine stagings. Six have a character of their own, with their camera, entrances and finish: **Documentaire**, **Grand recul**, **À rebours**, **Projecteur**, **Actualités d’époque**, **Bande dessinée**. Labels are in `FILM.styles`; they all work with personal styles and pictures.
+- The first three: **Visite guidée** (the camera goes from item to item), **Dévoilement** (fixed shot, items appear in order), **Traversée** (the camera follows the axis, the date runs, and slows down where events crowd together).
 - The film is animated like cels: every item is drawn once by the shared renderer, then composited. The paper does not move; the camera flies over a table.
 - Periods are drawn from start to end; events fade in with a slight rise. Camera moves use one ease, without overshoot. Every film ends on the complete frise for 3 seconds.
 - Caption band: coloured rule or picture, label, dates, two lines of description at most, progress line on top. In « Traversée » the current year is on the right.
@@ -382,3 +385,36 @@ One document, seven drawings: Frise à bandes (default), Axe central, Colonne, S
 - The shortcut sheet is generated from the command registry; never write a shortcut by hand there.
 - **Advice**: one card at a time, top right of the canvas, never over a dialog, never taking focus. It waits for 25s after opening, 8s without an edit, and 3 minutes after the previous one. An advice is shown once. It states an observation, then one action. « Ne plus me conseiller » turns all of it off, the guides turn it back on.
 - On a phone the contents and the article take turns.
+
+## 25. Personal styles (2027-01-01)
+
+- A **look** (« Styles prêts à l’emploi ») sets theme and style together, in one undo step. « Personnaliser » then changes paper, ink, pattern, fonts, colours, corners, outline, shadow and markers one by one. « Mes styles » keeps a style on the device.
+- The app never lets a choice become unreadable in silence: it says when an ink does not read on a paper, and offers one that does.
+- « Surprends-moi » only draws combinations that pass that check.
+
+## 26. Pictures
+
+- Drop, paste or choose a picture: on an item it becomes its picture, in the void it makes an event. Options live in the « Image » tab: size, place, shape, frame, tint, framing, credit.
+- A picture can sit behind the whole frise, faded towards the paper so that labels always win.
+
+## 27. Agents (desktop only, experimental)
+
+- An agent such as Claude Code connects to the open window through a local MCP server. Off until someone turns it on; local machine only; a personal key, which can be renewed.
+- Every action of an agent is one undo step, shown in the footer by name, and what it touched flashes once. An agent cannot open, save, export or delete files.
+
+## 28. Context menus
+
+- Right-click, `⇧F10` or the Menu key. One menu per target: item (or the whole selection), band, axis, empty sheet. The menu names its target at the top.
+- Right-clicking outside the selection selects that item; inside it, the selection is kept.
+- Order: colours, the item itself, its look, its place, selecting, and deletion last, alone. Long choices go into a submenu. An unavailable action stays in place, dimmed.
+- Nothing exists only in a context menu: a touch screen has none. Text fields keep the system menu.
+- Keyboard: arrows, → and ← for submenus, first letter, Échap. Focus goes back where it was.
+
+## 29. Inspector tabs
+
+- The frise: **Frise** (title, heading, representation), **Style** (looks, themes, background), **Axe**. An item: **Contenu**, **Style**, **Image**. The tab is kept from one item to the next. Several items at once have no tabs: only what they share.
+- A new setting goes into an existing tab. If a tab no longer fits in an 800px window, fold or split it before adding.
+
+## 30. Shortcuts as written
+
+- ⌘, ⇧ and ⌥ on Apple keyboards; Ctrl, Maj and Alt elsewhere (`src/ui/keys.ts`).

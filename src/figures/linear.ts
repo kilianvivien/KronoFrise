@@ -2,7 +2,7 @@
 import { makeScale } from '../layout/scale';
 import { n, rectPath, type Mark } from '../shared/marks';
 import {
-  boxOf, coupureMark, LABEL, makeCard, packPeriods, rowOffsets, SMALL, spread, stack, strip, stripInk, stripLabel, titleMarks,
+  boxOf, coupureMark, LABEL, makeCard, packPeriods, rowOffsets, SMALL, spread, stack, strip, stripInk, stripLabel, titleMarks, marker,
   type Context, type Entry, type Figure, type FigureItem,
 } from './context';
 import { pathTrack } from './track';
@@ -74,7 +74,7 @@ export function median(context: Context, width = 1200): Figure {
     const edge = side < 0 ? axisTop : axisTop + band;
     const foot = entry.item.kind === 'period' ? tracksTop + rows.get(entry.item.id)! * (TRACK + TRACK_GAP) + TRACK : edge;
     item.under.push({ kind: 'path', d: `M ${n(anchor)} ${n(side < 0 ? y + own : y)} V ${n(foot)}`, stroke: entry.colors.base, width: 1.25 });
-    if (entry.item.kind === 'event') item.under.push({ kind: 'circle', x: n(anchor), y: n(edge), r: 5, fill: entry.colors.base, stroke: context.paper, width: 1.5 });
+    if (entry.item.kind === 'event') item.under.push(marker(context, n(anchor), n(edge), 5, entry.colors.base));
     item.over.push(...card.draw(x, y));
     item.box = { x, y, width: card.width, height: own };
   }
@@ -149,7 +149,7 @@ export function column(context: Context, width = 900): Figure {
       const item = items.get(entry.item.id)!, y = tops[i]!, mid = y + Math.min(card.height / 2, 24);
       const edge = side === 0 ? left : right, way = side === 0 ? -1 : 1, x = side === 0 ? left - reach - card.width : right + reach;
       item.under.push({ kind: 'path', d: `M ${edge} ${n(wanted)} h ${10 * way} L ${edge + (reach - 8) * way} ${n(mid)} h ${8 * way}`, stroke: entry.colors.base, width: 1.25 });
-      if (entry.item.kind === 'event') item.over.push({ kind: 'circle', x: edge, y: n(wanted), r: 5.5, fill: entry.colors.base, stroke: context.paper, width: 1.5 });
+      if (entry.item.kind === 'event') item.over.push(marker(context, edge, n(wanted), 5.5, entry.colors.base));
       item.over.push(...card.draw(x, y));
       item.box = boxOf([[x, y], [x + card.width, y + card.height]], 0);
     });
