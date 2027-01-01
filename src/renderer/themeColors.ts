@@ -33,3 +33,14 @@ export function themeColors(color: string, theme: Theme): ThemeColors {
   // forme, c'est le papier qui compte.
   return { base: mix(source, axisInk, base), fill, text, onPaper: theme.custom === true ? inkOver(source, axisInk, grounds(theme)) : mode === 'contrast' ? readableInk(source, paper) : text };
 }
+
+/**
+ * L'encre des hachures, points et lignes. Sur un aplat de pleine couleur, la
+ * couleur de base ne s'y voit plus : le motif part alors à l'opposé du texte,
+ * ce qui le montre et rend le libellé plus lisible encore.
+ */
+export function patternInk(color: string, theme: Theme): string {
+  const { base, fill, text } = themeColors(color, theme);
+  if (theme.custom !== true || theme.paint?.text !== 'contrast') return base;
+  return mix(fill, contrastText(text), 0.6);
+}

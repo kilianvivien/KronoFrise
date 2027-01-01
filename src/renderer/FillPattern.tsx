@@ -3,7 +3,7 @@ import type { FillStyle } from '../core/types';
 import type { Theme } from '../themes';
 import { contrastRatio, contrastText, mix } from '../shared/palette';
 import { patternTile } from './shapes';
-import { themeColors, themedBase } from './themeColors';
+import { patternInk, themeColors, themedBase } from './themeColors';
 
 /**
  * Les deux extrémités d'un remplissage en dégradé — PLAN.md M4 (ajout 3) :
@@ -15,7 +15,8 @@ import { themeColors, themedBase } from './themeColors';
  * le pire cas ; à l'autre bout, elle contraste encore davantage.
  */
 export function gradientPaint(color: string, theme: Theme) {
-  const source = themedBase(color, theme);
+  // Un aplat déjà plein n'a plus de couleur vers où aller : il part à l'opposé du texte.
+  const source = theme.custom === true && theme.paint?.text === 'contrast' ? patternInk(color, theme) : themedBase(color, theme);
   const { fill: from, text } = themeColors(color, theme);
   // Le libellé traverse toute la barre : plutôt que de chercher une encre qui
   // tienne sur deux arrêts choisis d'avance — impossible quand ils encadrent
@@ -60,7 +61,7 @@ export function FillPattern({ id, style = 'tint', color, theme }: { id: string; 
   }
   const tile = patternTile(style);
   if (tile === undefined) return null;
-  const { base, fill } = themeColors(color, theme);
+  const { fill } = themeColors(color, theme), base = patternInk(color, theme);
   return <defs><pattern id={id} patternUnits="userSpaceOnUse" width={tile.size} height={tile.size}>
     <rect width={tile.size} height={tile.size} fill={fill} />
     <g stroke={base} strokeWidth={1} strokeOpacity={tile.strokeOpacity} fill="none">

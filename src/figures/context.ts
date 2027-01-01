@@ -5,7 +5,7 @@ import type { Item, KronoDocument } from '../core/types';
 import { titleBlock } from '../layout/layout';
 import { approximateMeasurer, cachedMeasurer, foldForFace, forFace, tabular, type Measurer } from '../layout/measure';
 import { TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
-import { themeColors, type ThemeColors } from '../renderer/themeColors';
+import { patternInk, themeColors, type ThemeColors } from '../renderer/themeColors';
 import { contrastText } from '../shared/palette';
 import { coupureStrokes } from '../renderer/shapes';
 import { BLANK_NAME } from '../shared/strings';
@@ -257,10 +257,10 @@ export function strip(context: Context, entry: Entry, track: Track, from: number
     for (let s = a + 6; s < b - 4; s += 8) {
       const { x, y, angle } = track.at(s), half = thickness / 2 - 1.5, lean = style === 'hatch' || style === 'crosshatch' ? 3 : 0;
       const point = (o: number, along: number): string => `${n(x + Math.sin(angle) * o + Math.cos(angle) * along)} ${n(y - Math.cos(angle) * o + Math.sin(angle) * along)}`;
-      if (style === 'dots') marks.push({ kind: 'circle', x: n(x + Math.sin(angle) * (offset + half * 0.55)), y: n(y - Math.cos(angle) * (offset + half * 0.55)), r: 1, fill: colors.base });
+      if (style === 'dots') marks.push({ kind: 'circle', x: n(x + Math.sin(angle) * (offset + half * 0.55)), y: n(y - Math.cos(angle) * (offset + half * 0.55)), r: 1, fill: patternInk(item.color, context.theme) });
       else d += `M ${point(offset - half, -lean)} L ${point(offset + half, lean)} `;
     }
-    if (d !== '') marks.push({ kind: 'path', d, stroke: colors.base, width: 0.8, opacity: 0.5 });
+    if (d !== '') marks.push({ kind: 'path', d, stroke: patternInk(item.color, context.theme), width: 0.8, opacity: 0.5 });
   }
   return marks;
 }

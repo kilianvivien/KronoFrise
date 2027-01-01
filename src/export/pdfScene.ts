@@ -30,7 +30,7 @@ import {
 // Le calage des libellés en bord de canevas appartient à la mise en page :
 // c'est elle qui a écarté ceux qui se recouvriraient une fois calés.
 import { clampTickLabelX, tickAnchor } from '../layout/ticks';
-import { themeColors } from '../renderer/themeColors';
+import { patternInk, themeColors } from '../renderer/themeColors';
 import { FS_CAPTION, FS_UI } from '../renderer/style';
 import type { Theme } from '../themes';
 import { resolveToken, toRgb01 } from '../ui/tokenValues';
@@ -413,7 +413,7 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
     });
     if (patterned && !masked) {
       const box = { x: period.x0, y: period.y, width, height: period.height };
-      drawPattern(context, box, period.fillStyle as string, base,
+      drawPattern(context, box, period.fillStyle as string, patternInk(period.color, theme),
         period.shape === 'arrow' ? { kind: 'arrow', ...box } : { kind: 'rounded', ...box, radius: theme.shape.bar });
     }
   }
@@ -467,7 +467,7 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
     ...(masked ? { dash: [3, 3] } : {}),
   });
   if (patterned && !masked) {
-    drawPattern(context, { x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height }, event.fillStyle as string, base,
+    drawPattern(context, { x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height }, event.fillStyle as string, patternInk(event.color, theme),
       { kind: 'rounded', x: event.chip.x, y: event.chip.y, width: event.chip.width, height: event.chip.height, radius: chipRadius });
   }
 
