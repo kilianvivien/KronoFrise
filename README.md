@@ -19,7 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="https://kronofrise.vercel.app"><strong>Ouvrir KronoFrise dans le navigateur</strong></a>
+  <a href="https://kronofrise.vercel.app"><strong>Ouvrir KronoFrise dans le navigateur</strong></a> •
+  <a href="https://github.com/kilianvivien/KronoFrise/releases/latest"><strong>Télécharger pour macOS, Windows ou Linux</strong></a>
 </p>
 
 <p align="center">
@@ -172,9 +173,21 @@ Les lignes illisibles à l'import sont signalées sans bloquer le reste, et tout
 
 Ouvrez **[kronofrise.vercel.app](https://kronofrise.vercel.app)**. Rien à installer ; l'application s'installe aussi depuis le navigateur et fonctionne hors ligne.
 
-### Application de bureau — en préparation
+### Application de bureau
 
-Une application native existe dans ce dépôt pour **macOS**, **Windows** et **Linux** : barre de menus, fichiers `.krono` ouverts d'un double-clic, enregistrement en place, documents récents, dépôt de fichiers, et l'accès des agents. L'intégration vise d'abord macOS. Il n'y a pas encore de version signée à télécharger ; on la construit soi-même, avec [Rust](https://rustup.rs) et les [prérequis de Tauri](https://v2.tauri.app/start/prerequisites/) :
+La première version, **0.1.0**, est disponible pour **macOS**, **Windows** et **Linux** : barre de menus, fichiers `.krono` ouverts d'un double-clic, enregistrement en place, documents récents, dépôt de fichiers, et l'accès des agents (expérimental).
+
+**[Télécharger la dernière version](https://github.com/kilianvivien/KronoFrise/releases/latest)**
+
+| Système | Fichier | Au premier lancement |
+|---|---|---|
+| **macOS** 13 ou plus récent (Apple Silicon et Intel) | `.dmg` | Essayez d'ouvrir l'application, puis *Réglages Système → Confidentialité et sécurité → Ouvrir quand même* |
+| **Windows** (64 bits) | `-setup.exe` | Si SmartScreen s'affiche : *Informations complémentaires → Exécuter quand même* |
+| **Linux** (64 bits) | `.AppImage`, `.deb` ou `.rpm` | AppImage : `chmod +x` sur le fichier |
+
+Ces avertissements viennent de ce que l'application n'a pas encore de certificat d'éditeur. Il n'y a pas non plus de mise à jour automatique : les nouvelles versions se téléchargent au même endroit.
+
+Pour la construire soi-même, avec [Rust](https://rustup.rs) et les [prérequis de Tauri](https://v2.tauri.app/start/prerequisites/) :
 
 ```bash
 pnpm install
@@ -287,7 +300,7 @@ renderToSvgString(layout(document)) // à l'export — même scène, même fidé
 | **Classe** | Fiche élève, présentation, quiz, liens et QR codes, relecture, frise collective | ✅ |
 | **Apparence** | Neuf représentations, vingt styles, styles personnels, images, film | ✅ |
 | **Accès** | Clavier complet, lecteur d'écran, hors ligne (PWA) | ✅ |
-| **Bureau** | Application Tauri pour macOS, Windows et Linux | 🧪 écrite, essayée sous Linux ; vérifications sur Mac en cours |
+| **Bureau** | Application Tauri pour macOS, Windows et Linux | ✅ 0.1.0, première version ; vérifications sur Mac en cours |
 | **Agents** | Modification en direct par un agent (MCP) | 🧪 expérimental, bureau seulement |
 | **Distribution** | Signature, notarisation, mises à jour automatiques | 🔜 |
 | **Plus tard** | Plusieurs fenêtres, Coup d'œil (Quick Look), export PPTX | 💡 |
