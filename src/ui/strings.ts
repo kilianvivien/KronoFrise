@@ -208,6 +208,7 @@ export const FIGURES = {
 
 export const STYLE = {
   looks: 'Styles prêts à l’emploi', looksHint: 'Un clic change tout : papier, couleurs, lettres et formes. Chaque réglage reste modifiable ensuite.',
+  allLooks: (count: number): string => `Voir les ${count} styles`, fewerLooks: 'Réduire',
   surprise: 'Surprends-moi', customize: 'Personnaliser', reset: 'Revenir au thème',
   themeHint: 'Choisir un thème repart de ses propres réglages.',
   colors: 'Couleurs', paper: 'Papier', ink: 'Encre', accent: 'Motif',
@@ -221,7 +222,7 @@ export const STYLE = {
   mine: 'Mes styles', mineHint: 'Gardez les réglages de cette frise pour les reprendre sur une autre.', name: 'Nom du style', save: 'Garder ce style', remove: (name: string): string => `Supprimer le style « ${name} »`,
   colorways: { vivid: 'Vif', pastel: 'Pastel', muted: 'Éteint', gray: 'Gris', pop: 'Pop', neon: 'Néon', retro: 'Rétro', candy: 'Bonbon', ocean: 'Océan', sunset: 'Couchant', jewel: 'Joyaux', press: 'Presse', duo: 'Deux encres' },
   intensities: { light: 'Teinte légère', medium: 'Teinte soutenue', full: 'Pleine couleur' },
-  backdrops: { none: 'Uni', seyes: 'Cahier', stars: 'Étoiles', meander: 'Frise grecque', fibres: 'Fibres', blocks: 'Affiche', graticule: 'Carte', grid: 'Quadrillage', dots: 'Trame', waves: 'Vagues', rays: 'Rayons', confetti: 'Confettis', checker: 'Damier', dusk: 'Dégradé' },
+  backdrops: { none: 'Uni', seyes: 'Cahier', stars: 'Étoiles', meander: 'Frise grecque', fibres: 'Fibres', blocks: 'Affiche', graticule: 'Carte', grid: 'Quadrillage', dots: 'Trame', waves: 'Vagues', rays: 'Rayons', confetti: 'Confettis', checker: 'Damier', dusk: 'Dégradé', stripes: 'Bandes', scales: 'Écailles', bricks: 'Briques', terrazzo: 'Terrazzo', contours: 'Relief', mosaic: 'Faïence' },
   faces: { ui: 'Sobre', garamond: 'Classique', craie: 'Manuscrite', affiche: 'Affiche', ronde: 'Ronde', machine: 'Machine', gothique: 'Gothique' },
   titleSizes: { large: 'Grand', poster: 'Géant', normal: 'Normal' },
   cornerNames: { square: 'Droits', soft: 'Adoucis', round: 'Ronds', pill: 'Pilule' },
@@ -233,7 +234,8 @@ export const IMAGES = {
   size: 'Taille', small: 'Petite', medium: 'Moyenne', large: 'Grande', position: 'Place', side: 'À côté', top: 'Au-dessus',
   shape: 'Forme', rounded: 'Arrondie', square: 'Carrée', circle: 'Ronde', fit: 'Cadrage', cover: 'Remplir', contain: 'Entière',
   focus: 'Garder', centre: 'Le centre', up: 'Le haut', down: 'Le bas', left: 'La gauche', right: 'La droite',
-  frame: 'Filet de couleur', credit: 'Crédit', creditHint: 'Auteur ou source. Écrit en vignettes et en présentation.',
+  arch: 'Arche', hexagon: 'Hexagone', stamp: 'Timbre',
+  frame: 'Cadre', noFrame: 'Sans', line: 'Filet', photo: 'Tirage photo', tint: 'Teinte', original: 'D’origine', gray: 'Noir et blanc', sepia: 'Sépia', duo: 'Deux encres', credit: 'Crédit', creditHint: 'Auteur ou source. Écrit en vignettes et en présentation.',
   applyAll: 'Même présentation pour toutes', bracket: 'Une accolade n’affiche pas d’image dans les bandes ; une barre ou une flèche, oui.',
   period: 'L’image se place au début de la barre, si la période est assez longue.',
   background: 'Image de fond', backgroundHint: 'Une photo, une carte ou un tableau derrière toute la frise, pâli pour que le texte reste lisible.',

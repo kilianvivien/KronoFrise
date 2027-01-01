@@ -6,6 +6,8 @@
  * `renderer/Marks.tsx` en SVG, `export/pdfMarks.ts` en PDF. Une forme nouvelle
  * sort donc à l'écran et sur papier sans être décidée deux fois.
  */
+import type { ImageTint, ItemImage } from '../core/types';
+
 export interface PathMark { kind: 'path'; d: string; fill?: string; stroke?: string; width?: number; dash?: number[]; opacity?: number; round?: boolean }
 export interface CircleMark { kind: 'circle'; x: number; y: number; r: number; fill?: string; stroke?: string; width?: number; opacity?: number }
 export interface TextMark {
@@ -18,7 +20,10 @@ export interface TextMark {
 }
 /** Texte qui suit une ligne brisée — la ligne de base —, centré sur sa longueur. */
 export interface PathTextMark { kind: 'pathText'; points: readonly (readonly [number, number])[]; text: string; size: number; color: string; bold?: boolean }
-export interface ImageMark { kind: 'image'; x: number; y: number; width: number; height: number; src: string; radius?: number; opacity?: number; fit?: 'contain'; focus?: 'top' | 'bottom' | 'left' | 'right'; /** filet autour de l'image */ stroke?: string }
+export interface ImageMark { kind: 'image'; x: number; y: number; width: number; height: number; src: string; radius?: number; opacity?: number; fit?: 'contain'; focus?: 'top' | 'bottom' | 'left' | 'right'; /** filet autour de l'image */ stroke?: string;
+  /** découpe autre qu'un rectangle arrondi */ shape?: 'arch' | 'hexagon' | 'stamp';
+  /** marge blanche d'un tirage photo, dessinée sous l'image */ mat?: { x: number; y: number; width: number; height: number };
+  tint?: ImageTint; /** les deux encres d'une image en deux tons */ inks?: readonly [string, string] }
 export type Mark = PathMark | CircleMark | TextMark | PathTextMark | ImageMark;
 
 export function rectPath(x: number, y: number, width: number, height: number, radius = 0): string {
@@ -58,6 +63,54 @@ export function markerPath(marker: 'dot' | 'ring' | 'diamond' | 'square' | 'tria
       return `M ${n(x)} ${n(y + r * 0.4)} L ${n(x - r * 1.05)} ${n(top + r * 0.55)} A ${n(r * 1.2)} ${n(r * 1.2)} 0 1 1 ${n(x + r * 1.05)} ${n(top + r * 0.55)} Z`;
     }
   }
+}
+
+/** Le contour d'une image : sa découpe à l'écran, au PDF, et le tracé de son filet. */
+export function imageOutline({ shape, x, y, width, height, radius }: Pick<ImageMark, 'shape' | 'x' | 'y' | 'width' | 'height' | 'radius'>): string {
+  const right = x + width, bottom = y + height;
+  if (shape === 'arch') {
+    const r = Math.min(width / 2, height);
+    return `M ${n(x)} ${n(bottom)} L ${n(x)} ${n(y + r)} A ${n(width / 2)} ${n(r)} 0 0 1 ${n(right)} ${n(y + r)} L ${n(right)} ${n(bottom)} Z`;
+  }
+  if (shape === 'hexagon') {
+    const side = Math.min(width * 0.25, height * 0.29), middle = y + height / 2;
+    return `M ${n(x)} ${n(middle)} L ${n(x + side)} ${n(y)} L ${n(right - side)} ${n(y)} L ${n(right)} ${n(middle)} L ${n(right - side)} ${n(bottom)} L ${n(x + side)} ${n(bottom)} Z`;
+  }
+  if (shape === 'stamp') {
+    // Les dents d'un timbre : des demi-cercles mordus dans chaque bord.
+    const across = Math.max(4, Math.round(width / 9)), down = Math.max(4, Math.round(height / 9)), a = width / across, b = height / down;
+    let d = `M ${n(x)} ${n(y)}`;
+    const edge = (count: number, dx: number, dy: number, from: readonly [number, number]): void => {
+      const step = Math.hypot(dx, dy), r = step * 0.28;
+      for (let i = 0; i < count; i++) {
+        const cx = from[0] + dx * (i + 0.5), cy = from[1] + dy * (i + 0.5), ux = (dx / step) * r, uy = (dy / step) * r;
+        d += ` L ${n(cx - ux)} ${n(cy - uy)} A ${n(r)} ${n(r)} 0 0 0 ${n(cx + ux)} ${n(cy + uy)}`;
+      }
+      d += ` L ${n(from[0] + dx * count)} ${n(from[1] + dy * count)}`;
+    };
+    edge(across, a, 0, [x, y]); edge(down, 0, b, [right, y]); edge(across, -a, 0, [right, bottom]); edge(down, 0, -b, [x, bottom]);
+    return `${d} Z`;
+  }
+  return rectPath(x, y, width, height, radius);
+}
+
+/** L'image d'un élément dans la place qu'on lui donne : forme, tirage, recadrage, teinte. */
+export function framed(image: ItemImage, x: number, y: number, width: number, height: number, { color, radius, inks }: { color: string; radius: number; inks?: readonly [string, string] }): ImageMark {
+  // Un cercle reste un cercle, au milieu d'un cadre plus large que haut.
+  const even = image.shape === 'circle' || image.shape === 'hexagon', w = even ? Math.min(width, height) : width, left = x + (width - w) / 2;
+  const mat = image.frame === 'photo' ? { x: n(left), y: n(y), width: n(w), height: n(height) } : undefined;
+  // Un tirage a une marge fine sur trois côtés, et la place d'une légende en bas.
+  const edge = mat === undefined ? 0 : Math.max(2, Math.min(w, height) * 0.07), foot = mat === undefined ? 0 : edge * 2.2;
+  const box = { x: n(left + edge), y: n(y + edge), width: n(w - edge * 2), height: n(height - edge - foot) };
+  const shape = image.shape === 'arch' || image.shape === 'hexagon' || image.shape === 'stamp' ? image.shape : undefined;
+  return {
+    kind: 'image', src: image.src, ...box,
+    radius: image.shape === 'circle' ? Math.min(box.width, box.height) / 2 : image.shape === 'square' || mat !== undefined ? 0 : radius,
+    ...(shape === undefined ? {} : { shape }), ...(mat === undefined ? {} : { mat }),
+    ...(image.fit === undefined ? {} : { fit: image.fit }), ...(image.focus === undefined ? {} : { focus: image.focus }),
+    ...(image.frame === 'line' ? { stroke: color } : {}),
+    ...(image.tint === undefined ? {} : { tint: image.tint, ...(inks === undefined ? {} : { inks }) }),
+  };
 }
 
 /** Ce qu'un repère de ce rayon occupe au-dessus de la ligne. */

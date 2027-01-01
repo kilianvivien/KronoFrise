@@ -7,19 +7,21 @@
  * recouvrent de 10 mm, avec repères de coupe et numéro de page
  * (docs/format.md §9).
  */
-import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFFont, type PDFImage } from 'pdf-lib';
 import { loadFace } from './fonts';
 import { layout } from '../layout/layout';
 import { fitInsets } from '../layout/fit';
 import { makeScale } from '../layout/scale';
 import type { Measurer } from '../layout/measure';
-import type { FigureId, KronoDocument } from '../core/types';
+import type { FigureId, ImageTint, KronoDocument } from '../core/types';
 import type { Figure } from '../figures';
-import { exportFigure, figureWidth } from './render';
+import { exportFigure, figureWidth, loadImage } from './render';
 import type { Theme } from '../themes';
 import { documentTheme } from '../themes/style';
+import { themeColors } from '../renderer/themeColors';
+import { imageKey, tintMatrix } from '../shared/tint';
 import { FS_CAPTION } from '../renderer/style';
-import { toRgb01 } from '../ui/tokenValues';
+import { resolveToken, toRgb01 } from '../ui/tokenValues';
 import { EXPORT } from '../ui/strings';
 import { drawScene, toPdfText, type PdfContext } from './pdfScene';
 import { drawMarks } from './pdfMarks';
@@ -133,8 +135,13 @@ async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFon
   return { font, bold, title };
 }
 
-function imagesOf(doc: KronoDocument): string[] {
-  return [...(doc.background === undefined ? [] : [doc.background.src]), ...doc.items.flatMap((item) => item.image === undefined ? [] : [item.image.src])];
+/** Les images de la frise, avec la teinte que chacune demande au dessin. */
+function imagesOf(doc: KronoDocument): TintedImage[] {
+  const theme = documentTheme(doc), paper = resolveToken(theme.paper);
+  return [
+    ...(theme.photo === undefined ? [] : [theme.photo]),
+    ...doc.items.flatMap(({ image, color }) => image === undefined ? [] : [{ src: image.src, tint: image.tint, inks: [themeColors(color, theme).base, paper] as const }]),
+  ];
 }
 
 function drawFigure(context: PdfContext, figure: Figure): void {
@@ -195,16 +202,38 @@ function drawAssembly(page: ReturnType<PDFDocument['addPage']>, width: number, h
   }
 }
 
+type TintedImage = { src: string; tint?: ImageTint | undefined; inks?: readonly [string, string] | undefined };
 /** Les images du document sont des data URL ; une image illisible est ignorée. */
-export async function embedImages(pdf: PDFDocument, sources: readonly string[]): Promise<Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>> {
-  const images = new Map<string, Awaited<ReturnType<PDFDocument['embedJpg']>>>();
-  for (const source of new Set(sources)) {
+export async function embedImages(pdf: PDFDocument, sources: readonly (string | TintedImage)[]): Promise<Map<string, PDFImage>> {
+  const images = new Map<string, PDFImage>();
+  for (const entry of sources) {
+    const { src, tint, inks } = typeof entry === 'string' ? { src: entry } as TintedImage : entry;
+    const key = imageKey({ src, ...(tint === undefined ? {} : { tint }), ...(inks === undefined ? {} : { inks }) });
+    if (images.has(key)) continue;
     try {
+      const source = tint === undefined ? src : await tintImage(src, tintMatrix(tint, inks ?? ['#000000', '#FFFFFF']));
       const jpeg = source.startsWith('data:image/jpeg') || source.startsWith('data:image/jpg');
       const png = source.startsWith('data:image/png');
       if (!jpeg && !png) continue;
-      images.set(source, jpeg ? await pdf.embedJpg(source) : await pdf.embedPng(source));
+      images.set(key, jpeg ? await pdf.embedJpg(source) : await pdf.embedPng(source));
     } catch { /* une image abîmée n'empêche pas d'imprimer la frise */ }
   }
   return images;
+}
+
+/** Le PDF n'a pas de filtre : la teinte se fixe dans les pixels. Sans navigateur (tests, scripts), l'image garde ses couleurs. */
+async function tintImage(src: string, rows: readonly (readonly number[])[]): Promise<string> {
+  if (typeof document === 'undefined') return src;
+  const image = await loadImage(src), canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) return src;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height), { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+    for (let c = 0; c < 3; c++) { const row = rows[c]!; data[i + c] = row[0]! * r + row[1]! * g + row[2]! * b + row[3]! * 255; }
+  }
+  context.putImageData(pixels, 0, 0);
+  return src.startsWith('data:image/png') ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
 }

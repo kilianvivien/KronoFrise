@@ -1,5 +1,5 @@
 import { THEME_NAMES } from '../shared/strings';
-import type { BackdropId, Colorway, Marker } from '../core/types';
+import type { BackdropId, Colorway, ImageTint, Marker } from '../core/types';
 import { DEFAULT_FACE, type FaceId } from '../shared/faces';
 /**
  * Thèmes — données pures (PLAN.md §3.4). Un thème décrit l'apparence du
@@ -65,7 +65,7 @@ export interface Theme {
   /** motif du papier appuyé */
   strongPattern?: boolean;
   /** image derrière la frise, déjà pâlie */
-  photo?: { src: string; opacity: number };
+  photo?: { src: string; opacity: number; tint?: ImageTint; inks?: readonly [string, string] };
   /** ombre portée franche, décalée, dans l'encre de l'axe */
   shadow?: boolean;
   /** fonte du titre ; absente : celle du document */

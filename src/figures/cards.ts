@@ -3,8 +3,8 @@
  * les durées ; chaque carte porte donc un petit axe qui situe l'élément.
  */
 import { makeScale } from '../layout/scale';
-import { n, rectPath, type Mark } from '../shared/marks';
-import { blank, frameImage, numberDisc, shadow, SMALL, titleMarks, wrap, type Context, type Figure } from './context';
+import { framed, n, rectPath, type Mark } from '../shared/marks';
+import { blank, numberDisc, shadow, SMALL, titleMarks, wrap, type Context, type Figure } from './context';
 
 const PAD = 24;
 const GAP = 22;
@@ -37,7 +37,7 @@ export function cards(context: Context, width = 1200): Figure {
         { kind: 'path', d: rectPath(x + 1, y + 1, side - 2, 7, 0), fill: colors.base },
       ];
       let at = y + 8;
-      if (picture !== undefined) { paper.push(frameImage(picture, x + 1, at, side - 2, PICTURE, colors.base, 0)); at += PICTURE; }
+      if (picture !== undefined) { paper.push(framed(picture, x + 1, at, side - 2, PICTURE, { color: colors.base, radius: 0, inks: [colors.base, context.paper] })); at += PICTURE; }
       paper.push(...numberDisc(context, entry, index + 1, x + 25, at + 20));
       const lane = lanes?.get(entry.item.laneId) ?? '';
       const dates = lane.trim() === '' ? entry.dates : `${entry.dates} · ${context.text(lane)}`;

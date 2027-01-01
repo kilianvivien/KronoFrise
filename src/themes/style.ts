@@ -84,7 +84,7 @@ function withPhoto(theme: Theme, background: DocumentBackground): Theme {
   const ink = resolveToken(theme.axisInk), paper = resolveToken(theme.paper);
   let opacity: number = PHOTO[background.strength ?? 'soft'];
   while (opacity > 0.06 && photoGrounds(paper, opacity).some((ground) => contrastRatio(ink, ground) < 4.5)) opacity -= 0.02;
-  return { ...theme, rulerInk: theme.axisInk, rulerInkMinor: theme.axisInk, laneInk: theme.axisInk, photo: { src: background.src, opacity: Math.round(opacity * 100) / 100 } };
+  return { ...theme, rulerInk: theme.axisInk, rulerInkMinor: theme.axisInk, laneInk: theme.axisInk, photo: { src: background.src, opacity: Math.round(opacity * 100) / 100, ...(background.tint === undefined ? {} : { tint: background.tint, inks: [theme.ornament === undefined ? ink : resolveToken(theme.ornament), paper] as const }) } };
 }
 
 /** Les mêmes réglages rendent le même objet : la mise en page et React s'y fient. */

@@ -51,23 +51,30 @@ export interface ItemImage {
   /** au-dessus du texte ; absent = à sa gauche */
   position?: 'top';
   /** absent = coins arrondis */
-  shape?: 'square' | 'circle';
+  shape?: typeof IMAGE_SHAPES[number];
   /** l'image entière, sans recadrage ; absent = elle remplit son cadre */
   fit?: 'contain';
   /** côté gardé au recadrage ; absent = le centre */
   focus?: typeof IMAGE_FOCUSES[number];
-  /** filet de la couleur de l'élément */
-  frame?: 'line';
+  /** filet de la couleur de l'élément, ou tirage photo à marge blanche */
+  frame?: typeof IMAGE_FRAMES[number];
+  /** noir et blanc, sépia, ou les deux encres de l'élément et du papier ; absent = ses couleurs */
+  tint?: ImageTint;
   /** auteur ou source, écrit sous l'image en vignettes et en présentation */
   credit?: string;
 }
 export const IMAGE_SIZE_IDS = ['medium', 'large'] as const;
+export const IMAGE_SHAPES = ['square', 'circle', 'arch', 'hexagon', 'stamp'] as const;
+export const IMAGE_FRAMES = ['line', 'photo'] as const;
+export const IMAGE_TINTS = ['gray', 'sepia', 'duo'] as const;
+export type ImageTint = typeof IMAGE_TINTS[number];
 export const IMAGE_FOCUSES = ['top', 'bottom', 'left', 'right'] as const;
 
 /** Une image derrière toute la frise, pâlie vers le papier. */
 export interface DocumentBackground {
   src: string;
   strength?: 'medium' | 'strong';
+  tint?: ImageTint;
 }
 
 export const FILL_STYLES = ['tint', 'solid', 'none', 'hatch', 'crosshatch', 'dots', 'lines', 'grid', 'gradient'] as const;
@@ -140,7 +147,7 @@ export type FigureId = typeof FIGURE_IDS[number];
 /** Nuanciers : les quatre premiers transforment chaque couleur, les autres la remplacent par la leur. */
 export const COLORWAYS = ['vivid', 'pastel', 'muted', 'gray', 'pop', 'neon', 'retro', 'candy', 'ocean', 'sunset', 'jewel', 'press', 'duo'] as const;
 export type Colorway = typeof COLORWAYS[number];
-export const BACKDROP_IDS = ['seyes', 'stars', 'meander', 'fibres', 'blocks', 'graticule', 'grid', 'dots', 'waves', 'rays', 'confetti', 'checker', 'dusk'] as const;
+export const BACKDROP_IDS = ['seyes', 'stars', 'meander', 'fibres', 'blocks', 'graticule', 'grid', 'dots', 'waves', 'rays', 'confetti', 'checker', 'dusk', 'stripes', 'scales', 'bricks', 'terrazzo', 'contours', 'mosaic'] as const;
 export type BackdropId = typeof BACKDROP_IDS[number];
 export const MARKERS = ['dot', 'ring', 'diamond', 'square', 'triangle', 'star', 'cross', 'drop'] as const;
 export type Marker = typeof MARKERS[number];

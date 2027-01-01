@@ -33,7 +33,7 @@ import { clampTickLabelX, tickAnchor } from '../layout/ticks';
 import { themeColors } from '../renderer/themeColors';
 import { FS_CAPTION, FS_UI } from '../renderer/style';
 import type { Theme } from '../themes';
-import { toRgb01 } from '../ui/tokenValues';
+import { resolveToken, toRgb01 } from '../ui/tokenValues';
 import { mix } from '../shared/palette';
 import { markerPath, SHADOW_OFFSET, type ImageMark } from '../shared/marks';
 import { drawMarks } from './pdfMarks';
@@ -495,7 +495,7 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
 }
 
 function drawPicture(context: PdfContext, mark: ImageMark, base: string): void {
-  drawMarks(context, [{ ...mark, ...(mark.stroke === undefined ? {} : { stroke: base }) }]);
+  drawMarks(context, [{ ...mark, inks: [base, resolveToken(context.theme.paper)], ...(mark.stroke === undefined ? {} : { stroke: base }) }]);
 }
 
 function drawConnector(context: PdfContext, event: SceneEvent): void {

@@ -14,7 +14,7 @@ import {
   CORNERS,
   FIGURE_IDS,
   FILL_STYLES,
-  IMAGE_FOCUSES,
+  IMAGE_FOCUSES, IMAGE_FRAMES, IMAGE_SHAPES, IMAGE_TINTS,
   IMAGE_SIZE_IDS,
   INTENSITIES,
   MARKERS,
@@ -102,10 +102,11 @@ const itemBaseShape = {
     src: z.string().min(1),
     size: z.enum(IMAGE_SIZE_IDS).optional(),
     position: z.literal('top').optional(),
-    shape: z.enum(['square', 'circle']).optional(),
+    shape: z.enum(IMAGE_SHAPES).optional(),
     fit: z.literal('contain').optional(),
     focus: z.enum(IMAGE_FOCUSES).optional(),
-    frame: z.literal('line').optional(),
+    frame: z.enum(IMAGE_FRAMES).optional(),
+    tint: z.enum(IMAGE_TINTS).optional(),
     credit: z.string().optional(),
   }).strict().optional(),
   pinnedRow: z.number().int().min(0).optional(),
@@ -186,7 +187,7 @@ export const documentSchema = z
     themeId: z.string().min(1),
     // Ajout janvier 2027 : optionnel lui aussi.
     style: styleSchema.optional(),
-    background: z.object({ src: z.string().min(1), strength: z.enum(['medium', 'strong']).optional() }).strict().optional(),
+    background: z.object({ src: z.string().min(1), strength: z.enum(['medium', 'strong']).optional(), tint: z.enum(IMAGE_TINTS).optional() }).strict().optional(),
     // Ajout M4 : optionnel, donc les fichiers antérieurs restent valides.
     titleBlock: z
       .object({

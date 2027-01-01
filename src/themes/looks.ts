@@ -28,6 +28,14 @@ export const LOOKS: readonly Look[] = [
   look('dusk', { backdrop: 'dusk', pattern: 'strong', colorway: 'sunset', intensity: 'full', face: 'garamond', titleSize: 'poster', corners: 'pill', stroke: 'none', marker: 'ring', markerSize: 'large' }),
   look('manifesto', { backdrop: 'rays', pattern: 'strong', colorway: 'press', intensity: 'full', face: 'affiche', titleSize: 'poster', corners: 'square', stroke: 'none', shadow: 'hard', marker: 'star', markerSize: 'large' }, 'affiche'),
   look('arcade', { backdrop: 'checker', pattern: 'strong', colorway: 'neon', intensity: 'full', face: 'machine', titleFace: 'affiche', titleSize: 'poster', corners: 'square', stroke: 'none', shadow: 'hard', marker: 'square', markerSize: 'large' }),
+  look('deco', { backdrop: 'rays', pattern: 'strong', colorway: 'jewel', intensity: 'full', face: 'garamond', titleFace: 'affiche', titleSize: 'poster', corners: 'square', stroke: 'fine', marker: 'diamond', markerSize: 'large' }),
+  look('woodblock', { backdrop: 'scales', pattern: 'strong', colorway: 'jewel', intensity: 'medium', face: 'garamond', titleSize: 'poster', corners: 'soft', stroke: 'regular', marker: 'dot', markerSize: 'large' }),
+  look('azulejo', { backdrop: 'mosaic', pattern: 'strong', colorway: 'ocean', intensity: 'full', face: 'garamond', titleSize: 'large', corners: 'soft', stroke: 'none', marker: 'diamond', markerSize: 'large' }),
+  look('terrazzo', { backdrop: 'terrazzo', pattern: 'strong', colorway: 'retro', intensity: 'medium', face: 'ronde', titleSize: 'large', corners: 'round', stroke: 'none', marker: 'dot', markerSize: 'large' }),
+  look('expedition', { backdrop: 'contours', pattern: 'strong', colorway: 'muted', intensity: 'full', face: 'machine', titleFace: 'affiche', titleSize: 'large', corners: 'soft', stroke: 'none', marker: 'drop', markerSize: 'large' }),
+  look('street', { backdrop: 'bricks', pattern: 'strong', colorway: 'pop', intensity: 'full', face: 'affiche', titleSize: 'poster', corners: 'soft', stroke: 'none', shadow: 'hard', marker: 'star', markerSize: 'large' }),
+  look('circus', { backdrop: 'stripes', pattern: 'strong', colorway: 'pop', intensity: 'full', face: 'ronde', titleFace: 'affiche', titleSize: 'poster', corners: 'round', stroke: 'bold', marker: 'star', markerSize: 'large' }),
+  look('herbarium', { backdrop: 'fibres', pattern: 'strong', colorway: 'muted', intensity: 'light', face: 'garamond', titleSize: 'large', corners: 'soft', stroke: 'fine', marker: 'ring' }),
 ];
 
 /** Deux styles disent la même chose, quel que soit l'ordre de leurs champs. */

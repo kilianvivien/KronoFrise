@@ -1,7 +1,7 @@
 /** Ce que toutes les figures partagent : textes mesurés, étiquettes, bandeaux de période, titre. */
 import { formatDate } from '../core/dates';
 import { chronological, itemEnd, itemSpan, itemStart, maskOf } from '../core/document';
-import type { Item, ItemImage, KronoDocument } from '../core/types';
+import type { Item, KronoDocument } from '../core/types';
 import { titleBlock } from '../layout/layout';
 import { approximateMeasurer, cachedMeasurer, foldForFace, forFace, tabular, type Measurer } from '../layout/measure';
 import { TITLE_META_SIZE, TITLE_SUBTITLE_SIZE } from '../layout/metrics';
@@ -9,7 +9,7 @@ import { themeColors, type ThemeColors } from '../renderer/themeColors';
 import { contrastText } from '../shared/palette';
 import { coupureStrokes } from '../renderer/shapes';
 import { BLANK_NAME } from '../shared/strings';
-import { markerPath, n, rectPath, SHADOW_OFFSET, type Mark } from '../shared/marks';
+import { framed, markerPath, n, rectPath, SHADOW_OFFSET, type Mark } from '../shared/marks';
 import type { Theme } from '../themes';
 import { documentTheme } from '../themes/style';
 import { resolveToken } from '../ui/tokenValues';
@@ -127,15 +127,6 @@ export interface Card { width: number; height: number; draw(x: number, y: number
 export interface CardOptions { maxWidth: number; lines?: number; description?: number; image?: boolean; number?: number; plain?: boolean }
 
 const PICTURES = { small: 36, medium: 60, large: 96 } as const;
-/** L'image d'un élément dans le cadre donné, selon sa forme et son recadrage. */
-export function frameImage(image: ItemImage, x: number, y: number, width: number, height: number, base: string, radius = 4): Mark {
-  const round = image.shape === 'circle', w = round ? Math.min(width, height) : width;
-  return {
-    kind: 'image', x: n(x + (width - w) / 2), y: n(y), width: n(w), height, src: image.src, radius: round ? w / 2 : image.shape === 'square' ? 0 : radius,
-    ...(image.fit === undefined ? {} : { fit: image.fit }), ...(image.focus === undefined ? {} : { focus: image.focus }), ...(image.frame === undefined ? {} : { stroke: base }),
-  };
-}
-
 /** L'étiquette d'un élément : libellé, dates, et selon la place image et description. */
 export function makeCard(context: Context, entry: Entry, { maxWidth, lines = 2, description = 0, image = true, number, plain = false }: CardOptions): Card {
   const { colors, item, hideLabel, hideDate } = entry, { shape } = context.theme;
@@ -162,7 +153,7 @@ export function makeCard(context: Context, entry: Entry, { maxWidth, lines = 2, 
       const radius = px > 0 || text.length > 0 ? shape.card : shape.chip;
       if (!plain) marks.push(...shadow(context, x, y, width, height, radius), { kind: 'path', d: rectPath(x, y, width, height, radius), fill: colors.fill, stroke: colors.base, width: shape.stroke });
       if (number !== undefined) marks.push(...numberDisc(context, entry, number, x + padX + 9, y + padY + 8));
-      if (picture !== undefined) marks.push(frameImage(picture, x + padX + disc, y + padY, above ? width - padX * 2 - disc : px, px, colors.base));
+      if (picture !== undefined) marks.push(framed(picture, x + padX + disc, y + padY, above ? width - padX * 2 - disc : px, px, { color: colors.base, radius: 4, inks: [colors.base, context.paper] }));
       const left = x + padX + disc + side;
       // Contre une image plus haute que lui, le texte se centre ; une petite vignette le garde en haut.
       const textTop = y + padY + lift + (side > 0 && picture?.size !== undefined ? Math.max(0, (px - block) / 2) : 0);

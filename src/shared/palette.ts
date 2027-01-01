@@ -140,6 +140,15 @@ export function inkOver(base: string, axisInk: string, grounds: readonly string[
   return axisInk;
 }
 
+/** Le papier d'un tirage photo, et son bord. */
+export const PRINT_WHITE = '#FEFDFA';
+export const PRINT_EDGE = '#C9C3B8';
+
+/** Rouge, vert et bleu d'une teinte, de 0 à 1. */
+export function channels(color: string): number[] {
+  return toRgb(color).map((value) => value / 255);
+}
+
 /** Un papier sous une image à cette opacité : au pire, du blanc pur ou du noir pur passe dessous. */
 export function photoGrounds(paper: string, opacity: number): string[] {
   return [paper, mix(paper, WHITE, opacity), mix(paper, '#000000', opacity)];
@@ -159,6 +168,14 @@ export const LOOK_COLORS = {
   dusk: ['#261745', '#FFF2E2', '#E8566A'],
   manifesto: ['#B9201A', '#FFF5E1', '#6E0D0A'],
   arcade: ['#10161C', '#D6FFE3', '#2E6B57'],
+  deco: ['#14130F', '#F3E3B3', '#B98B2F'],
+  woodblock: ['#F4E9D2', '#1F2B4D', '#2F5D8C'],
+  azulejo: ['#F7FAFD', '#12336B', '#2C62B8'],
+  terrazzo: ['#F6F1EA', '#2F2A33', '#E07A5F'],
+  expedition: ['#E9EBD6', '#2A3A24', '#6E8B4E'],
+  street: ['#8F3B2B', '#FFF4E6', '#5A1F15'],
+  circus: ['#FFF3D6', '#4B0F14', '#D8332F'],
+  herbarium: ['#F4F1E3', '#26382B', '#8AA07A'],
 } as const;
 
 /** Remplissage des puces et des barres. */

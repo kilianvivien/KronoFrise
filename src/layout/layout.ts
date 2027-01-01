@@ -10,7 +10,7 @@
 import { formatDate, formatYear, toFractionalYear } from '../core/dates';
 import { itemStart, maskOf } from '../core/document';
 import { hides } from '../core/pedagogy';
-import { markerRise, type ImageMark } from '../shared/marks';
+import { framed, markerRise, type ImageMark } from '../shared/marks';
 import type { EventItem, Item, ItemImage, KronoDocument, Lane, MaskKind, PeriodItem } from '../core/types';
 import { approximateMeasurer, cachedMeasurer, foldForFace, forFace, missingChars, type Measurer } from './measure';
 import { documentTheme } from '../themes/style';
@@ -336,16 +336,9 @@ function pictureRoom(item: PeriodItem, side: number): number {
 }
 const FUZZY_IMAGE_SHIFT = 24;
 
-/** L'image, posée dans son cadre : la même marque pour l'écran et le papier. */
-function picture(image: ItemImage, x: number, y: number, width: number, height: number, frame: string): ImageMark {
-  // Un cercle reste un cercle, au milieu d'un cadre plus large que haut.
-  const round = image.shape === 'circle', w = round ? Math.min(width, height) : width;
-  return {
-    kind: 'image', src: image.src, x: x + (width - w) / 2, y, width: w, height,
-    radius: round ? w / 2 : image.shape === 'square' ? 0 : IMAGE_RADIUS,
-    ...(image.fit === undefined ? {} : { fit: image.fit }), ...(image.focus === undefined ? {} : { focus: image.focus }),
-    ...(image.frame === undefined ? {} : { stroke: frame }),
-  };
+/** L'image dans son cadre ; sa couleur est un nom, que le rendu traduira. */
+function picture(image: ItemImage, x: number, y: number, width: number, height: number, color: string): ImageMark {
+  return framed(image, x, y, width, height, { color, radius: IMAGE_RADIUS });
 }
 
 function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): ItemBox {

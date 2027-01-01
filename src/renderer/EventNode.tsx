@@ -75,7 +75,7 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
         {...(masked ? maskedChipStyle : { stroke: base })}
       />
 
-      {event.picture && <Picture mark={event.picture} color={base} monochrome={theme.monochrome === true} />}
+      {event.picture && <Picture mark={event.picture} color={base} theme={theme} />}
 
       {event.maskLabel === true ? (
         <MaskLine x={textLeft} y={chipLabelBaseline(area.y, area.height, event.showDate)} width={event.labelWidth} />

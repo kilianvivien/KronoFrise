@@ -5,7 +5,7 @@
  * de période, avec les couleurs résolues depuis `tokens.css` — ce que l'on
  * voit dans la carte est ce que l'on obtient sur la frise.
  */
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import type { KronoDocument } from '../core/types';
 import { faceById } from '../shared/faces';
 import { markerPath, rectPath } from '../shared/marks';
@@ -16,6 +16,7 @@ import { backdrop } from '../themes/backdrop';
 import { Marks } from '../renderer/Marks';
 import { themeColors } from '../renderer/themeColors';
 import { resolveToken } from './tokenValues';
+import { PanelButton } from './fields';
 import { M2, STYLE } from './strings';
 
 export function ThemePicker({ value, onChange }: { value: string; onChange: (id: string) => void }): JSX.Element {
@@ -29,15 +30,21 @@ export function ThemePicker({ value, onChange }: { value: string; onChange: (id:
   </fieldset>;
 }
 
+/** Neuf styles d'abord : assez pour donner envie, sans repousser le reste du panneau. */
+const FIRST_LOOKS = 9;
 export function LookPicker({ doc, onChange }: { doc: KronoDocument; onChange: (look: Look) => void }): JSX.Element {
-  return <fieldset className="themeGrid lookGrid">
+  const current = LOOKS.findIndex((look) => look.themeId === doc.themeId && sameStyle(doc.style, look.style));
+  const [all, setAll] = useState(current >= FIRST_LOOKS);
+  return <><fieldset className="themeGrid lookGrid">
     <legend className="srOnly">{STYLE.looks}</legend>
-    {LOOKS.map((look) => <button key={look.id} type="button" className="themeCard" data-look={look.id}
+    {LOOKS.slice(0, all ? LOOKS.length : FIRST_LOOKS).map((look) => <button key={look.id} type="button" className="themeCard" data-look={look.id}
       aria-pressed={doc.themeId === look.themeId && sameStyle(doc.style, look.style)} onClick={() => onChange(look)}>
       <ThemePreview theme={documentTheme(look)} id={look.id} />
       <span>{look.name}</span>
     </button>)}
-  </fieldset>;
+  </fieldset>
+    <PanelButton icon={all ? 'arrowUp' : 'chevronDown'} label={all ? STYLE.fewerLooks : STYLE.allLooks(LOOKS.length)} onClick={() => setAll(!all)} />
+  </>;
 }
 
 export function ThemePreview({ theme, id = theme.id }: { theme: Theme; id?: string }): JSX.Element {

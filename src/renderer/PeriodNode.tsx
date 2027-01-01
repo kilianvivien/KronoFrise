@@ -35,7 +35,7 @@ export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: SceneP
       ) : (
         <Bar period={period} base={base} fill={fill} masked={masked} theme={theme} />
       )}
-      {period.picture && <Picture mark={period.picture} color={base} monochrome={theme.monochrome === true} />}
+      {period.picture && <Picture mark={period.picture} color={base} theme={theme} />}
       <Labels period={period} text={labelText} masked={masked} />
     </g>
   );

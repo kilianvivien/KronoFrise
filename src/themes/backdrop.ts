@@ -10,7 +10,7 @@ import { resolveToken } from '../ui/tokenValues';
 import type { Theme } from './index';
 
 const DRAW: Record<BackdropId, (theme: Theme, width: number, height: number) => Mark[]> = {
-  seyes, stars, meander, fibres, blocks, graticule, grid, dots, waves, rays, confetti, checker, dusk,
+  seyes, stars, meander, fibres, blocks, graticule, grid, dots, waves, rays, confetti, checker, dusk, stripes, scales, bricks, terrazzo, contours, mosaic,
 };
 
 export function backdrop(theme: Theme, width: number, height: number): Mark[] {
@@ -21,7 +21,7 @@ export function backdrop(theme: Theme, width: number, height: number): Mark[] {
 }
 
 /** Aplats sur lesquels un libellé peut tomber, avec leur part d'encre. */
-const AREAS: Partial<Record<BackdropId, number>> = { blocks: 0.16, waves: 0.16, rays: 0.16, checker: 0.12, dusk: 0.3 };
+const AREAS: Partial<Record<BackdropId, number>> = { blocks: 0.16, waves: 0.16, rays: 0.16, checker: 0.12, dusk: 0.3, stripes: 0.14, terrazzo: 0.2, mosaic: 0.14 };
 const STRONG = 2.4;
 
 /**
@@ -264,4 +264,124 @@ function dusk(theme: Theme, width: number, height: number): Mark[] {
     const y = ((i + 1) * height) / (steps + 1);
     return { kind: 'path', d: rectPath(0, y, width, height - y), fill: mix(paper, deep, (i + 1) / steps) };
   });
+}
+
+/** Un chapiteau : de larges bandes en biais, rognées au bord de la feuille. */
+function stripes(theme: Theme, width: number, height: number): Mark[] {
+  const step = Math.max(36, Math.sqrt((width * height) / 500));
+  let d = '';
+  // Une bande est la part de la feuille où x + y tient entre deux bornes.
+  const corner = (sum: number): { top: string; side: string } => ({
+    top: sum <= width ? `${n(sum)} 0` : `${n(width)} ${n(sum - width)}`,
+    side: sum <= height ? `0 ${n(sum)}` : `${n(sum - height)} ${n(height)}`,
+  });
+  for (let from = 0; from < width + height; from += step * 2) {
+    const to = Math.min(from + step, width + height), a = corner(from), b = corner(to);
+    const right = from < width && to > width ? ` L ${n(width)} 0` : '', left = from < height && to > height ? ` L 0 ${n(height)}` : '';
+    d += `M ${a.side} L ${a.top}${right} L ${b.top} L ${b.side}${left} Z `;
+  }
+  return [{ kind: 'path', d, fill: tone(theme), opacity: 0.14 }];
+}
+
+/** Écailles de vague japonaises : des arcs emboîtés, rangée après rangée. */
+function scales(theme: Theme, width: number, height: number): Mark[] {
+  const r = Math.max(26, Math.sqrt((width * height) / 900)), rise = r / 2;
+  let d = '';
+  for (let row = 0, y = height; y > r; row++, y -= rise) {
+    for (let x = row % 2 === 0 ? r : r * 2; x + r <= width + 0.5; x += r * 2) for (const share of [1, 0.66, 0.33]) {
+      const s = r * share;
+      // Chaque écaille ne montre que ce que la rangée de devant laisse voir.
+      const c = Math.cos(Math.PI / 6) * s, h = Math.sin(Math.PI / 6) * s;
+      d += `M ${n(x - c)} ${n(y - h)} A ${n(s)} ${n(s)} 0 0 1 ${n(x + c)} ${n(y - h)} `;
+    }
+  }
+  return d === '' ? [] : [{ kind: 'path', d, stroke: tone(theme), width: 1.1, opacity: 0.3 }];
+}
+
+function bricks(theme: Theme, width: number, height: number): Mark[] {
+  const h = Math.max(20, Math.sqrt((width * height) / 1800)), w = h * 2.6;
+  let beds = '', joints = '', worn = '';
+  for (let row = 0; row * h < height; row++) {
+    const y = row * h, bottom = Math.min(height, y + h), random = scatter(row * 7919 + 5);
+    if (row > 0) beds += `M 0 ${n(y)} H ${n(width)} `;
+    for (let x = row % 2 === 0 ? w : w / 2; x < width; x += w) {
+      joints += `M ${n(x)} ${n(y)} V ${n(bottom)} `;
+      if (random() > 0.84 && x + w < width) worn += `${rectPath(x + 2, y + 2, w - 4, bottom - y - 4 > 0 ? bottom - y - 4 : 1)} `;
+    }
+  }
+  return [
+    { kind: 'path', d: worn, fill: tone(theme), opacity: 0.1 },
+    { kind: 'path', d: beds + joints, stroke: tone(theme), width: 1, opacity: 0.28 },
+  ].filter((mark) => mark.d !== '') as Mark[];
+}
+
+/** Éclats de pierre, taillés au hasard : cinq ou six pans chacun. */
+function terrazzo(theme: Theme, width: number, height: number): Mark[] {
+  let bright = '', dark = '';
+  tiles(width, height, 130, 7, (x, y, k) => {
+    const size = 5 + k * 11, sides = 5 + (Math.floor(k * 53) % 2), random = scatter(Math.floor(k * 1e6) + 3);
+    if (x < size * 1.3 || y < size * 1.3 || x > width - size * 1.3 || y > height - size * 1.3) return;
+    const points = Array.from({ length: sides }, (_, i) => {
+      const angle = ((i + random() * 0.6) * Math.PI * 2) / sides, reach = size * (0.6 + random() * 0.6);
+      return `${n(x + Math.cos(angle) * reach)} ${n(y + Math.sin(angle) * reach * 0.75)}`;
+    });
+    const d = `M ${points.join(' L ')} Z `;
+    if (k > 0.35) bright += d; else dark += d;
+  });
+  return [
+    { kind: 'path', d: bright, fill: tone(theme), opacity: 0.2 },
+    { kind: 'path', d: dark, fill: theme.axisInk, opacity: 0.1 },
+  ].filter((mark) => mark.d !== '') as Mark[];
+}
+
+/** Courbes de niveau autour de trois sommets, comme sur une carte de randonnée. */
+function contours(theme: Theme, width: number, height: number): Mark[] {
+  const peaks = [[0.2, 0.3, 0.9], [0.72, 0.62, 1.2], [0.95, 0.1, 0.7]] as const, reach = Math.min(width, height);
+  const gap = Math.max(13, reach / 26);
+  let fine = '', strong = '';
+  peaks.forEach(([px, py, size], peak) => {
+    const cx = width * px, cy = height * py, rings = Math.floor((reach * 0.5 * size) / gap);
+    for (let ring = 1; ring <= rings; ring++) {
+      let d = '', pen = false;
+      for (let i = 0; i <= 72; i++) {
+        const angle = (i * Math.PI) / 36;
+        const wave = 1 + 0.16 * Math.sin(angle * 3 + peak * 2 + ring * 0.12) + 0.09 * Math.sin(angle * 5 - peak + ring * 0.2);
+        const x = cx + Math.cos(angle) * ring * gap * wave * 1.35, y = cy + Math.sin(angle) * ring * gap * wave;
+        // Le trait se lève au bord de la feuille : le PDF n'y rogne rien.
+        const inside = x >= 0 && y >= 0 && x <= width && y <= height;
+        if (inside) d += `${pen ? 'L' : 'M'} ${n(x)} ${n(y)} `;
+        pen = inside;
+      }
+      if (ring % 4 === 0) strong += d; else fine += d;
+    }
+  });
+  return [
+    { kind: 'path', d: fine, stroke: tone(theme), width: 0.8, opacity: 0.28, round: true },
+    { kind: 'path', d: strong, stroke: tone(theme), width: 1.5, opacity: 0.36, round: true },
+  ].filter((mark) => mark.d !== '') as Mark[];
+}
+
+/** Carreaux de faïence : quatre pétales et un losange par carreau. */
+function mosaic(theme: Theme, width: number, height: number): Mark[] {
+  const size = Math.max(48, Math.sqrt((width * height) / 330)), columns = Math.ceil(width / size), rows = Math.ceil(height / size);
+  // Les carreaux se resserrent un peu pour finir juste au bord.
+  const a = width / columns, b = height / rows;
+  let petals = '', seams = '';
+  for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+    const x = column * a, y = row * b, cx = x + a / 2, cy = y + b / 2;
+    for (const [ex, ey] of [[x, y], [x + a, y], [x + a, y + b], [x, y + b]] as const) {
+      const qx = (cx + ex) / 2, qy = (cy + ey) / 2, dx = (ex - cx) * 0.22, dy = (ey - cy) * 0.22;
+      petals += `M ${n(cx + (ex - cx) * 0.14)} ${n(cy + (ey - cy) * 0.14)} Q ${n(qx - dy)} ${n(qy + dx)} ${n(cx + (ex - cx) * 0.86)} ${n(cy + (ey - cy) * 0.86)} Q ${n(qx + dy)} ${n(qy - dx)} ${n(cx + (ex - cx) * 0.14)} ${n(cy + (ey - cy) * 0.14)} Z `;
+    }
+    for (const [ex, ey] of [[cx, y], [x + a, cy], [cx, y + b], [x, cy]] as const) {
+      const ix = ex + (cx - ex) * 0.3, iy = ey + (cy - ey) * 0.3, half = ex === cx ? a * 0.13 : b * 0.13;
+      petals += ex === cx ? `M ${n(ex - half)} ${n(ey)} L ${n(ix)} ${n(iy)} L ${n(ex + half)} ${n(ey)} Z ` : `M ${n(ex)} ${n(ey - half)} L ${n(ix)} ${n(iy)} L ${n(ex)} ${n(ey + half)} Z `;
+    }
+  }
+  for (let column = 1; column < columns; column++) seams += `M ${n(column * a)} 0 V ${n(height)} `;
+  for (let row = 1; row < rows; row++) seams += `M 0 ${n(row * b)} H ${n(width)} `;
+  return [
+    { kind: 'path', d: petals, fill: tone(theme), opacity: 0.14 },
+    { kind: 'path', d: seams, stroke: tone(theme), width: 0.8, opacity: 0.22 },
+  ].filter((mark) => mark.d !== '') as Mark[];
 }
