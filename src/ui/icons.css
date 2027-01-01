@@ -1,0 +1,20 @@
+/* Icônes — DESIGN.md §3. L'aplat donne la matière, la partie mobile le geste. */
+.icon { flex-shrink: 0; overflow: visible; }
+.iconTint { opacity: .18; transition: opacity var(--motion-ui) var(--ease-ui); }
+:is(button, a, summary):is(:hover, [aria-pressed=true]) .iconTint { opacity: .34; }
+
+.icon [data-gesture] { transform-box: view-box; transform-origin: 50% 50%; transition: transform var(--motion-camera) var(--ease-spring), stroke-dashoffset var(--motion-camera) var(--ease-camera); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=up] { transform: translateY(-2px); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=down] { transform: translateY(2px); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=left] { transform: translateX(-2px); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=right] { transform: translateX(2px); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=turn] { transform: rotate(90deg); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=unturn] { transform: rotate(-50deg); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=tilt] { transform: rotate(-10deg); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=grow] { transform: scale(1.14); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=lid] { transform: rotate(-9deg) translateY(-1.5px); }
+:is(button, a):is(:hover, :focus-visible) .icon [data-gesture=snip] { transform: scaleY(.82); }
+.icon [data-gesture=draw] { stroke-dasharray: 1; stroke-dashoffset: 0; }
+@keyframes iconDraw { from { stroke-dashoffset: 1; } }
+:is(button, a):hover .icon [data-gesture=draw] { animation: iconDraw 360ms var(--ease-camera); }
+@media (prefers-reduced-motion: reduce) { .icon [data-gesture] { transform: none !important; animation: none !important; } }

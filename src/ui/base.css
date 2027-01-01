@@ -43,7 +43,8 @@ button, input, select, textarea, a {
 }
 /* Un bouton s'enfonce sous le doigt : la réponse la plus courte possible. */
 button { transition-property: border-color, background-color, color, box-shadow, opacity, scale; }
-button:active:not(:disabled) { scale: .97; }
+button { transition-duration: var(--motion-ui), var(--motion-ui), var(--motion-ui), var(--motion-ui), var(--motion-ui), var(--motion-camera); transition-timing-function: var(--ease-ui), var(--ease-ui), var(--ease-ui), var(--ease-ui), var(--ease-ui), var(--ease-spring); }
+button:active:not(:disabled) { scale: .95; transition-duration: 60ms; }
 button[draggable=true]:active { scale: none !important; }
 /* Un anneau de focus apparaît sur-le-champ : il répond à une touche. */
 :focus-visible { transition-duration: 0ms; }
@@ -101,7 +102,7 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); opacity
 .segments[data-thumb=true]::before {
   content: ''; position: absolute; top: var(--thumb-y); left: 0; width: var(--thumb-width); height: var(--thumb-height);
   transform: translateX(var(--thumb-x)); background: var(--field-bg); border-radius: calc(var(--radius-control) - 1px); box-shadow: var(--shadow-panel); pointer-events: none;
-  transition: transform var(--motion-camera) var(--ease-camera), width var(--motion-camera) var(--ease-camera);
+  transition: transform var(--motion-camera) var(--ease-spring), width var(--motion-camera) var(--ease-camera);
 }
 .segments.segments[data-thumb=true] button[aria-pressed=true] { background: transparent; box-shadow: none; }
 .segments.segments[data-thumb=true] button[aria-pressed=true]:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring); }

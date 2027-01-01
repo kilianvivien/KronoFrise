@@ -355,3 +355,25 @@ dialog:has(.setupForm) { max-height: calc(100dvh - 32px); overflow-y: auto; }
 [data-spotlight=true] { border-radius: var(--radius-control); outline: 2px solid transparent; outline-offset: 5px; animation: spotlight 1.2s var(--ease-ui) 2; }
 @keyframes spotlight { 0%, 100% { outline-color: transparent; } 35% { outline-color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { [data-spotlight=true] { animation: none; outline-color: var(--accent); } }
+
+/* ---- mouvement des panneaux (DESIGN.md §8) ---- */
+/* Changer de sélection : le panneau se présente, dans le sens de la lecture. */
+.inspectorContent { transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-camera) var(--ease-camera); }
+@starting-style { .inspectorContent { opacity: 0; transform: translateX(10px); } }
+/* Une carte de choix se soulève, et garde son cadre d'accent une fois choisie. */
+.inspectorContent .themeCard, .inspectorContent .tiles button { transition: border-color var(--motion-ui) var(--ease-ui), background-color var(--motion-ui) var(--ease-ui), box-shadow var(--motion-ui) var(--ease-ui), translate var(--motion-camera) var(--ease-spring), scale var(--motion-camera) var(--ease-spring); }
+.inspectorContent .themeCard:hover, .inspectorContent .tiles button:hover:not(:disabled) { translate: 0 -2px; box-shadow: var(--shadow-panel); }
+.inspectorContent .tiles button[aria-pressed=true] { box-shadow: 0 0 0 1px var(--accent); }
+.colors button { transition: box-shadow var(--motion-ui) var(--ease-ui), scale var(--motion-camera) var(--ease-spring); }
+.colors button:hover { scale: 1.14; }
+.colors button:active { scale: .92; }
+
+/* Un volet s'ouvre de toute sa hauteur, là où le navigateur sait l'animer. */
+.stylePanel { interpolate-size: allow-keywords; }
+.stylePanel > summary { display: flex; align-items: center; gap: var(--space-2); list-style: none; border-radius: var(--radius-control); }
+.stylePanel > summary::-webkit-details-marker { display: none; }
+.stylePanel > summary::before { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 3px; border: solid var(--text-secondary); border-width: 0 1.75px 1.75px 0; border-radius: 1px; rotate: -45deg; transition: rotate var(--motion-camera) var(--ease-spring); }
+.stylePanel[open] > summary::before { rotate: 45deg; }
+.stylePanel > summary:hover { color: var(--accent); }
+.stylePanel::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 6px; transition: block-size var(--motion-camera) var(--ease-camera), content-visibility var(--motion-camera) allow-discrete; }
+.stylePanel[open]::details-content { block-size: auto; }
