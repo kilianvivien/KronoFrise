@@ -34,6 +34,8 @@ export interface SceneEvent {
   itemId: string;
   laneId: string;
   label: string;
+  /** le libellé coupé en lignes, quand il est plus long que son cartouche */
+  labelLines?: string[];
   /** date déjà formatée en français */
   dateLabel: string;
   /** identifiant de palette ou hex — résolu par le rendu */
@@ -63,6 +65,8 @@ export interface ScenePeriod {
   itemId: string;
   laneId: string;
   label: string;
+  /** le libellé coupé en lignes, quand il est plus long que son cartouche */
+  labelLines?: string[];
   datesLabel: string;
   color: string;
   fillStyle?: FillStyle;

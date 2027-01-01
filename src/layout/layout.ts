@@ -17,6 +17,9 @@ import { documentTheme } from '../themes/style';
 import type { FaceId } from '../shared/faces';
 import {
   EVENT_DOT_SIZE,
+  EVENT_TEXT_MAX,
+  LABEL_LINE_HEIGHT,
+  PERIOD_MAX_LINES,
   AXIS_BAND_HEIGHT,
   CANVAS_PADDING,
   MASK_LINE_MIN_WIDTH,
@@ -195,6 +198,7 @@ interface PlacedEvent {
   showDate: boolean;
   dateLabel: string;
   labelWidth: number;
+  labelLines?: string[];
   dateWidth: number;
   mask?: MaskKind;
 }
@@ -205,6 +209,7 @@ interface PlacedPeriod {
   x1: number;
   row: number;
   labelWidth: number;
+  labelLines?: string[];
   datesWidth: number;
   mask?: MaskKind;
 }
@@ -267,6 +272,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
         showDate: box.showDate,
         dateLabel: box.dateLabel,
         labelWidth: box.labelWidth,
+        ...(box.labelLines === undefined ? {} : { labelLines: box.labelLines }),
         dateWidth: box.datesWidth,
         ...maskOf_(masks, item.id),
       });
@@ -277,6 +283,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
         x1: box.x1,
         row,
         labelWidth: box.labelWidth,
+        ...(box.labelLines === undefined ? {} : { labelLines: box.labelLines }),
         datesWidth: box.datesWidth,
         ...maskOf_(masks, item.id),
       });
@@ -308,6 +315,7 @@ interface ItemBox {
   height: number;
   anchorX: number;
   labelWidth: number;
+  labelLines?: string[];
   datesWidth: number;
   showDate: boolean;
   dateLabel: string;
@@ -345,18 +353,19 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
   if (item.kind === 'event') {
     const x = scale.timeToX(toFractionalYear(item.date));
     const dateLabel = formatDate(item.date, { monthStyle: 'long' });
-    const textWidth = maskedWidth(measurer.measure(item.label, LABEL_FONT_SIZE, 500), hides(mask, 'label'));
+    const wrapped = wrapLabel(measurer, item.label, 500, EVENT_TEXT_MAX);
+    const textWidth = maskedWidth(wrapped.width, hides(mask, 'label'));
     const time = toFractionalYear(item.date);
     const density = (scale.segments.find((segment) => time >= segment.from && time <= segment.to) ?? scale.segments[0])?.pxPerYear ?? 0;
     const showDate = chooseStep(density) <= MAX_YEAR_STEP_FOR_DATES;
     const dateWidth = showDate ? maskedWidth(measurer.measure(dateLabel, CAPTION_FONT_SIZE), hides(mask, 'date')) : 0;
     const hasImage = item.image !== undefined;
-    const textHeight = showDate ? EVENT_CHIP_HEIGHT_WITH_DATE : EVENT_CHIP_HEIGHT;
+    const textHeight = eventTextHeight(showDate, wrapped.lines);
     const side = hasImage ? imageSide(item.image) : 0, above = item.image?.position === 'top';
     const width = above
       ? Math.max(textWidth + CHIP_PADDING_X * 2, dateWidth + CHIP_PADDING_X * 2, Math.round(side * 1.4) + ROW_GAP * 2)
       : Math.max(textWidth, dateWidth) + CHIP_PADDING_X * 2 + (hasImage ? side + ROW_GAP : 0);
-    const height = !hasImage ? textHeight : above ? ROW_GAP + side + textHeight + 2 : side + ROW_GAP * 2;
+    const height = !hasImage ? textHeight : above ? ROW_GAP + side + textHeight + 2 : Math.max(side + ROW_GAP * 2, textHeight);
     return {
       left: x - width / 2 - ITEM_GAP / 2,
       right: x + width / 2 + ITEM_GAP / 2,
@@ -366,6 +375,7 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
       height,
       anchorX: x,
       labelWidth: textWidth,
+      ...(wrapped.lines === undefined ? {} : { labelLines: wrapped.lines }),
       datesWidth: dateWidth,
       showDate,
       dateLabel,
@@ -373,11 +383,15 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
   }
   const x0 = scale.timeToX(toFractionalYear(item.start));
   const x1 = scale.timeToX(toFractionalYear(item.end), 'left');
-  const labelWidth = maskedWidth(measurer.measure(item.label, LABEL_FONT_SIZE, 600), hides(mask, 'label'));
-  // Un libellé qui ne tient pas dans la barre se pose à sa droite : il occupe
-  // alors de la place, sinon il chevaucherait l'élément suivant.
-  const outsideLabel = x1 - x0 - pictureRoom(item, periodPictureSide(item, x1 - x0)) >= labelWidth + PERIOD_LABEL_PADDING ? 0 : labelWidth + ROW_GAP;
-  const picture = periodPictureSide(item, x1 - x0);
+  const picture = periodPictureSide(item, x1 - x0), bracket = item.shape === 'bracket';
+  const free = x1 - x0 - pictureRoom(item, picture) - (bracket ? 0 : PERIOD_LABEL_PADDING);
+  // Un libellé trop long pour sa barre y passe à la ligne, tant que ses mots y
+  // tiennent ; sinon il se pose à droite, et occupe alors de la place.
+  const single = measurer.measure(item.label, LABEL_FONT_SIZE, 600);
+  const attempt = single <= free ? undefined : wrapLabel(measurer, item.label, 600, free);
+  const wrapped = attempt?.lines !== undefined && attempt.width <= free && attempt.lines.length <= PERIOD_MAX_LINES ? attempt : undefined;
+  const labelWidth = maskedWidth(wrapped?.width ?? single, hides(mask, 'label')), extra = extraHeight(wrapped?.lines);
+  const outsideLabel = free >= labelWidth ? 0 : labelWidth + ROW_GAP;
   const datesWidth = maskedWidth(measurer.measure(periodDates(item), CAPTION_FONT_SIZE), hides(mask, 'date'));
   return {
     left: item.shape === 'bracket' ? Math.min(x0, (x0 + x1 - labelWidth) / 2) - ITEM_GAP / 2 : x0,
@@ -388,13 +402,49 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
     x0,
     x1,
     width: Math.max(x1 - x0, 2),
-    height: picture > 0 ? picture + ROW_GAP * 2 : PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
+    height: bracket ? PERIOD_BAR_HEIGHT + BRACKET_LABEL_HEIGHT + extra : periodBarHeight(picture, wrapped?.lines),
     anchorX: x0,
     labelWidth,
+    ...(wrapped?.lines === undefined ? {} : { labelLines: wrapped.lines }),
     datesWidth,
     showDate: false,
     dateLabel: '',
   };
+}
+
+/** Ce que les lignes au-delà de la première ajoutent à un cartouche. */
+function extraHeight(lines: readonly string[] | undefined): number {
+  return lines === undefined ? 0 : (lines.length - 1) * LABEL_LINE_HEIGHT;
+}
+function eventTextHeight(showDate: boolean, lines: readonly string[] | undefined): number {
+  return (showDate ? EVENT_CHIP_HEIGHT_WITH_DATE : EVENT_CHIP_HEIGHT) + extraHeight(lines);
+}
+function periodBarHeight(side: number, lines: readonly string[] | undefined): number {
+  return Math.max(side > 0 ? side + ROW_GAP * 2 : 0, PERIOD_BAR_HEIGHT + extraHeight(lines));
+}
+
+/** Coupe un libellé entre ses mots. `lines` est absent quand il tient d'un trait. */
+function wrapLabel(measurer: Measurer, label: string, weight: 500 | 600, max: number): { width: number; lines?: string[] } {
+  const measure = (text: string): number => measurer.measure(text, LABEL_FONT_SIZE, weight), width = measure(label);
+  // Seules les espaces ordinaires se coupent : « 52 av. J.-C. » tient par des insécables.
+  const words = label.split(/[ \t\n]+/).filter((word) => word !== '');
+  if (width <= max || words.length < 2) return { width };
+  const fill = (limit: number): string[] => {
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.at(-1), next = last === undefined ? word : `${last} ${word}`;
+      if (last !== undefined && measure(next) <= limit) lines[lines.length - 1] = next; else lines.push(word);
+    }
+    return lines;
+  };
+  const widest = (lines: readonly string[]): number => Math.max(...lines.map(measure));
+  // Des lignes d'égale longueur : on resserre tant que leur nombre ne change pas.
+  let lines = fill(max), low = Math.max(...words.map(measure)), high = Math.max(max, low);
+  for (let i = 0; i < 6 && high - low > 2; i++) {
+    const middle = (low + high) / 2, attempt = fill(middle);
+    if (attempt.length === lines.length) { lines = attempt; high = middle; } else low = middle;
+  }
+  return lines.length === 1 ? { width } : { width: widest(lines), lines };
 }
 
 /** Première rangée où la place est libre, de la plus proche de l'axe vers le haut. */
@@ -444,6 +494,7 @@ function finishEvent(placed: PlacedEvent, anchorY: number, row: Row): SceneEvent
     itemId: item.id,
     laneId: item.laneId,
     label: item.label,
+    ...(placed.labelLines === undefined ? {} : { labelLines: placed.labelLines }),
     dateLabel: placed.dateLabel,
     color: item.color,
     ...(item.fillStyle ? { fillStyle: item.fillStyle } : {}),
@@ -467,14 +518,14 @@ function finishEvent(placed: PlacedEvent, anchorY: number, row: Row): SceneEvent
   };
   if (item.image !== undefined) {
     const { x, y, width, height } = event.chip, side = imageSide(item.image);
-    const textHeight = placed.showDate ? EVENT_CHIP_HEIGHT_WITH_DATE : EVENT_CHIP_HEIGHT;
+    const textHeight = eventTextHeight(placed.showDate, placed.labelLines);
     if (item.image.position === 'top') {
       event.picture = picture(item.image, x + ROW_GAP, y + ROW_GAP, width - ROW_GAP * 2, side, item.color);
       event.textBox = { x, y: y + ROW_GAP + side, height: textHeight };
     } else {
       event.picture = picture(item.image, x + ROW_GAP, y + ROW_GAP, side, side, item.color);
       // Une petite vignette garde le texte en haut ; une grande le centre contre elle.
-      event.textBox = { x: x + side + ROW_GAP, ...(item.image.size === undefined ? { y, height } : { y: y + (height - textHeight) / 2, height: textHeight }) };
+      event.textBox = { x: x + side + ROW_GAP, ...(item.image.size === undefined || textHeight >= height ? { y, height } : { y: y + (height - textHeight) / 2, height: textHeight }) };
     }
   }
   return event;
@@ -490,19 +541,22 @@ function finishPeriod(placed: PlacedPeriod, anchorY: number, row: Row): ScenePer
   const width = placed.x1 - placed.x0;
   const side = periodPictureSide(item, width), room = pictureRoom(item, side), free = width - room;
   const labelInside = free >= placed.labelWidth + PERIOD_LABEL_PADDING;
-  const showDates =
+  const showDates = placed.labelLines === undefined &&
     free >= placed.labelWidth + placed.datesWidth + PERIOD_LABEL_PADDING + PERIOD_DATES_GAP;
   // Le libellé se centre dans l'espace qui reste à gauche des dates.
   const labelCentre = showDates
     ? placed.x0 + room + (free - placed.datesWidth - PERIOD_DATES_GAP / 2) / 2
     : placed.x0 + room + free / 2;
-  const barHeight = side > 0 ? side + ROW_GAP * 2 : PERIOD_BAR_HEIGHT;
-  const barY = rowY(anchorY, row, barHeight + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0)) + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0);
+  // L'accolade porte son libellé au-dessus d'elle : les lignes en plus la poussent vers le bas.
+  const bracket = item.shape === 'bracket', above = bracket ? BRACKET_LABEL_HEIGHT + extraHeight(placed.labelLines) : 0;
+  const barHeight = bracket ? PERIOD_BAR_HEIGHT : periodBarHeight(side, placed.labelLines);
+  const barY = rowY(anchorY, row, barHeight + above) + above;
   const datesLabel = periodDates(item);
   return {
     itemId: item.id,
     laneId: item.laneId,
     label: item.label,
+    ...(placed.labelLines === undefined ? {} : { labelLines: placed.labelLines }),
     datesLabel,
     color: item.color,
     ...(item.fillStyle ? { fillStyle: item.fillStyle } : {}),
@@ -511,7 +565,7 @@ function finishPeriod(placed: PlacedPeriod, anchorY: number, row: Row): ScenePer
     x1: placed.x1,
     y: barY,
     height: barHeight,
-    ...(side > 0 && item.image !== undefined ? { picture: picture(item.image, placed.x0 + room - side, barY + ROW_GAP, side, side, item.color) } : {}),
+    ...(side > 0 && item.image !== undefined ? { picture: picture(item.image, placed.x0 + room - side, barY + (barHeight - side) / 2, side, side, item.color) } : {}),
     row: placed.row,
     labelInside,
     labelX: labelInside ? labelCentre : placed.x1 + ROW_GAP,

@@ -48,6 +48,12 @@ export const EVENT_DOT_SIZE = 7;
 export const EVENT_CHIP_HEIGHT = 22;
 /** Puce avec la date sur une deuxième ligne (DESIGN.md §4). */
 export const EVENT_CHIP_HEIGHT_WITH_DATE = 35;
+/** Un libellé plus long que cela passe à la ligne dans sa puce. */
+export const EVENT_TEXT_MAX = 240;
+/** Interligne d'un libellé sur plusieurs lignes (13 px × 1,2). */
+export const LABEL_LINE_HEIGHT = 15.5;
+/** Une barre qui demanderait plus de lignes garde son libellé à côté. */
+export const PERIOD_MAX_LINES = 5;
 /** Puce avec image : vignette de 40 px + 4 px de marge (DESIGN.md §4). */
 export const EVENT_IMAGE_SIZE = 40;
 /** côté d'une image, selon sa taille choisie */

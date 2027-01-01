@@ -14,9 +14,10 @@ import { themeColors } from './themeColors';
 import { markerPath, SHADOW_OFFSET } from '../shared/marks';
 import { Picture } from './Marks';
 import { MaskLine } from './MaskLine';
+import { Rows } from './Rows';
 import {
   CHIP_PADDING_X, CIRCA_DASH, CONNECTOR_OPACITY, castsShadow,
-  chipDateBaseline, chipLabelBaseline,
+  chipDateBaseline, chipLabelBaseline, labelRows,
 } from './shapes';
 import { chipDateStyle, chipTextStyle, maskedChipStyle } from './style';
 
@@ -53,6 +54,7 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
     : paint;
   const hasImage = event.picture !== undefined;
   const area = event.textBox ?? event.chip, textLeft = area.x + CHIP_PADDING_X;
+  const rows = labelRows(event, chipLabelBaseline(area.y, area.height, event.showDate, event.labelLines?.length));
   // Le nom accessible suit le masque : la fiche ne souffle pas la réponse.
   const label = EDITOR.eventAccessible(
     event.maskLabel === true ? WORKSHEET.blank : event.label,
@@ -77,22 +79,14 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
 
       {event.picture && <Picture mark={event.picture} color={base} theme={theme} />}
 
-      {event.maskLabel === true ? (
-        <MaskLine x={textLeft} y={chipLabelBaseline(area.y, area.height, event.showDate)} width={event.labelWidth} />
-      ) : (
-        <text
-          x={textLeft}
-          y={chipLabelBaseline(area.y, area.height, event.showDate)}
-          style={chipTextStyle(text)}
-        >
-          {event.label}
-        </text>
-      )}
+      {event.maskLabel === true
+        ? rows.map(({ y }) => <MaskLine key={y} x={textLeft} y={y} width={event.labelWidth} />)
+        : <text x={textLeft} y={rows[0]!.y} style={chipTextStyle(text)}><Rows rows={rows} x={textLeft} /></text>}
 
       {event.showDate && (event.maskDate === true ? (
-        <MaskLine x={textLeft} y={chipDateBaseline(area.y)} width={event.dateWidth} />
+        <MaskLine x={textLeft} y={chipDateBaseline(area.y, rows.length)} width={event.dateWidth} />
       ) : (
-        <text x={textLeft} y={chipDateBaseline(area.y)} style={{ ...chipDateStyle(text), ...(!masked && event.fillStyle === 'solid' ? { opacity: 1 } : {}) }}>
+        <text x={textLeft} y={chipDateBaseline(area.y, rows.length)} style={{ ...chipDateStyle(text), ...(!masked && event.fillStyle === 'solid' ? { opacity: 1 } : {}) }}>
           {event.dateLabel}
         </text>
       ))}

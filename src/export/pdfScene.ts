@@ -23,7 +23,7 @@ import type { SceneEvent, SceneGraph, ScenePeriod, SceneTitle } from '../layout/
 import { fillPaint, gradientPaint } from '../renderer/FillPattern';
 import {
   arrowPath, bracketPath, CHIP_PADDING_X,
-  chipDateBaseline, chipLabelBaseline, CONNECTOR_OPACITY, coupureStrokes,
+  chipDateBaseline, chipLabelBaseline, labelRows, periodLabelBaseline, CONNECTOR_OPACITY, coupureStrokes,
   ARROW_HEAD, castsShadow, gradientLayers, LANE_COLOR_OPACITY, LANE_NAME_BASELINE, leftRoundedPath, MASK_BASELINE_DROP, patternTile,
   PERIOD_LABEL_PADDING, STRIPE_OPACITY,
 } from '../renderer/shapes';
@@ -419,19 +419,13 @@ function drawPeriod(context: PdfContext, period: ScenePeriod): void {
   }
 
   if (period.picture) drawPicture(context, period.picture, base);
-  const centerY = period.y + period.height / 2 + 4;
-  if (period.shape === 'bracket') {
-    const left = (period.x0 + period.x1 - period.labelWidth) / 2;
-    if (period.maskLabel === true) drawMaskLine(context, left, period.y - 4, period.labelWidth);
-    else drawText(context, period.label, (period.x0 + period.x1) / 2, period.y - 4, { size: FS_UI, color: text, bold: true, anchor: 'middle' });
-    return;
+  const centerY = period.y + period.height / 2 + 4, bracket = period.shape === 'bracket';
+  const centred = bracket || period.labelInside, labelX = bracket ? (period.x0 + period.x1) / 2 : period.labelX;
+  for (const row of labelRows(period, periodLabelBaseline(period))) {
+    if (period.maskLabel === true) drawMaskLine(context, centred ? labelX - period.labelWidth / 2 : labelX, row.y, period.labelWidth);
+    else drawText(context, row.text, labelX, row.y, { size: FS_UI, color: text, bold: true, anchor: centred ? 'middle' : 'start' });
   }
-  const labelLeft = period.labelInside ? period.labelX - period.labelWidth / 2 : period.labelX;
-  if (period.maskLabel === true) drawMaskLine(context, labelLeft, centerY, period.labelWidth);
-  else drawText(context, period.label, period.labelX, centerY, {
-    size: FS_UI, color: text, bold: true, anchor: period.labelInside ? 'middle' : 'start',
-  });
-  if (period.labelInside && period.showDates) {
+  if (!bracket && period.labelInside && period.showDates) {
     if (period.maskDate === true) drawMaskLine(context, period.x1 - PERIOD_LABEL_PADDING - period.datesWidth, centerY, period.datesWidth);
     else drawText(context, period.datesLabel, period.x1 - PERIOD_LABEL_PADDING, centerY, {
       size: FS_CAPTION, color: text, anchor: 'end',
@@ -479,12 +473,14 @@ function drawEvent(context: PdfContext, event: SceneEvent): void {
 
   if (event.picture) drawPicture(context, event.picture, base);
 
-  const labelY = chipLabelBaseline(area.y, area.height, event.showDate);
-  if (event.maskLabel === true) drawMaskLine(context, textLeft, labelY, event.labelWidth);
-  else drawText(context, event.label, textLeft, labelY, { size: FS_UI, color: text });
+  const rows = labelRows(event, chipLabelBaseline(area.y, area.height, event.showDate, event.labelLines?.length));
+  for (const row of rows) {
+    if (event.maskLabel === true) drawMaskLine(context, textLeft, row.y, event.labelWidth);
+    else drawText(context, row.text, textLeft, row.y, { size: FS_UI, color: text });
+  }
 
   if (event.showDate) {
-    const dateY = chipDateBaseline(area.y);
+    const dateY = chipDateBaseline(area.y, rows.length);
     if (event.maskDate === true) drawMaskLine(context, textLeft, dateY, event.dateWidth);
     else drawText(context, event.dateLabel, textLeft, dateY, {
       size: FS_CAPTION, color: text, ...(!masked && event.fillStyle === 'solid' ? {} : { opacity: 0.7 }),
