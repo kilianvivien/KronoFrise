@@ -1,20 +1,21 @@
+import { createFromImages, imageFiles, setItemImage } from './images';
 import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { addItems, deleteItems, setLane } from '../core/commands';
 import { createDocument } from '../core/document';
 import type { Item } from '../core/types';
-import { axisCovering } from '../core/axis';
+import { axisCovering, middleOfAxis } from '../core/axis';
 import { formatDate } from '../core/dates';
 import { datePrecision, moveSelection, nudgeStep, selectedStart } from './canvasMath';
 import { csvItems } from '../core/importers';
 import { newId } from '../core/ids';
 import { fold } from '../core/search';
 import { editorStore } from '../store/editor';
-import { isEdited, isPreserved, loadFile, openDocument, saveDocument } from '../store/documentFile';
+import { isEdited, isPreserved, linkedFile, loadFile, openDocument, relinkFile, saveDocument, settleFile } from '../store/documentFile';
 import { platform } from '../platform';
-import { commandForKey, iconOf, isEnabled, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
+import { COMMAND_IDS, commandForKey, iconOf, isCommandId, isEnabled, menuKey, matches, shortcutLabel, spec, type CommandHandlers, type CommandId, type IconCommandId } from './commands';
 import { startPersistence } from '../store/persistence';
-import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WORKSHEET } from './strings';
+import { APP_LINKS, CONFIRM, EXPORT, DOC, EDITOR, FIGURES, LIBRARY, M2, TOOLBAR, WINDOW, WORKSHEET } from './strings';
 import { EditorCanvas, type Tool } from './EditorCanvas';
 import { FIGURE_ZOOM_MAX, FigureCanvas } from './FigureCanvas';
 import { useThumbnail } from './useThumbnail';
@@ -118,7 +119,10 @@ export function Editor(): JSX.Element {
   const [sidebarWidth, setSidebarWidth] = useState(264);
   const [title, setTitle] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, showNotice] = useState<{ text: string; exported: boolean } | null>(null);
+  const setNotice = useCallback((text: string | null) => showNotice(text === null ? null : { text, exported: false }), []);
+  /** un fichier vient d'être écrit : l'avis propose de le montrer */
+  const announceExport = useCallback((text: string) => showNotice({ text, exported: true }), []);
   const dialog = useRef<HTMLDialogElement>(null);
   const flush = useRef<() => Promise<void>>(async () => {});
   const titleInput = useRef<HTMLInputElement>(null);
@@ -136,11 +140,13 @@ export function Editor(): JSX.Element {
 
   useEffect(() => {
     const persistence = startPersistence(editorStore); flush.current = persistence.flush;
+    void persistence.ready.then(() => relinkFile(editorStore, platform()));
     const hide = () => { if (document.visibilityState === 'hidden') void persistence.flush(); };
     const unload = (event: BeforeUnloadEvent) => {
       const current = editorStore.getState();
       void persistence.flush();
-      if (current.ready && current.revision !== current.savedRevision) event.preventDefault();
+      // L'application de bureau a déjà posé la question, dans ses propres termes.
+      if (platform().kind === 'web' && current.ready && current.revision !== current.savedRevision) event.preventDefault();
     };
     document.addEventListener('visibilitychange', hide); window.addEventListener('beforeunload', unload);
     return () => { persistence.stop(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('beforeunload', unload); };
@@ -152,7 +158,7 @@ export function Editor(): JSX.Element {
     if (notice === null) return;
     const timer = setTimeout(() => setNotice(null), 5000);
     return () => clearTimeout(timer);
-  }, [notice]);
+  }, [notice, setNotice]);
 
   // Première visite : la prise en main s'ouvre dès que la frise est prête,
   // jamais sur l'écran de chargement. Elle se referme en marquant
@@ -193,6 +199,7 @@ export function Editor(): JSX.Element {
     editorStore.setState({ error: cause instanceof Error ? cause.message : EDITOR.fileError });
   }, []);
   const preserveCurrent = useCallback(async () => {
+    if (!await settleFile(editorStore, platform())) return false;
     await flush.current();
     return isPreserved(editorStore.getState());
   }, []);
@@ -210,6 +217,13 @@ export function Editor(): JSX.Element {
       const outcome = await saveDocument(editorStore, platform(), { as });
       if (outcome.status === 'saved') { await flush.current(); setNotice(outcome.linked ? EDITOR.savedTo(outcome.name) : EDITOR.fileSaved); }
     } catch (cause) { error(cause); }
+  }, [error, setNotice]);
+  // Imprimer passe par l'export : ce qui sort de l'imprimante est ce qui s'exporte.
+  const print = useCallback(async (masked: boolean) => {
+    try {
+      const { exportPdf } = await import('../export/pdf');
+      await platform().printPdf(await exportPdf(editorStore.getState().document, { size: 'a4', orientation: 'landscape', wall: false, worksheet: masked, measurer: canvasMeasurer }));
+    } catch (cause) { error(cause); }
   }, [error]);
   // Un `.krono` ouvert depuis l'extérieur (Finder, Dock — phase 2) suit le
   // même chemin que « Ouvrir… ». Sur le web, la plateforme n'en livre aucun.
@@ -217,8 +231,15 @@ export function Editor(): JSX.Element {
     const [first] = files;
     if (first) void loadFile(editorStore, first, preserveCurrent).then((opened) => { if (opened) fit(); }).catch(error);
   }), [error, fit, preserveCurrent]);
-  const edited = isEdited(state);
-  useEffect(() => { platform().setWindowState({ title: state.document.meta.title, edited }); }, [state.document.meta.title, edited]);
+  const edited = isEdited(state), file = linkedFile(state)?.file ?? null;
+  useEffect(() => { platform().setWindowState({ title: state.document.meta.title, edited, file }); }, [state.document.meta.title, edited, file]);
+  // Fermer ne perd rien : on propose d'abord d'enregistrer, puis on attend l'autosauvegarde.
+  useEffect(() => platform().onClose(async () => {
+    try { if (!await settleFile(editorStore, platform())) return false; }
+    catch (cause) { error(cause); return false; }
+    await flush.current();
+    return true;
+  }), [error]);
   const createNew = useCallback(async () => {
     if (!await preserveCurrent()) return;
     editorStore.getState().replace(createDocument());
@@ -269,7 +290,15 @@ export function Editor(): JSX.Element {
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       if (editable(event.target) || modeRef.current !== 'edit') return;
-      const text = event.clipboardData?.getData('text/plain') ?? '';
+      const text = event.clipboardData?.getData('text/plain') ?? '', images = imageFiles(event.clipboardData);
+      // Un tableur joint une image de ses cellules : le texte passe d'abord.
+      if (images.length > 0 && text.trim() === '') {
+        const { document, selection } = editorStore.getState();
+        event.preventDefault();
+        if (selection.length === 1) void setItemImage(selection[0]!, images[0]!);
+        else void createFromImages(images, middleOfAxis(document.axis), document.lanes[0]!.id);
+        return;
+      }
       if (!text.includes(';') && !text.includes('\t') && !text.includes(',')) return;
       const current = editorStore.getState();
       const laneId = current.document.lanes[0]?.id;
@@ -289,7 +318,7 @@ export function Editor(): JSX.Element {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, []);
+  }, [setNotice]);
   const ready = state.ready, editMode = mode === 'edit', idle = state.preview === null;
   const hasSelection = state.selection.length > 0;
   const handlers: CommandHandlers = {
@@ -299,6 +328,7 @@ export function Editor(): JSX.Element {
     'file.save': { run: () => { void save(); }, enabled: ready },
     'file.saveAs': { run: () => { void save(true); }, enabled: ready },
     'file.export': { run: () => setExporting(true), enabled: ready },
+    'file.print': { run: () => { void print(worksheet && !answerKey); }, enabled: ready && platform().capabilities.print },
     'file.film': { run: () => setFilming(true), enabled: ready },
     'file.merge': { run: () => setMerging(true), enabled: ready && editMode },
     'file.share': { run: () => setSharing(true), enabled: ready },
@@ -339,8 +369,11 @@ export function Editor(): JSX.Element {
   // gestionnaires du dernier rendu.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (editable(event.target) || !editorStore.getState().ready) return;
-    const id = commandForKey(event);
+    const desktop = platform().kind === 'desktop', id = commandForKey(event, desktop);
     if (id === null) return;
+    // La barre de menus de macOS répondra elle-même : y répondre aussi ferait tout deux fois.
+    const key = menuKey(id);
+    if (platform().capabilities.menuShortcuts && key !== undefined && matches(key, event)) return;
     // Pendant un geste, seul Échap est entendu : il l'interrompt.
     if (editorStore.getState().preview && id !== 'edit.deselect') return;
     const enabled = isEnabled(handlers, id);
@@ -354,6 +387,30 @@ export function Editor(): JSX.Element {
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
+  const onMenu = useEffectEvent((id: string) => {
+    const active = document.activeElement;
+    if (!isCommandId(id) || editorStore.getState().preview) return;
+    if (active !== null && editable(active)) {
+      // Dans un champ, le menu Édition agit sur le texte, comme partout sur un Mac.
+      const text = TEXT_COMMANDS[id];
+      if (text !== undefined) { document.execCommand(text); return; }
+      if (active.closest('dialog') !== null || spec(id).group === 'edit') return;
+      // Valide la saisie en cours : ⌘S doit enregistrer ce qu'on vient d'écrire.
+      if (active instanceof HTMLElement) active.blur();
+    }
+    if (document.querySelector('dialog:modal') === null && isEnabled(handlers, id)) handlers[id].run();
+  });
+  useEffect(() => platform().onMenuCommand((id) => onMenu(id)), []);
+  // Sans liste de dépendances : tout rendu peut changer ce qui est disponible.
+  // La plateforme n'envoie au système que les différences.
+  useEffect(() => {
+    if (!platform().capabilities.nativeMenu) return;
+    platform().updateMenu(Object.fromEntries(COMMAND_IDS.map((id) => {
+      const { checked } = handlers[id];
+      // Annuler reste offert : dans un champ, il porte sur le texte saisi.
+      return [id, { enabled: isEnabled(handlers, id) || id in TEXT_COMMANDS, ...(checked === undefined ? {} : { checked }) }];
+    })));
+  });
   const showSpot = (spot: Spot): void => {
     changeMode('edit'); state.select([]); setLaneId(null);
     if (spot === 'lanes') { setReviewing(false); setSidebar(true); if (window.matchMedia('(max-width: 1100px)').matches) setInspector(false); } else revealInspector();
@@ -369,8 +426,8 @@ export function Editor(): JSX.Element {
   };
 
   return <div className={styles.app}>
-    <header className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
-      <div ref={toolbarRow} className={styles.toolbarContent} data-compact={compact}>
+    <header data-tauri-drag-region className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
+      <div ref={toolbarRow} data-tauri-drag-region className={styles.toolbarContent} data-compact={compact}>
       {command('view.sidebar')}
       {title === null ? <button data-toolbar-title className={styles.title} title={EDITOR.renameTitle} onClick={() => setTitle(state.document.meta.title)}>{state.document.meta.title}</button> :
         <input data-toolbar-title ref={titleInput} className={styles.titleInput} aria-label={EDITOR.title} value={title} onChange={(event) => setTitle(event.target.value)} onBlur={() => finishTitle(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') finishTitle(event.key === 'Enter'); }} />}
@@ -388,7 +445,7 @@ export function Editor(): JSX.Element {
         {command('tool.period', { segment: true })}
       </Segments>
       <div className={styles.editing}>{command('insert.wikidata')}</div>
-      <span data-toolbar-spacer className={styles.spacer} />
+      <span data-toolbar-spacer data-tauri-drag-region className={styles.spacer} />
       <div className={styles.desktopCommands} inert={compact}>
       <Segments className={styles.group} label={WORKSHEET.mode}>
         {MODE_COMMANDS.map((id) =>
@@ -459,13 +516,13 @@ export function Editor(): JSX.Element {
     {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
     {guide !== null && <GuideDialog start={guide === 'first' ? null : guide} handlers={handlers} onSpot={showSpot} onClose={() => setGuide(null)} />}
-    {filming && <FilmDialog onClose={() => setFilming(false)} onDone={setNotice} />}
+    {filming && <FilmDialog onClose={() => setFilming(false)} onDone={announceExport} />}
     {merging && <MergeDialog onClose={() => setMerging(false)} onMerged={(message) => { setMerging(false); setNotice(message); fit(); review(); }} />}
     {mode === 'quiz' && state.ready && <Quiz onExit={() => changeMode('edit')} />}
     </Suspense>
     {agentSkill && <AgentSkillDialog onClose={() => setAgentSkill(false)} />}
     {setup && state.ready && <SetupDialog onClose={() => { setSetup(false); fit(); }} />}
-    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onFilm={() => { setExporting(false); setFilming(true); }} onDone={setNotice} />}
+    {exporting && <ExportDialog worksheet={worksheet && !answerKey} onClose={() => setExporting(false)} onReview={() => { setExporting(false); review(); }} onFilm={() => { setExporting(false); setFilming(true); }} onDone={announceExport} onCopied={setNotice} />}
     {library && <Library onMerge={() => { setLibrary(false); changeMode('edit'); setMerging(true); }} onClose={() => setLibrary(false)} onImported={setNotice} onCreated={() => setSetup(true)} onOpen={(replace) => {
       void preserveCurrent().then((safe) => { if (safe) return replace().then(fit); });
     }} />}
@@ -475,7 +532,8 @@ export function Editor(): JSX.Element {
       onTemplates={() => { setTutorialDone(true); setLibrary(true); }} /></Suspense>}
     {(state.error || notice) && <div className={styles.notification} data-kind={state.error ? 'error' : 'notice'} role={state.error ? 'alert' : 'status'}>
       <Icon name={state.error ? 'close' : 'check'} />
-      <span>{state.error || notice}</span>
+      <span>{state.error || notice?.text}</span>
+      {!state.error && notice?.exported && platform().capabilities.reveal && <button className={styles.button} onClick={() => { void platform().revealExport().catch(error); }}>{WINDOW.reveal}</button>}
       <button className={styles.icon} aria-label={EDITOR.close} onClick={() => { editorStore.setState({ error: null }); setNotice(null); }}><Icon name="close" /></button>
     </div>}
     <dialog ref={dialog} className={styles.dialog} onCancel={() => setDeleting([])} aria-labelledby="delete-title">
@@ -508,6 +566,9 @@ function IconButton({ icon, label, hint, pressed, disabled, onClick, segment = f
     onClick={onClick}
   ><Icon name={icon} />{text !== undefined && <span className={styles.text}>{text}</span>}</button>;
 }
+
+/** Ce que ces commandes font quand le curseur est dans un champ de texte. */
+const TEXT_COMMANDS: Partial<Record<CommandId, string>> = { 'edit.undo': 'undo', 'edit.redo': 'redo', 'edit.selectAll': 'selectAll' };
 
 const MODE_COMMANDS = ['mode.edit', 'mode.present', 'mode.worksheet', 'mode.quiz'] as const satisfies readonly CommandId[];
 

@@ -8,7 +8,7 @@ import { FIXTURES } from '../core/fixtures/index';
 import { layout } from '../layout/layout';
 import { makeScale } from '../layout/scale';
 import { Frise } from '../renderer/Frise';
-import { themeById } from '../themes/index';
+import { documentTheme } from '../themes/style';
 import styles from './DevApp.module.css';
 import { canvasMeasurer } from './measureText';
 import { APP_NAME, DEV, TOOLBAR } from './strings';
@@ -128,7 +128,7 @@ export function DevApp(): JSX.Element {
       </div>
 
       <div className={styles.canvas} ref={canvasRef}>
-        <Frise scene={scene} theme={themeById(doc.themeId)} title={doc.meta.title} />
+        <Frise scene={scene} theme={documentTheme(doc)} title={doc.meta.title} />
       </div>
 
       <div className={styles.hint}>{DEV.hint}</div>

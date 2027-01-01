@@ -13,6 +13,8 @@ import { produce } from 'immer';
 import { compareDates } from './dates';
 import {
   type Axis,
+  type DocumentBackground,
+  type DocumentStyle,
   type Item,
   type ItemImage,
   type FigureId,
@@ -65,6 +67,8 @@ export type Command =
   | { name: 'setAuthor'; author: string | null }
   | { name: 'setTitle'; title: string }
   | { name: 'setTheme'; themeId: string }
+  | { name: 'setStyle'; style: DocumentStyle | null }
+  | { name: 'setBackground'; background: DocumentBackground | null }
   | { name: 'setFigure'; figure: FigureId | null }
   | { name: 'setTitleBlock'; block: TitleBlock | null }
   | { name: 'restoreMasks'; masks: KronoDocument['pedagogy']['maskedItems'] }
@@ -161,6 +165,14 @@ export function apply(doc: KronoDocument, command: Command): KronoDocument {
         draft.themeId = command.themeId;
         break;
       }
+      case 'setStyle': {
+        if (command.style === null) delete draft.style; else draft.style = command.style;
+        break;
+      }
+      case 'setBackground': {
+        if (command.background === null) delete draft.background; else draft.background = command.background;
+        break;
+      }
       case 'setFigure': {
         if (command.figure === null) delete draft.figure; else draft.figure = command.figure;
         break;
@@ -239,6 +251,10 @@ export function invert(before: KronoDocument, command: Command): Command {
       return { name: 'setTitle', title: before.meta.title };
     case 'setTheme':
       return { name: 'setTheme', themeId: before.themeId };
+    case 'setStyle':
+      return { name: 'setStyle', style: before.style ?? null };
+    case 'setBackground':
+      return { name: 'setBackground', background: before.background ?? null };
     case 'setFigure':
       return { name: 'setFigure', figure: before.figure ?? null };
     case 'setTitleBlock':
@@ -374,6 +390,14 @@ function inversePatch(item: Item | undefined, patch: ItemPatch): ItemPatch {
 
 function shiftDate(date: KDate, years: number): KDate {
   return { ...date, year: date.year + years };
+}
+
+/**
+ * Un thème, avec ou sans réglages. Changer de thème repart du sien : garder le
+ * papier choisi pour un autre ferait croire que le clic n'a rien fait.
+ */
+export function dressDocument(themeId: string, style: DocumentStyle | null = null): Command {
+  return { name: 'batch', label: 'setTheme', commands: [{ name: 'setTheme', themeId }, { name: 'setStyle', style }] };
 }
 
 /** Utilitaire partagé : une période reste valide après édition. */

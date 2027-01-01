@@ -1,6 +1,6 @@
 /** Les marques de `shared/marks.ts`, en PDF vectoriel. L'écran a son pendant : `renderer/Marks.tsx`. */
 import { appendBezierCurve, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState } from 'pdf-lib';
-import type { ImageMark, Mark, PathTextMark, TextMark } from '../shared/marks';
+import { imageAnchor, rectPath, type ImageMark, type Mark, type PathTextMark, type TextMark } from '../shared/marks';
 import { color, drawCircle, drawPath, toPdfText, type PdfContext } from './pdfScene';
 
 export function drawMarks(context: PdfContext, marks: readonly Mark[]): void {
@@ -21,18 +21,22 @@ export function drawMarks(context: PdfContext, marks: readonly Mark[]): void {
   }
 }
 
-function place(context: PdfContext, text: string, px: number, py: number, angle: number, mark: { size: number; color: string; bold?: boolean; opacity?: number }): void {
+function place(context: PdfContext, text: string, px: number, py: number, angle: number, mark: { size: number; color: string; bold?: boolean; title?: boolean; opacity?: number }): void {
   const { frame } = context;
   context.page.drawText(text, {
     x: frame.originX + px * frame.scale, y: frame.originY - py * frame.scale,
-    size: mark.size * frame.scale, font: mark.bold ? context.bold : context.font, color: color(mark.color),
+    size: mark.size * frame.scale, font: fontOf(context, mark), color: color(mark.color),
     // Le PDF tourne dans l'autre sens que le SVG.
     rotate: degrees((-angle * 180) / Math.PI), ...(mark.opacity === undefined ? {} : { opacity: mark.opacity }),
   });
 }
 
-function widthOf(context: PdfContext, text: string, mark: { size: number; bold?: boolean }): number {
-  return (mark.bold ? context.bold : context.font).widthOfTextAtSize(text, mark.size);
+function fontOf(context: PdfContext, mark: { bold?: boolean; title?: boolean }): PdfContext['font'] {
+  return mark.title ? context.title : mark.bold ? context.bold : context.font;
+}
+
+function widthOf(context: PdfContext, text: string, mark: { size: number; bold?: boolean; title?: boolean }): number {
+  return fontOf(context, mark).widthOfTextAtSize(text, mark.size);
 }
 
 function drawTextMark(context: PdfContext, mark: TextMark): void {
@@ -71,8 +75,8 @@ function drawImageMark(context: PdfContext, mark: ImageMark): void {
   const { frame, page } = context;
   const x = frame.originX + mark.x * frame.scale, top = frame.originY - mark.y * frame.scale;
   const width = mark.width * frame.scale, height = mark.height * frame.scale;
-  // « slice », comme à l'écran : l'image couvre la vignette, et la vignette la rogne.
-  const ratio = Math.max(width / image.width, height / image.height);
+  // Comme à l'écran : l'image couvre son cadre qui la rogne, ou y tient entière.
+  const ratio = Math[mark.fit === 'contain' ? 'min' : 'max'](width / image.width, height / image.height), anchor = imageAnchor(mark.focus);
   const w = image.width * ratio, h = image.height * ratio;
   const r = Math.min((mark.radius ?? 0) * frame.scale, width / 2, height / 2), k = r * 0.4477, bottom = top - height, right = x + width;
   page.pushOperators(
@@ -81,6 +85,7 @@ function drawImageMark(context: PdfContext, mark: ImageMark): void {
     lineTo(x + r, bottom), appendBezierCurve(x + k, bottom, x, bottom + k, x, bottom + r),
     lineTo(x, top - r), appendBezierCurve(x, top - k, x + k, top, x + r, top), closePath(), clip(), endPath(),
   );
-  page.drawImage(image, { x: x + (width - w) / 2, y: bottom + (height - h) / 2, width: w, height: h });
+  page.drawImage(image, { x: x + (width - w) * anchor.x, y: bottom + (height - h) * (1 - anchor.y), width: w, height: h, ...(mark.opacity === undefined ? {} : { opacity: mark.opacity }) });
   page.pushOperators(popGraphicsState());
+  if (mark.stroke !== undefined) drawPath(context, rectPath(mark.x, mark.y, mark.width, mark.height, mark.radius), { stroke: mark.stroke, lineWidth: 1.5 });
 }

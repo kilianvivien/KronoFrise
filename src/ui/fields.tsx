@@ -1,13 +1,15 @@
-import { useRef, useState, type JSX } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react';
+import { useStore } from 'zustand';
 import { ZodError } from 'zod';
 import { apply, type Command } from '../core/commands';
 import { parseDateInput } from '../core/dates';
 import { parseDocument } from '../core/schema';
-import type { TitleBlock } from '../core/types';
+import type { DocumentStyle, TitleBlock } from '../core/types';
 import { serializeFile } from '../store/fileIO';
 import { editorStore } from '../store/editor';
-import { EDITOR, M2 } from './strings';
+import { EDITOR, M2, STYLE } from './strings';
 import { PALETTE, resolveBase } from './palette';
+import { morph } from './morph';
 import { Segments } from './Segments';
 import { Icon, type IconName } from './icons';
 
@@ -33,7 +35,7 @@ export function commit(command: Command): void {
   const state = editorStore.getState();
   if (!state.ready || state.preview) return;
   const next = parseDocument(apply(state.document, command));
-  if (command.name === 'updateItems' && command.patches.some(({ patch }) => patch.image)) serializeFile(next);
+  if (command.name === 'setBackground' || (command.name === 'updateItems' && command.patches.some(({ patch }) => patch.image))) serializeFile(next);
   state.dispatch(command);
 }
 /**
@@ -61,6 +63,12 @@ export function dateInput(value: string) {
   if (!date) throw new Error(EDITOR.invalidDate);
   return date;
 }
+/** Modifie les réglages personnels depuis l'état courant ; `undefined` rend la main au thème. */
+export function patchStyle(patch: { [K in keyof DocumentStyle]?: DocumentStyle[K] | undefined }): void {
+  const style = Object.fromEntries(Object.entries({ ...editorStore.getState().document.style, ...patch }).filter(([, value]) => value !== undefined)) as DocumentStyle;
+  morph(() => commit({ name: 'setStyle', style: Object.keys(style).length === 0 ? null : style }));
+}
+
 /** Local drafts never enter the undo stack; blur/Enter commit once. */
 export function Field({ label, value, onCommit, multiline = false, type = 'text' }: {
   label: string; value: string; onCommit: (value: string) => void; multiline?: boolean; type?: string;
@@ -100,7 +108,57 @@ export function Choices<T extends string>({ label, value, options, onChange }: {
   </div>;
 }
 export function Colors({ value, onChange, label = M2.color }: { value: string; onChange: (value: string) => void; label?: string }): JSX.Element {
-  return <fieldset className="colors"><legend>{label}</legend>{PALETTE.map((color) => <button key={color.id} type="button" aria-label={color.name} title={color.name} aria-pressed={resolveBase(value) === color.base} style={{ background: color.base }} onClick={() => onChange(color.id)} />)}</fieldset>;
+  const doc = useStore(editorStore, (state) => state.document);
+  const bases = new Set<string>(PALETTE.map((color) => color.base));
+  // Les couleurs déjà employées sur la frise se reprennent d'un clic.
+  const own = [...new Set([value, ...doc.items.map((item) => item.color), ...doc.lanes.map((lane) => lane.color ?? '')].filter((color) => color.startsWith('#')).map(resolveBase))]
+    .filter((color) => !bases.has(color)).slice(0, 12);
+  return <>
+    <fieldset className="colors"><legend>{label}</legend>
+      {PALETTE.map((color) => <button key={color.id} type="button" aria-label={color.name} title={color.name} aria-pressed={resolveBase(value) === color.base} style={{ background: color.base }} onClick={() => onChange(color.id)} />)}
+      {own.map((color) => <button key={color} type="button" aria-label={STYLE.ownColor(color)} title={color} aria-pressed={resolveBase(value) === color} style={{ background: color }} onClick={() => onChange(color)} />)}
+    </fieldset>
+    <ColorField label={STYLE.otherColor} value={resolveBase(value)} onChange={onChange} />
+  </>;
+}
+
+/**
+ * Une couleur libre : la pipette du système, ou six chiffres. Le sélecteur
+ * envoie une valeur à chaque mouvement ; seul l'événement natif `change`, à la
+ * fermeture, vaut une étape d'annulation.
+ */
+export function ColorField({ label, value, onChange, onClear }: { label: string; value: string; onChange: (value: string) => void; onClear?: (() => void) | undefined }): JSX.Element {
+  const picker = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const pick = (color: string): void => { if (color.toUpperCase() !== value.toUpperCase()) onChange(color.toUpperCase()); };
+  const picked = useEffectEvent(pick);
+  useEffect(() => {
+    const input = picker.current, listener = (): void => picked(input!.value);
+    input?.addEventListener('change', listener);
+    return () => input?.removeEventListener('change', listener);
+  }, []);
+  // Champ non contrôlé : après une annulation, c'est à nous de lui rendre la couleur du document.
+  useEffect(() => { if (picker.current) picker.current.value = value.toLowerCase(); }, [value]);
+  const finish = (): void => {
+    const match = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(draft?.trim() ?? '');
+    if (match) pick(resolveBase(`#${match[1]!}`));
+    setDraft(null);
+  };
+  return <div className="field colorField"><span>{label}</span><span>
+    <input ref={picker} type="color" aria-label={label} defaultValue={value.toLowerCase()} />
+    <input type="text" aria-label={STYLE.hex(label)} spellCheck={false} maxLength={7} value={draft ?? value} onChange={(event) => setDraft(event.target.value)} onBlur={finish}
+      onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); finish(); } if (event.key === 'Escape') setDraft(null); }} />
+    {onClear && <button type="button" aria-label={STYLE.clear(label)} title={STYLE.clear(label)} onClick={onClear}><Icon name="replay" /></button>}
+  </span></div>;
+}
+
+/** Une grille de dessins à choisir. */
+export function Tiles<T extends string>({ label, value, options, columns = 4, disabled = false, onChange, render }: {
+  label: string; value: T; options: readonly { value: T; label: string }[]; columns?: number; disabled?: boolean; onChange: (value: T) => void; render: (value: T) => ReactNode;
+}): JSX.Element {
+  return <fieldset className="tiles" disabled={disabled} style={{ '--tiles': columns } as CSSProperties}><legend>{label}</legend>
+    {options.map((option) => <button key={option.value} type="button" aria-label={option.label} title={option.label} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{render(option.value)}</button>)}
+  </fieldset>;
 }
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDocument } from '../core/document';
 import { createMemoryPlatform } from '../platform/memory';
 import { createEditorStore } from './editor';
-import { isEdited, isPreserved, linkedFile, loadFile, openDocument, saveDocument } from './documentFile';
+import { isEdited, isPreserved, linkedFile, loadFile, openDocument, relinkFile, saveDocument, settleFile } from './documentFile';
 import { serializeFile } from './fileIO';
 
 function readyStore(title = 'Mon cours') {
@@ -94,5 +94,49 @@ describe('ouvrir un fichier', () => {
     const store = readyStore(), before = store.getState().document;
     await expect(loadFile(store, { name: 'x.krono', text: '{', file: null }, () => Promise.resolve(true))).rejects.toThrow();
     expect(store.getState().document).toBe(before);
+  });
+});
+
+describe('application de bureau : le fichier du document', () => {
+  const file = (store: ReturnType<typeof readyStore>) => ({
+    name: 'cours.krono', text: serializeFile(store.getState().document), file: { name: 'cours.krono', handle: '/cours.krono' },
+  });
+
+  it('relie au lancement la frise restaurée à son fichier', async () => {
+    const store = readyStore(), platform = createMemoryPlatform();
+    platform.last = file(store);
+    await relinkFile(store, platform);
+    expect(linkedFile(store.getState())?.name).toBe('cours.krono');
+    expect(isEdited(store.getState())).toBe(false);
+    await saveDocument(store, platform);
+    expect(platform.prompts.save).toBe(0);
+  });
+
+  it('marque « modifié » ce qui n’avait pas été enregistré, et ignore le fichier d’une autre frise', async () => {
+    const store = readyStore(), platform = createMemoryPlatform();
+    platform.last = file(store);
+    rename(store, 'Plus loin');
+    await relinkFile(store, platform);
+    expect(isEdited(store.getState())).toBe(true);
+
+    const other = readyStore();
+    await relinkFile(other, platform);
+    expect(linkedFile(other.getState())).toBeNull();
+  });
+
+  it('demande avant de quitter un fichier modifié, et respecte chaque réponse', async () => {
+    const store = readyStore(), platform = createMemoryPlatform();
+    expect(await settleFile(store, platform)).toBe(true);
+    await saveDocument(store, platform);
+    expect(await settleFile(store, platform)).toBe(true);
+    expect(platform.questions).toHaveLength(0);
+
+    rename(store, 'Modifié');
+    platform.answers.push('cancel', 'no', 'yes');
+    expect(await settleFile(store, platform)).toBe(false);
+    expect(await settleFile(store, platform)).toBe(true);
+    expect(isEdited(store.getState())).toBe(true);
+    expect(await settleFile(store, platform)).toBe(true);
+    expect(isEdited(store.getState())).toBe(false);
   });
 });

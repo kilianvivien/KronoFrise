@@ -7,6 +7,7 @@ import { layout } from '../layout/layout';
 import { makeScale } from '../layout/scale';
 import type { SceneGraph } from '../layout/scene';
 import { themeById } from '../themes';
+import { FACE_IDS } from '../shared/faces';
 import { loadFace } from './fonts';
 
 /** Un document qui porte un bloc de titre complet : titre, sous-titre, auteur, date. */
@@ -53,7 +54,7 @@ for (const doc of [antiquite, grandesPeriodes, revolution, stress]) {
 
 describe('polices incorporées', () => {
   it('sont de vraies TrueType, pas un fichier manqué', async () => {
-    for (const faceId of ['ui', 'garamond', 'craie'] as const) for (const bytes of Object.values(await loadFace(faceId)).filter((value) => value instanceof Uint8Array)) {
+    for (const faceId of FACE_IDS) for (const bytes of Object.values(await loadFace(faceId)).filter((value) => value instanceof Uint8Array)) {
       expect(bytes.length).toBeGreaterThan(10_000);
       // En-tête TrueType : 0x00010000 (« sfnt »).
       expect([...bytes.slice(0, 4)]).toEqual([0, 1, 0, 0]);

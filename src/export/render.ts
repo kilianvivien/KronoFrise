@@ -12,7 +12,7 @@ import type { Measurer } from '../layout/measure';
 import { itemBoxes, type SceneGraph } from '../layout/scene';
 import type { FigureId, KronoDocument } from '../core/types';
 import { buildFigure, figureBoxes, type Box, type Figure } from '../figures';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 
 export interface SceneOptions {
   /** largeur de la scène, en pixels CSS */
@@ -66,22 +66,22 @@ export function exportBounds(doc: KronoDocument, options: SceneOptions): Drawing
 /** SVG autonome : le fichier s'ouvre correctement hors de l'application. */
 export async function exportSvg(doc: KronoDocument, options: SceneOptions): Promise<string> {
   const { figureToSvgString, renderToSvgString } = await import('../renderer/renderToSvgString');
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   // La fonte du thème voyage avec le fichier : un SVG ouvert sur une machine
   // qui n'a pas EB Garamond doit tout de même s'afficher en Garamond, sinon
   // « ce qui est exporté » cesse d'être « ce qui a été vu ». Le PNG hérite de
   // la règle, puisqu'il est rasterisé depuis ce SVG.
-  const { faceFontRule } = await import('./fonts');
+  const { themeFontRules } = await import('./fonts');
   if (doc.figure !== undefined) return figureToSvgString({
     figure: exportFigure(doc, doc.figure, { ...options, width: figureWidth(doc.figure) }), title: doc.meta.title, theme,
     ...(options.transparent === true ? { transparent: true } : {}),
-  }, await faceFontRule(theme.face));
+  }, await themeFontRules(theme));
   return renderToSvgString({
     scene: exportScene(doc, options),
     title: doc.meta.title,
     theme,
     ...(options.transparent === true ? { transparent: true } : {}),
-  }, await faceFontRule(theme.face));
+  }, await themeFontRules(theme));
 }
 
 export interface PngOptions extends SceneOptions {

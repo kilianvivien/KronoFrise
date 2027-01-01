@@ -43,6 +43,23 @@ export const EDITOR = {
 /** Le titre de la fenêtre (l'onglet, sur le web). */
 export const WINDOW = {
   title: (title: string, edited: boolean): string => `${edited ? '• ' : ''}${title} — KronoFrise`,
+  saveTitle: (name: string): string => `Enregistrer les modifications apportées à « ${name} » ?`,
+  saveText: 'Sans enregistrement, le fichier garde sa version précédente. La frise, elle, reste dans votre bibliothèque.',
+  dontSave: 'Ne pas enregistrer',
+  conflictTitle: (name: string): string => `« ${name} » a été modifié ailleurs`,
+  conflictText: 'Un autre programme a changé ce fichier depuis que vous l’avez ouvert. Le remplacer effacera ces changements.',
+  replace: 'Remplacer', saveElsewhere: 'Enregistrer sous…', cancel: 'Annuler',
+  reveal: 'Afficher le fichier',
+} as const;
+
+/** Barre de menus de l'application de bureau ; les commandes y viennent du registre. */
+export const MENU = {
+  file: 'Fichier', edit: 'Édition', insert: 'Insertion', view: 'Affichage', window: 'Fenêtre', help: 'Aide',
+  about: 'À propos de KronoFrise', services: 'Services', hide: 'Masquer KronoFrise', hideOthers: 'Masquer les autres',
+  showAll: 'Tout afficher', quit: 'Quitter KronoFrise',
+  recent: 'Ouvrir un élément récent', noRecent: 'Aucun élément récent', clearRecent: 'Effacer le menu',
+  cut: 'Couper', copy: 'Copier', paste: 'Coller',
+  closeWindow: 'Fermer la fenêtre', minimize: 'Placer dans le Dock', zoom: 'Réduire/agrandir', fullscreen: 'Plein écran',
 } as const;
 
 /** Commandes sans bouton dans la barre d'outils, nommées pour les menus à venir. */
@@ -57,7 +74,7 @@ export const COMMAND_LABELS = {
   palette: 'Palette de commandes', find: 'Rechercher un élément…',
   newDocument: 'Nouvelle frise', share: 'Partager par un lien…',
   wikidata: 'Insérer depuis Wikidata…', quiz: 'Quiz',
-  review: 'Relire la frise', merge: 'Réunir des frises…',
+  review: 'Relire la frise', merge: 'Réunir des frises…', print: 'Imprimer…',
 } as const;
 
 /** Relecture — PLAN-v2.md §5.12. */
@@ -189,6 +206,40 @@ export const FIGURES = {
   },
 } as const;
 
+export const STYLE = {
+  looks: 'Styles prêts à l’emploi', looksHint: 'Un clic change tout : papier, couleurs, lettres et formes. Chaque réglage reste modifiable ensuite.',
+  surprise: 'Surprends-moi', customize: 'Personnaliser', reset: 'Revenir au thème',
+  themeHint: 'Choisir un thème repart de ses propres réglages.',
+  colors: 'Couleurs', paper: 'Papier', ink: 'Encre', accent: 'Motif',
+  palette: 'Nuancier', intensity: 'Remplissage', pattern: 'Fond', strongPattern: 'Motif appuyé',
+  type: 'Lettres', face: 'Police', titleFace: 'Police du titre', titleSize: 'Taille du titre', titleOff: 'Le bloc de titre est masqué : affichez-le pour voir ces réglages.',
+  shapes: 'Formes', corners: 'Angles', stroke: 'Traits', shadow: 'Ombre franche', marker: 'Repère des événements', largeMarker: 'Grands repères',
+  lowContrast: 'Cette encre se lit mal sur ce papier.', autoInk: 'Choisir une encre lisible',
+  monochrome: 'Le thème Journal n’emploie pas de couleurs : le nuancier et le remplissage n’y changent rien.',
+  asTheme: 'Comme le thème', asFrise: 'Comme la frise',
+  otherColor: 'Autre couleur', ownColor: (color: string): string => `Couleur ${color}`, hex: (label: string): string => `${label}, code hexadécimal`, clear: (label: string): string => `${label} : revenir au thème`,
+  mine: 'Mes styles', mineHint: 'Gardez les réglages de cette frise pour les reprendre sur une autre.', name: 'Nom du style', save: 'Garder ce style', remove: (name: string): string => `Supprimer le style « ${name} »`,
+  colorways: { vivid: 'Vif', pastel: 'Pastel', muted: 'Éteint', gray: 'Gris', pop: 'Pop', neon: 'Néon', retro: 'Rétro', candy: 'Bonbon', ocean: 'Océan', sunset: 'Couchant', jewel: 'Joyaux', press: 'Presse', duo: 'Deux encres' },
+  intensities: { light: 'Teinte légère', medium: 'Teinte soutenue', full: 'Pleine couleur' },
+  backdrops: { none: 'Uni', seyes: 'Cahier', stars: 'Étoiles', meander: 'Frise grecque', fibres: 'Fibres', blocks: 'Affiche', graticule: 'Carte', grid: 'Quadrillage', dots: 'Trame', waves: 'Vagues', rays: 'Rayons', confetti: 'Confettis', checker: 'Damier', dusk: 'Dégradé' },
+  faces: { ui: 'Sobre', garamond: 'Classique', craie: 'Manuscrite', affiche: 'Affiche', ronde: 'Ronde', machine: 'Machine', gothique: 'Gothique' },
+  titleSizes: { large: 'Grand', poster: 'Géant', normal: 'Normal' },
+  cornerNames: { square: 'Droits', soft: 'Adoucis', round: 'Ronds', pill: 'Pilule' },
+  strokes: { none: 'Sans trait', fine: 'Fins', regular: 'Moyens', bold: 'Épais', heavy: 'Massifs' },
+  markers: { dot: 'Pastille', ring: 'Anneau', diamond: 'Losange', square: 'Carré', triangle: 'Triangle', star: 'Étoile', cross: 'Croix', drop: 'Épingle' },
+} as const;
+
+export const IMAGES = {
+  size: 'Taille', small: 'Petite', medium: 'Moyenne', large: 'Grande', position: 'Place', side: 'À côté', top: 'Au-dessus',
+  shape: 'Forme', rounded: 'Arrondie', square: 'Carrée', circle: 'Ronde', fit: 'Cadrage', cover: 'Remplir', contain: 'Entière',
+  focus: 'Garder', centre: 'Le centre', up: 'Le haut', down: 'Le bas', left: 'La gauche', right: 'La droite',
+  frame: 'Filet de couleur', credit: 'Crédit', creditHint: 'Auteur ou source. Écrit en vignettes et en présentation.',
+  applyAll: 'Même présentation pour toutes', bracket: 'Une accolade n’affiche pas d’image dans les bandes ; une barre ou une flèche, oui.',
+  period: 'L’image se place au début de la barre, si la période est assez longue.',
+  background: 'Image de fond', backgroundHint: 'Une photo, une carte ou un tableau derrière toute la frise, pâli pour que le texte reste lisible.',
+  strength: 'Présence', soft: 'Légère', strong: 'Forte',
+} as const;
+
 export const M2 = {
   navigate: 'Naviguer et sélectionner', navigation: 'Naviguer',
   document: 'Document', item: 'Élément', event: 'Événement', period: 'Période',
@@ -219,8 +270,8 @@ export const M2 = {
   periodNames: ['Préhistoire', 'Antiquité', 'Moyen Âge', 'Époque moderne', 'Époque contemporaine'],
   presetLane: 'Grandes périodes',
   image: 'Image', addImage: 'Ajouter une image…', removeImage: 'Retirer l’image',
-  imageHint: 'Déposez une image sur un événement ou choisissez un fichier.',
-  invalidImage: 'Cette image ne peut pas être lue. Choisissez un fichier PNG, JPEG ou WebP.',
+  imageHint: 'Déposez une image sur l’élément, collez-la, ou choisissez un fichier. Déposée dans le vide, elle crée un événement.',
+  invalidImage: 'Cette image ne peut pas être lue. Choisissez un fichier PNG, JPEG, WebP, GIF, AVIF ou SVG.',
   imageTooLarge: 'L’image est trop volumineuse. Choisissez un fichier de moins de 20 Mo.',
   row: 'Rangée', automatic: 'Automatique', pinned: 'Fixer la rangée',
   minimap: 'Navigateur de la frise', viewPosition: 'Position de la vue',

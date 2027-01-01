@@ -41,3 +41,59 @@
   font-display: swap;
   src: url('../../assets/fonts/Caveat-Bold.ttf') format('truetype');
 }
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('../../assets/fonts/Oswald-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('../../assets/fonts/Oswald-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('../../assets/fonts/Fredoka-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('../../assets/fonts/Fredoka-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('../../assets/fonts/CourierPrime-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('../../assets/fonts/CourierPrime-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('../../assets/fonts/GrenzeGotisch-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('../../assets/fonts/GrenzeGotisch-SemiBold.ttf') format('truetype');
+}

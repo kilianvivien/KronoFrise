@@ -17,7 +17,7 @@ import { makeScale } from '../layout/scale';
 import type { SceneGraph } from '../layout/scene';
 import { Frise } from '../renderer/Frise';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { canvasMeasurer } from './measureText';
 import { focusCamera, interpolate, OVERVIEW, type Camera } from './presentationCamera';
 import { FigureStage } from './FigureStage';
@@ -35,7 +35,7 @@ function reducedMotion(): boolean {
 
 export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [exiting, setExiting] = useState(false);
@@ -162,7 +162,8 @@ export function Presentation({ onExit }: { onExit: () => void }): JSX.Element {
       <h2>{current.label}</h2>
       <p className={styles.dates}>{current.kind === 'event' ? formatDate(current.date, { monthStyle: 'long' })
         : EDITOR.range(formatDate(itemStart(current)), formatDate(itemEnd(current)))}</p>
-      {current.image && <img src={current.image.src} alt={current.label} />}
+      {current.image && <img src={current.image.src} alt={current.label} style={{ objectFit: current.image.fit ?? 'cover', objectPosition: current.image.focus ?? 'center' }} />}
+      {current.image?.credit && <p className={styles.credit}>{current.image.credit}</p>}
       {description !== undefined && description !== '' && <p>{description}</p>}
     </aside>}
     <nav className={styles.bar} aria-label={PRESENT.controls}>

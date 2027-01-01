@@ -10,14 +10,14 @@ import { visibleScene } from '../layout/scene';
 import { makeScale, type ScaleInsets } from '../layout/scale';
 import { Frise } from '../renderer/Frise';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { CANVAS, EDITOR } from './strings';
 import { resolveToken } from './tokenValues';
 import { clampPan } from './camera';
 import { AxisHandles } from './AxisHandles';
 import { moveAxisBreak, removeAxisBreak, splitAxis } from '../core/axis';
 import { Field, commit, dateInput, reportError } from './fields';
-import { importImage } from './images';
+import { createFromImages, imageFiles, setItemImage } from './images';
 import { M2 } from './strings';
 import { canvasMeasurer } from './measureText';
 import { Icon } from './icons';
@@ -52,7 +52,7 @@ interface Editing { id: string; value: string; created?: Item }
 export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidth, focusItem, glide, insets, worksheet = false, readOnly = false, onTemplates }: Props): JSX.Element {
   const state = useStore(editorStore);
   const doc = state.preview ?? state.document;
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const host = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new CanvasPointers());
@@ -310,9 +310,12 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
       const target = event.target instanceof Element ? event.target : null;
       const id = target?.closest('[data-item-id]')?.getAttribute('data-item-id');
       if (readOnly) return;
-      const item = doc.items.find((item) => item.id === id && item.kind === 'event'), file = event.dataTransfer.files[0];
-      const documentId = doc.id;
-      if (item && file) void importImage(file).then((image) => { const current = editorStore.getState(); if (current.document.id === documentId && current.document.items.some((i) => i.id === item.id)) commit({ name: 'updateItems', label: 'setImage', patches: [{ itemId: item.id, patch: { image } }] }); }).catch(reportError);
+      const files = imageFiles(event.dataTransfer), item = doc.items.find((item) => item.id === id);
+      if (files.length === 0) return;
+      if (item) { void setItemImage(item.id, files[0]!); return; }
+      const rect = host.current!.getBoundingClientRect(), y = event.clientY - rect.top + host.current!.scrollTop;
+      const lane = scene.lanes.find((entry) => y >= entry.y && y < entry.y + entry.height) ?? scene.lanes[0];
+      void createFromImages(files, snapDate(scale, event.clientX - rect.left, false).date, lane?.id ?? doc.lanes[0]!.id);
     }}
     onContextMenu={(event) => { if (readOnly) return; const rect = host.current?.getBoundingClientRect(); const y = event.clientY - (rect?.top ?? 0) + (host.current?.scrollTop ?? 0); if (y >= scene.baselineY - 16) { event.preventDefault(); const x = event.clientX - (rect?.left ?? 0); setAxisMenu({ index: null, x, date: formatDate(snapDate(scale, x, false).date) }); } }}
     onPointerCancel={(event) => { if (pointers.current.has(event.pointerId)) cancel(); }}
@@ -340,7 +343,7 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
         if (item) { event.preventDefault(); event.stopPropagation(); state.select([id]); setEditing({ id, value: item.label }); }
       }
     }}>
-    <Frise scene={painted} title={doc.meta.title} theme={themeById(doc.themeId)}>
+    <Frise scene={painted} title={doc.meta.title} theme={documentTheme(doc)}>
       {sceneBoxes.filter((box) => state.selection.includes(box.id)).map((box) => <rect key={box.id} className={styles.selection} x={box.x - 2} y={box.y - 2} width={Math.max(box.width, 1) + 4} height={box.height + 4} rx={5} />)}
       {state.selection.length === 1 && !editing && !readOnly && scene.periods.filter((period) => state.selection.includes(period.itemId)).map((period) => <g key={period.itemId} data-item-id={period.itemId}>
         {(['start', 'end'] as const).map((edge) => <g key={edge} data-edge={edge} className={styles.edge}>

@@ -6,14 +6,16 @@
  */
 import { useId, type JSX } from 'react';
 import { EDITOR, WORKSHEET } from '../ui/strings';
-import { EVENT_DOT_SIZE, EVENT_IMAGE_SIZE, ROW_GAP } from '../layout/metrics';
+import { EVENT_DOT_SIZE } from '../layout/metrics';
 import type { SceneEvent } from '../layout/scene';
 import { MANUEL_SCOLAIRE, type Theme } from '../themes';
 import { fillPaint, FillPattern } from './FillPattern';
 import { themeColors } from './themeColors';
+import { markerPath, SHADOW_OFFSET } from '../shared/marks';
+import { Picture } from './Marks';
 import { MaskLine } from './MaskLine';
 import {
-  CHIP_PADDING_X, CHIP_RADIUS, CIRCA_DASH, CONNECTOR_OPACITY,
+  CHIP_PADDING_X, CIRCA_DASH, CONNECTOR_OPACITY, castsShadow,
   chipDateBaseline, chipLabelBaseline,
 } from './shapes';
 import { chipDateStyle, chipTextStyle, maskedChipStyle } from './style';
@@ -49,8 +51,8 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
   const { base, fill, text } = masked
     ? { base: paint.base, fill: 'var(--paper)', text: themeColors(event.color, theme).onPaper }
     : paint;
-  const hasImage = event.imageSrc !== undefined;
-  const textLeft = event.chip.x + CHIP_PADDING_X + (hasImage ? EVENT_IMAGE_SIZE + ROW_GAP : 0);
+  const hasImage = event.picture !== undefined;
+  const area = event.textBox ?? event.chip, textLeft = area.x + CHIP_PADDING_X;
   // Le nom accessible suit le masque : la fiche ne souffle pas la réponse.
   const label = EDITOR.eventAccessible(
     event.maskLabel === true ? WORKSHEET.blank : event.label,
@@ -60,6 +62,8 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
   return (
     <g data-item-id={event.itemId} role="button" aria-label={label} tabIndex={0}>
       <FillPattern id={patternId} style={event.fillStyle} color={event.color} theme={theme} />
+      {castsShadow(theme, event.fillStyle) && <rect x={event.chip.x + SHADOW_OFFSET} y={event.chip.y + SHADOW_OFFSET} width={event.chip.width} height={event.chip.height}
+        rx={hasImage ? theme.shape.card : theme.shape.chip} fill="var(--ink)" />}
       <rect
         x={event.chip.x}
         y={event.chip.y}
@@ -67,29 +71,18 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
         height={event.chip.height}
         rx={hasImage ? theme.shape.card : theme.shape.chip}
         fill={fill}
-        strokeWidth={theme.shape.stroke}
+        strokeWidth={masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
       />
 
-      {hasImage && (
-        <image
-          href={event.imageSrc}
-          filter={theme.monochrome === true ? 'url(#journal-monochrome)' : undefined}
-          x={event.chip.x + ROW_GAP}
-          y={event.chip.y + ROW_GAP}
-          width={EVENT_IMAGE_SIZE}
-          height={EVENT_IMAGE_SIZE}
-          preserveAspectRatio="xMidYMid slice"
-          clipPath={`inset(0 round ${CHIP_RADIUS}px)`}
-        />
-      )}
+      {event.picture && <Picture mark={event.picture} color={base} monochrome={theme.monochrome === true} />}
 
       {event.maskLabel === true ? (
-        <MaskLine x={textLeft} y={chipLabelBaseline(event.chip.y, event.chip.height, event.showDate)} width={event.labelWidth} />
+        <MaskLine x={textLeft} y={chipLabelBaseline(area.y, area.height, event.showDate)} width={event.labelWidth} />
       ) : (
         <text
           x={textLeft}
-          y={chipLabelBaseline(event.chip.y, event.chip.height, event.showDate)}
+          y={chipLabelBaseline(area.y, area.height, event.showDate)}
           style={chipTextStyle(text)}
         >
           {event.label}
@@ -97,22 +90,15 @@ export function EventNode({ event, theme = MANUEL_SCOLAIRE }: { event: SceneEven
       )}
 
       {event.showDate && (event.maskDate === true ? (
-        <MaskLine x={textLeft} y={chipDateBaseline(event.chip.y)} width={event.dateWidth} />
+        <MaskLine x={textLeft} y={chipDateBaseline(area.y)} width={event.dateWidth} />
       ) : (
-        <text x={textLeft} y={chipDateBaseline(event.chip.y)} style={{ ...chipDateStyle(text), ...(!masked && event.fillStyle === 'solid' ? { opacity: 1 } : {}) }}>
+        <text x={textLeft} y={chipDateBaseline(area.y)} style={{ ...chipDateStyle(text), ...(!masked && event.fillStyle === 'solid' ? { opacity: 1 } : {}) }}>
           {event.dateLabel}
         </text>
       ))}
 
       {/* La pastille passe après le connecteur pour le masquer proprement. */}
-      <circle
-        cx={event.x}
-        cy={event.dotY}
-        r={EVENT_DOT_SIZE / 2}
-        fill={base}
-        stroke="var(--paper)"
-        strokeWidth={1.5}
-      />
+      <path d={markerPath(theme.marker ?? 'dot', event.x, event.dotY, (EVENT_DOT_SIZE / 2) * (theme.markerScale ?? 1))} fill={base} stroke="var(--paper)" strokeWidth={1.5} />
     </g>
   );
 }

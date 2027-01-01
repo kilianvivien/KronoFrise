@@ -45,7 +45,7 @@ export function App(): JSX.Element {
   };
 
   switch (page.name) {
-    case 'editor': return <><Editor /><Analytics /></>;
+    case 'editor': return <><Editor />{__DESKTOP__ === false && <Analytics />}</>;
     case 'shared': return <SharedView start={page.start} onEdit={openEditor} />;
     case 'loading': return <main className={styles.notice}><p role="status">{SHARE.loading}</p></main>;
     case 'broken': return <main className={styles.notice}>

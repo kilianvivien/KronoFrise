@@ -23,6 +23,10 @@ interface Face {
 const FACES: { id: string; regular: string; bold: string }[] = [
   { id: 'garamond', regular: 'EBGaramond-Regular', bold: 'EBGaramond-SemiBold' },
   { id: 'craie', regular: 'Caveat-Regular', bold: 'Caveat-Bold' },
+  { id: 'affiche', regular: 'Oswald-Regular', bold: 'Oswald-SemiBold' },
+  { id: 'ronde', regular: 'Fredoka-Regular', bold: 'Fredoka-SemiBold' },
+  { id: 'machine', regular: 'CourierPrime-Regular', bold: 'CourierPrime-Bold' },
+  { id: 'gothique', regular: 'GrenzeGotisch-Regular', bold: 'GrenzeGotisch-SemiBold' },
 ];
 
 /**

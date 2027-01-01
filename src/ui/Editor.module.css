@@ -14,6 +14,9 @@
 }
 .toolbarContent { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); min-width: 0; }
 .desktopCommands { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
+/* macOS : la barre d'outils est la barre de titre, et laisse la place des trois
+   boutons. En plein écran ils disparaissent, la place revient. */
+:global(:root[data-shell=darwin]:not([data-fullscreen=true])) .toolbar { padding-left: 88px; }
 .inspectorToggle { display: flex; align-items: center; }
 .separator { flex: 0 0 1px; height: 18px; margin: 0 var(--space-2); background: var(--hairline); }
 .spacer { flex: 1; }

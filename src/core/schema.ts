@@ -5,11 +5,21 @@
  * qui viole un invariant.
  */
 import * as z from 'zod';
+import { FACE_IDS } from '../shared/faces';
 import { ERRORS } from '../shared/strings';
 import { compareDates, datesEqual, daysInMonth, toFractionalYear } from './dates';
 import {
+  BACKDROP_IDS,
+  COLORWAYS,
+  CORNERS,
   FIGURE_IDS,
   FILL_STYLES,
+  IMAGE_FOCUSES,
+  IMAGE_SIZE_IDS,
+  INTENSITIES,
+  MARKERS,
+  STROKES,
+  TITLE_SIZES,
   MAX_SEGMENTS,
   SCHEMA_VERSION,
   YEAR_MAX,
@@ -88,7 +98,16 @@ const itemBaseShape = {
   description: z.string().optional(),
   color: z.string().min(1),
   fillStyle: z.enum(FILL_STYLES).optional(),
-  image: z.object({ src: z.string().min(1) }).strict().optional(),
+  image: z.object({
+    src: z.string().min(1),
+    size: z.enum(IMAGE_SIZE_IDS).optional(),
+    position: z.literal('top').optional(),
+    shape: z.enum(['square', 'circle']).optional(),
+    fit: z.literal('contain').optional(),
+    focus: z.enum(IMAGE_FOCUSES).optional(),
+    frame: z.literal('line').optional(),
+    credit: z.string().optional(),
+  }).strict().optional(),
   pinnedRow: z.number().int().min(0).optional(),
 };
 
@@ -129,6 +148,28 @@ export const pedagogySchema = z
   })
   .strict();
 
+const hexSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, { message: ERRORS.invalidColor });
+
+export const styleSchema = z
+  .object({
+    paper: hexSchema.optional(),
+    ink: hexSchema.optional(),
+    accent: hexSchema.optional(),
+    backdrop: z.enum(['none', ...BACKDROP_IDS]).optional(),
+    pattern: z.literal('strong').optional(),
+    face: z.enum(FACE_IDS).optional(),
+    titleFace: z.enum(FACE_IDS).optional(),
+    titleSize: z.enum(TITLE_SIZES).optional(),
+    colorway: z.enum(COLORWAYS).optional(),
+    intensity: z.enum(INTENSITIES).optional(),
+    corners: z.enum(CORNERS).optional(),
+    stroke: z.enum(STROKES).optional(),
+    shadow: z.literal('hard').optional(),
+    marker: z.enum(MARKERS).optional(),
+    markerSize: z.literal('large').optional(),
+  })
+  .strict();
+
 export const documentSchema = z
   .object({
     schema: z.literal(SCHEMA_VERSION),
@@ -143,6 +184,9 @@ export const documentSchema = z
       .strict(),
     axis: axisSchema,
     themeId: z.string().min(1),
+    // Ajout janvier 2027 : optionnel lui aussi.
+    style: styleSchema.optional(),
+    background: z.object({ src: z.string().min(1), strength: z.enum(['medium', 'strong']).optional() }).strict().optional(),
     // Ajout M4 : optionnel, donc les fichiers antérieurs restent valides.
     titleBlock: z
       .object({

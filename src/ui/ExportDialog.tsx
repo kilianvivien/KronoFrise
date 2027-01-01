@@ -36,10 +36,12 @@ const FORMATS: { value: Format; label: string; icon: IconName }[] = [
   { value: 'csv', label: EXPORT.csv, icon: 'table' },
 ];
 
-export function ExportDialog({ worksheet, onClose, onDone, onReview, onFilm }: {
+export function ExportDialog({ worksheet, onClose, onDone, onCopied, onReview, onFilm }: {
   worksheet: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
+  /** copié, donc sans fichier à montrer */
+  onCopied: (message: string) => void;
   onReview: () => void;
   onFilm: () => void;
 }): JSX.Element {
@@ -175,7 +177,7 @@ export function ExportDialog({ worksheet, onClose, onDone, onReview, onFilm }: {
     </div>
     <div className={styles.dialogActions}>
       {format === 'text' && <button className={styles.button} disabled={blank} onClick={() => {
-        void platform().copyText(exportText(doc, { masked: worksheet })).then((copied) => { if (copied) { onDone(EXPORT.copied); onClose(); } else setError(EXPORT.copyFailed); });
+        void platform().copyText(exportText(doc, { masked: worksheet })).then((copied) => { if (copied) { onCopied(EXPORT.copied); onClose(); } else setError(EXPORT.copyFailed); });
       }}>{EXPORT.copyText}</button>}
       <button className={styles.button} onClick={onClose}>{EXPORT.cancel}</button>
       <button className={styles.primary} disabled={busy || blank} onClick={() => { void run(); }}>{busy ? EXPORT.working : EXPORT.action}</button>

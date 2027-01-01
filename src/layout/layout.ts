@@ -10,22 +10,25 @@
 import { formatDate, formatYear, toFractionalYear } from '../core/dates';
 import { itemStart, maskOf } from '../core/document';
 import { hides } from '../core/pedagogy';
-import type { EventItem, Item, KronoDocument, Lane, MaskKind, PeriodItem } from '../core/types';
+import { markerRise, type ImageMark } from '../shared/marks';
+import type { EventItem, Item, ItemImage, KronoDocument, Lane, MaskKind, PeriodItem } from '../core/types';
 import { approximateMeasurer, cachedMeasurer, foldForFace, forFace, missingChars, type Measurer } from './measure';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import type { FaceId } from '../shared/faces';
 import {
+  EVENT_DOT_SIZE,
   AXIS_BAND_HEIGHT,
   CANVAS_PADDING,
   MASK_LINE_MIN_WIDTH,
-  EVENT_CARD_HEIGHT,
   EVENT_CHIP_HEIGHT,
   EVENT_CHIP_HEIGHT_WITH_DATE,
-  EVENT_IMAGE_SIZE,
+  IMAGE_RADIUS,
+  IMAGE_SIDES,
   LANE_HEIGHT,
   LANE_LABEL_HEIGHT,
   TITLE_BLOCK_GAP,
   TITLE_FONT_SIZE,
+  TITLE_SIZES,
   TITLE_LINE_GAP,
   TITLE_META_SIZE,
   TITLE_SUBTITLE_SIZE,
@@ -76,7 +79,7 @@ export function layout(doc: KronoDocument, scale: Scale, options: LayoutOptions 
   // La fonte du thème est résolue **ici**, une fois : elle décide de la
   // largeur des libellés, donc de la géométrie, donc elle appartient à la mise
   // en page et non au seul rendu (PLAN.md M4, ajout 2).
-  const face = themeById(doc.themeId).face;
+  const face = documentTheme(doc).face;
   const measurer = cachedMeasurer(forFace(options.measurer ?? approximateMeasurer, face));
   const masks = options.worksheet === true ? maskLookup(doc) : undefined;
   const lanes: SceneLane[] = [];
@@ -96,7 +99,7 @@ export function layout(doc: KronoDocument, scale: Scale, options: LayoutOptions 
 
   // 2) S'il reste de la place, la partager entre les bandes plutôt que de
   //    laisser l'axe flotter au milieu d'un canevas vide.
-  const titleHeight = doc.titleBlock === undefined ? 0 : titleBlockHeight(doc);
+  const titleHeight = doc.titleBlock === undefined ? 0 : titleBlockHeight(doc, titleSize(doc, scale.width));
   const needed =
     CANVAS_PADDING * 2 + titleHeight + AXIS_BAND_HEIGHT + placedLanes.reduce((sum, entry) => sum + entry.height, 0);
   const spare = Math.max((options.height ?? 0) - needed, 0);
@@ -176,14 +179,6 @@ function foldScene(scene: SceneGraph, face: FaceId): SceneGraph {
     periods: scene.periods.map((period) => ({ ...period, label: fold(period.label), datesLabel: fold(period.datesLabel) })),
     ticks: scene.ticks.map((tick) => (tick.label === undefined ? tick : { ...tick, label: fold(tick.label) })),
     lanes: scene.lanes.map((lane) => ({ ...lane, name: fold(lane.name) })),
-    ...(scene.title === undefined ? {} : {
-      title: {
-        ...scene.title,
-        title: fold(scene.title.title),
-        ...(scene.title.subtitle === undefined ? {} : { subtitle: fold(scene.title.subtitle) }),
-        ...(scene.title.meta === undefined ? {} : { meta: fold(scene.title.meta) }),
-      },
-    }),
   };
 }
 
@@ -288,7 +283,7 @@ function layoutLane(doc: KronoDocument, lane: Lane, scale: Scale, measurer: Meas
     }
   }
 
-  return { events, periods, rows: stackRows(heights, rows) };
+  return { events, periods, rows: stackRows(heights, rows, markerClearance(doc)) };
 }
 
 function byStart(a: Item, b: Item): number {
@@ -326,6 +321,33 @@ function maskedWidth(width: number, masked: boolean): number {
   return masked ? Math.max(width, MASK_LINE_MIN_WIDTH) : width;
 }
 
+function imageSide(image: ItemImage | undefined): number {
+  return IMAGE_SIDES[image?.size ?? 'small'];
+}
+
+/** Côté de l'image dans une barre, ou 0 : une barre trop courte, ou une accolade, n'en porte pas. */
+function periodPictureSide(item: PeriodItem, width: number): number {
+  const side = item.image === undefined || item.shape === 'bracket' ? 0 : imageSide(item.image);
+  return side > 0 && width >= side + pictureRoom(item, side) ? side : 0;
+}
+/** Ce que l'image prend au libellé ; un début flou la repousse là où la barre est pleine. */
+function pictureRoom(item: PeriodItem, side: number): number {
+  return side === 0 ? 0 : side + ROW_GAP + (item.fuzzyStart === true ? FUZZY_IMAGE_SHIFT : 0);
+}
+const FUZZY_IMAGE_SHIFT = 24;
+
+/** L'image, posée dans son cadre : la même marque pour l'écran et le papier. */
+function picture(image: ItemImage, x: number, y: number, width: number, height: number, frame: string): ImageMark {
+  // Un cercle reste un cercle, au milieu d'un cadre plus large que haut.
+  const round = image.shape === 'circle', w = round ? Math.min(width, height) : width;
+  return {
+    kind: 'image', src: image.src, x: x + (width - w) / 2, y, width: w, height,
+    radius: round ? w / 2 : image.shape === 'square' ? 0 : IMAGE_RADIUS,
+    ...(image.fit === undefined ? {} : { fit: image.fit }), ...(image.focus === undefined ? {} : { focus: image.focus }),
+    ...(image.frame === undefined ? {} : { stroke: frame }),
+  };
+}
+
 function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): ItemBox {
   if (item.kind === 'event') {
     const x = scale.timeToX(toFractionalYear(item.date));
@@ -336,15 +358,12 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
     const showDate = chooseStep(density) <= MAX_YEAR_STEP_FOR_DATES;
     const dateWidth = showDate ? maskedWidth(measurer.measure(dateLabel, CAPTION_FONT_SIZE), hides(mask, 'date')) : 0;
     const hasImage = item.image !== undefined;
-    const width =
-      Math.max(textWidth, dateWidth) +
-      CHIP_PADDING_X * 2 +
-      (hasImage ? EVENT_IMAGE_SIZE + ROW_GAP : 0);
-    const height = hasImage
-      ? EVENT_CARD_HEIGHT
-      : showDate
-        ? EVENT_CHIP_HEIGHT_WITH_DATE
-        : EVENT_CHIP_HEIGHT;
+    const textHeight = showDate ? EVENT_CHIP_HEIGHT_WITH_DATE : EVENT_CHIP_HEIGHT;
+    const side = hasImage ? imageSide(item.image) : 0, above = item.image?.position === 'top';
+    const width = above
+      ? Math.max(textWidth + CHIP_PADDING_X * 2, dateWidth + CHIP_PADDING_X * 2, Math.round(side * 1.4) + ROW_GAP * 2)
+      : Math.max(textWidth, dateWidth) + CHIP_PADDING_X * 2 + (hasImage ? side + ROW_GAP : 0);
+    const height = !hasImage ? textHeight : above ? ROW_GAP + side + textHeight + 2 : side + ROW_GAP * 2;
     return {
       left: x - width / 2 - ITEM_GAP / 2,
       right: x + width / 2 + ITEM_GAP / 2,
@@ -364,7 +383,8 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
   const labelWidth = maskedWidth(measurer.measure(item.label, LABEL_FONT_SIZE, 600), hides(mask, 'label'));
   // Un libellé qui ne tient pas dans la barre se pose à sa droite : il occupe
   // alors de la place, sinon il chevaucherait l'élément suivant.
-  const outsideLabel = x1 - x0 >= labelWidth + PERIOD_LABEL_PADDING ? 0 : labelWidth + ROW_GAP;
+  const outsideLabel = x1 - x0 - pictureRoom(item, periodPictureSide(item, x1 - x0)) >= labelWidth + PERIOD_LABEL_PADDING ? 0 : labelWidth + ROW_GAP;
+  const picture = periodPictureSide(item, x1 - x0);
   const datesWidth = maskedWidth(measurer.measure(periodDates(item), CAPTION_FONT_SIZE), hides(mask, 'date'));
   return {
     left: item.shape === 'bracket' ? Math.min(x0, (x0 + x1 - labelWidth) / 2) - ITEM_GAP / 2 : x0,
@@ -375,7 +395,7 @@ function boxOf(item: Item, scale: Scale, measurer: Measurer, mask?: MaskKind): I
     x0,
     x1,
     width: Math.max(x1 - x0, 2),
-    height: PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
+    height: picture > 0 ? picture + ROW_GAP * 2 : PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
     anchorX: x0,
     labelWidth,
     datesWidth,
@@ -402,10 +422,17 @@ function firstFreeRow(occupied: readonly Box[], left: number, right: number): nu
 /** Une rangée, posée : sa distance au bas de la bande et sa hauteur. */
 interface Row { base: number; height: number }
 
+/** Un grand repère, ou une épingle, repousse la première rangée : il ne doit pas mordre sur un libellé. */
+function markerClearance(doc: KronoDocument): number {
+  if (doc.style === undefined) return 0;
+  const { marker = 'dot', markerScale = 1 } = documentTheme(doc);
+  return Math.max(0, Math.ceil(markerRise(marker, (EVENT_DOT_SIZE / 2) * markerScale) - ROW_GAP));
+}
+
 /** Empile les rangées une fois pour toutes ; une rangée vide garde la hauteur minimale. */
-function stackRows(heights: readonly (number | undefined)[], count: number): Row[] {
+function stackRows(heights: readonly (number | undefined)[], count: number, clearance: number): Row[] {
   const rows: Row[] = [];
-  let base = 0;
+  let base = clearance;
   for (let index = 0; index < count; index += 1) {
     const height = heights[index] ?? ROW_HEIGHT;
     base += height + ROW_GAP;
@@ -445,7 +472,18 @@ function finishEvent(placed: PlacedEvent, anchorY: number, row: Row): SceneEvent
     ...(hides(placed.mask, 'label') ? { maskLabel: true } : {}),
     ...(hides(placed.mask, 'date') ? { maskDate: true } : {}),
   };
-  if (item.image !== undefined) event.imageSrc = item.image.src;
+  if (item.image !== undefined) {
+    const { x, y, width, height } = event.chip, side = imageSide(item.image);
+    const textHeight = placed.showDate ? EVENT_CHIP_HEIGHT_WITH_DATE : EVENT_CHIP_HEIGHT;
+    if (item.image.position === 'top') {
+      event.picture = picture(item.image, x + ROW_GAP, y + ROW_GAP, width - ROW_GAP * 2, side, item.color);
+      event.textBox = { x, y: y + ROW_GAP + side, height: textHeight };
+    } else {
+      event.picture = picture(item.image, x + ROW_GAP, y + ROW_GAP, side, side, item.color);
+      // Une petite vignette garde le texte en haut ; une grande le centre contre elle.
+      event.textBox = { x: x + side + ROW_GAP, ...(item.image.size === undefined ? { y, height } : { y: y + (height - textHeight) / 2, height: textHeight }) };
+    }
+  }
   return event;
 }
 
@@ -457,13 +495,16 @@ function periodDates(item: PeriodItem): string {
 function finishPeriod(placed: PlacedPeriod, anchorY: number, row: Row): ScenePeriod {
   const { item } = placed;
   const width = placed.x1 - placed.x0;
-  const labelInside = width >= placed.labelWidth + PERIOD_LABEL_PADDING;
+  const side = periodPictureSide(item, width), room = pictureRoom(item, side), free = width - room;
+  const labelInside = free >= placed.labelWidth + PERIOD_LABEL_PADDING;
   const showDates =
-    width >= placed.labelWidth + placed.datesWidth + PERIOD_LABEL_PADDING + PERIOD_DATES_GAP;
+    free >= placed.labelWidth + placed.datesWidth + PERIOD_LABEL_PADDING + PERIOD_DATES_GAP;
   // Le libellé se centre dans l'espace qui reste à gauche des dates.
   const labelCentre = showDates
-    ? placed.x0 + (width - placed.datesWidth - PERIOD_DATES_GAP / 2) / 2
-    : placed.x0 + width / 2;
+    ? placed.x0 + room + (free - placed.datesWidth - PERIOD_DATES_GAP / 2) / 2
+    : placed.x0 + room + free / 2;
+  const barHeight = side > 0 ? side + ROW_GAP * 2 : PERIOD_BAR_HEIGHT;
+  const barY = rowY(anchorY, row, barHeight + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0)) + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0);
   const datesLabel = periodDates(item);
   return {
     itemId: item.id,
@@ -475,8 +516,9 @@ function finishPeriod(placed: PlacedPeriod, anchorY: number, row: Row): ScenePer
     shape: item.shape,
     x0: placed.x0,
     x1: placed.x1,
-    y: rowY(anchorY, row, PERIOD_BAR_HEIGHT + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0)) + (item.shape === 'bracket' ? BRACKET_LABEL_HEIGHT : 0),
-    height: PERIOD_BAR_HEIGHT,
+    y: barY,
+    height: barHeight,
+    ...(side > 0 && item.image !== undefined ? { picture: picture(item.image, placed.x0 + room - side, barY + ROW_GAP, side, side, item.color) } : {}),
     row: placed.row,
     labelInside,
     labelX: labelInside ? labelCentre : placed.x1 + ROW_GAP,
@@ -529,11 +571,20 @@ function formatIsoDate(iso: string): string {
   return formatDate({ year: Number(year), month: Number(month), day: Number(day) });
 }
 
+/** Corps du titre : celui du style, ramené à ce que la largeur accepte. */
+function titleSize(doc: KronoDocument, width: number): number {
+  const wanted = doc.style?.titleSize;
+  if (wanted === undefined) return TITLE_FONT_SIZE;
+  const theme = documentTheme(doc), face = theme.titleFace ?? theme.face, size = TITLE_SIZES[wanted];
+  const natural = approximateMeasurer.measure(foldForFace(doc.meta.title, face), size, 600, face);
+  return Math.max(TITLE_FONT_SIZE, Math.min(size, Math.floor((size * (width - 2 * CANVAS_PADDING)) / Math.max(natural, 1))));
+}
+
 /** Hauteur réservée au-dessus des bandes, blanc de séparation compris. */
-function titleBlockHeight(doc: KronoDocument): number {
+function titleBlockHeight(doc: KronoDocument, size: number): number {
   if (doc.titleBlock === undefined) return 0;
   const { subtitle, meta } = titleLines(doc);
-  let height = TITLE_FONT_SIZE;
+  let height = size;
   if (subtitle !== undefined) height += TITLE_LINE_GAP + TITLE_SUBTITLE_SIZE;
   if (meta !== undefined) height += TITLE_LINE_GAP + TITLE_META_SIZE;
   return height + TITLE_BLOCK_GAP;
@@ -549,22 +600,25 @@ export function titleBlock(doc: KronoDocument, width: number): SceneTitle | unde
   if (block === undefined) return undefined;
   const { subtitle, meta } = titleLines(doc);
   const centered = block.align === 'center';
-  let y = CANVAS_PADDING + TITLE_FONT_SIZE;
+  const size = titleSize(doc, width), theme = documentTheme(doc);
+  const fold = (text: string): string => foldForFace(text, theme.face);
+  let y = CANVAS_PADDING + size;
   const scene: SceneTitle = {
     x: centered ? width / 2 : CANVAS_PADDING,
     anchor: centered ? 'middle' : 'start',
-    title: doc.meta.title,
+    title: foldForFace(doc.meta.title, theme.titleFace ?? theme.face),
+    size,
     titleY: y,
-    height: titleBlockHeight(doc),
+    height: titleBlockHeight(doc, size),
   };
   if (subtitle !== undefined) {
     y += TITLE_LINE_GAP + TITLE_SUBTITLE_SIZE;
-    scene.subtitle = subtitle;
+    scene.subtitle = fold(subtitle);
     scene.subtitleY = y;
   }
   if (meta !== undefined) {
     y += TITLE_LINE_GAP + TITLE_META_SIZE;
-    scene.meta = meta;
+    scene.meta = fold(meta);
     scene.metaY = y;
   }
   return scene;

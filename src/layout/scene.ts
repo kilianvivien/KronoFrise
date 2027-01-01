@@ -5,6 +5,7 @@
  * dessinent **ce graphe** et rien d'autre. Toute géométrie est déjà résolue
  * ici ; le rendu n'ajoute que les couleurs (palette) et le style.
  */
+import type { ImageMark } from '../shared/marks';
 import type { FillStyle } from '../core/types';
 import type { Tick } from './ticks';
 
@@ -45,7 +46,9 @@ export interface SceneEvent {
   dotY: number;
   chip: SceneChip;
   row: number;
-  imageSrc?: string;
+  picture?: ImageMark;
+  /** où s'écrit le texte quand une image partage l'étiquette ; absent = toute la puce */
+  textBox?: { x: number; y: number; height: number };
   /** la date tient sur une deuxième ligne (masquée quand on dézoome) */
   showDate: boolean;
   /** largeur du texte, pour tracer la ligne à compléter (DESIGN.md §5) */
@@ -68,6 +71,8 @@ export interface ScenePeriod {
   x1: number;
   y: number;
   height: number;
+  /** image posée au début de la barre, si elle est assez longue */
+  picture?: ImageMark;
   row: number;
   /** le libellé tient dans la barre ; sinon il se pose à droite */
   labelInside: boolean;
@@ -108,6 +113,8 @@ export interface SceneTitle {
   /** `middle` quand le bloc est centré (DESIGN.md §4, ancrage de la règle) */
   anchor: 'start' | 'middle';
   title: string;
+  /** corps du titre : réglé par le style, réduit si la ligne ne tient pas */
+  size: number;
   titleY: number;
   subtitle?: string;
   subtitleY?: number;

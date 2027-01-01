@@ -12,7 +12,8 @@
  * dessinerait une autre, ce qui est exactement le défaut de spec-gaps §12.7.
  */
 
-export type FaceId = 'ui' | 'garamond' | 'craie';
+export const FACE_IDS = ['ui', 'garamond', 'craie', 'affiche', 'ronde', 'machine', 'gothique'] as const;
+export type FaceId = typeof FACE_IDS[number];
 
 export interface Face {
   id: FaceId;
@@ -23,7 +24,7 @@ export interface Face {
    */
   family: string;
   /** clé de la table engendrée ; absente pour la fonte du système */
-  table?: 'garamond' | 'craie';
+  table?: Exclude<FaceId, 'ui'>;
 }
 
 export const FACES: Record<FaceId, Face> = {
@@ -40,6 +41,26 @@ export const FACES: Record<FaceId, Face> = {
     id: 'craie',
     family: "'Caveat', 'Bradley Hand', 'Segoe Script', cursive",
     table: 'craie',
+  },
+  affiche: {
+    id: 'affiche',
+    family: "'Oswald', 'Arial Narrow', Impact, sans-serif",
+    table: 'affiche',
+  },
+  ronde: {
+    id: 'ronde',
+    family: "'Fredoka', 'Arial Rounded MT Bold', 'Nunito', sans-serif",
+    table: 'ronde',
+  },
+  machine: {
+    id: 'machine',
+    family: "'Courier Prime', 'Courier New', Courier, monospace",
+    table: 'machine',
+  },
+  gothique: {
+    id: 'gothique',
+    family: "'Grenze Gotisch', 'UnifrakturMaguntia', Georgia, serif",
+    table: 'gothique',
   },
 };
 

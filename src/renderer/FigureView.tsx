@@ -26,7 +26,7 @@ export function FigureView({ figure, title, theme = MANUEL_SCOLAIRE, transparent
   return <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={view ? `${view.x} ${view.y} ${view.width} ${view.height}` : `0 0 ${width} ${height}`}
     role="group" aria-label={title} style={{ display: 'block', ...(transparent ? {} : { background: resolveToken(theme.paper) }), ...documentVariables(theme), ...style }}>
     {!transparent && <rect width={width} height={height} fill={resolveToken(theme.paper)} />}
-    {!transparent && theme.backdrop !== undefined && <g aria-hidden="true"><Marks id="paper" marks={backdrop(theme, width, height)} /></g>}
+    {!transparent && (theme.backdrop ?? theme.photo) !== undefined && <g aria-hidden="true"><Marks id="paper" marks={backdrop(theme, width, height)} /></g>}
     {only?.layer !== 'under' && only?.layer !== 'over' && <g aria-hidden="true"><Marks id="base" marks={figure.base} /></g>}
     {only?.layer !== 'base' && only?.layer !== 'over' && <g aria-hidden="true">{items.map((item) => <Appearing key={item.id} share={appear?.get(item.id)}><g data-under={item.id}><Marks id={`u${item.id}`} marks={item.under} /></g></Appearing>)}</g>}
     {only?.layer !== 'base' && only?.layer !== 'under' && items.map((item) => <Appearing key={item.id} share={appear?.get(item.id)}>

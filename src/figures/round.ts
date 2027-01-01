@@ -6,6 +6,7 @@ import { n, type Mark } from '../shared/marks';
 import {
   boxOf, coupureMark, makeCard, numberDisc, packPeriods, SMALL, spread, strip, stripLabel, titleMarks, wrap,
   type Context, type Figure, type FigureItem,
+  marker,
 } from './context';
 import { nearest, pathTrack, polyline, spiralTrack } from './track';
 
@@ -88,7 +89,7 @@ export function dial(context: Context, width = 1200): Figure {
       const x = leftSide ? cx - outer - reach - card.width - 10 : cx + outer + reach + 10, edge = leftSide ? x + card.width : x;
       const dx = (at.x - cx) / outer, dy = (at.y - cy) / outer;
       item.under.push({ kind: 'path', d: `M ${n(at.x)} ${n(at.y)} L ${n(at.x + dx * 12)} ${n(at.y + dy * 12)} L ${n(edge + (leftSide ? 12 : -12))} ${n(mid)} H ${n(edge)}`, stroke: entry.colors.base, width: 1.25, round: true });
-      item.over.push({ kind: 'circle', x: n(at.x), y: n(at.y), r: 5, fill: entry.colors.base, stroke: context.paper, width: 1.5 }, ...card.draw(x, y));
+      item.over.push(marker(context, n(at.x), n(at.y), 5, entry.colors.base), ...card.draw(x, y));
       item.box = { x, y, width: card.width, height: card.height };
     });
   }

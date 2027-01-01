@@ -152,3 +152,8 @@ export function leftRoundedPath(x: number, y: number, width: number, height: num
     + ` A ${r} ${r} 0 0 1 ${x} ${y + height - r}`
     + ` V ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
 }
+
+/** Une forme sans remplissage n'a pas d'ombre : on la verrait au travers. */
+export function castsShadow(theme: { shadow?: boolean }, fillStyle: string | undefined): boolean {
+  return theme.shadow === true && fillStyle !== 'none';
+}

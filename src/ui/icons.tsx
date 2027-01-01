@@ -18,7 +18,7 @@ import {
   CircleQuestionMark, FileCode2, FileText, FolderOpen, Frame, Globe, Image, LayoutGrid, Minus, MonitorPlay, MousePointer2,
   PanelLeft, PanelRight, Pencil, Pin, Plus, Redo2, Save, Scissors, Search, SkipBack,
   Combine, Layers, RotateCcw, ListChecks, Table, TextAlignStart,
-  BookOpen, BookSearch, Clapperboard, Keyboard, Lightbulb, Link, Palette, Pause, Play, Shapes, Puzzle, Spline, Trash2, Undo2, Upload, X, type LucideIcon,
+  BookOpen, BookSearch, Clapperboard, Keyboard, Lightbulb, Link, Palette, Pause, Play, Printer, Shapes, Puzzle, Spline, Trash2, Undo2, Upload, X, type LucideIcon,
 } from 'lucide-react';
 
 export type IconName =
@@ -32,7 +32,7 @@ export type IconName =
   | 'search' | 'plus' | 'chevronDown' | 'chevronRight' | 'arrowUp' | 'arrowDown'
   | 'bar' | 'bracket' | 'arrow' | 'image' | 'pin' | 'lane' | 'preset' | 'check'
   | 'close' | 'first' | 'last' | 'mask' | 'back'
-  | 'pdf' | 'web' | 'vector' | 'raster' | 'wall' | 'scissors' | 'fit' | 'help' | 'github' | 'agentSkill'
+  | 'print' | 'pdf' | 'web' | 'vector' | 'raster' | 'wall' | 'scissors' | 'fit' | 'help' | 'github' | 'agentSkill'
   | 'share' | 'quiz' | 'wikidata' | 'review' | 'merge' | 'text' | 'table' | 'cards' | 'replay'
   | 'figure' | 'film' | 'play' | 'pause' | 'theme' | 'keyboard' | 'tip' | 'guide';
 
@@ -50,7 +50,7 @@ const LUCIDE: Partial<Record<IconName, LucideIcon>> = {
   arrowUp: ArrowUp, arrowDown: ArrowDown,
   image: Image, pin: Pin, check: Check, close: X,
   first: SkipBack, last: ChevronRight, fit: Frame,
-  pdf: FileText, web: Globe, vector: Spline, raster: FileImage, scissors: Scissors,
+  print: Printer, pdf: FileText, web: Globe, vector: Spline, raster: FileImage, scissors: Scissors,
   share: Link, quiz: Puzzle, wikidata: BookSearch,
   review: ListChecks, merge: Combine, text: TextAlignStart, table: Table, cards: Layers, replay: RotateCcw,
   figure: Shapes, film: Clapperboard, play: Play, pause: Pause, theme: Palette, keyboard: Keyboard, tip: Lightbulb, guide: BookOpen,

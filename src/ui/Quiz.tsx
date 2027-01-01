@@ -15,7 +15,7 @@ import { itemBoxes } from '../layout/scene';
 import { Frise } from '../renderer/Frise';
 import { shuffle } from '../shared/shuffle';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { Icon } from './icons';
 import { canvasMeasurer } from './measureText';
 import { EDITOR, PRESENT, QUIZ, TOOLBAR } from './strings';
@@ -31,7 +31,7 @@ interface Drag { id: string; label: string; pointerId: number; startX: number; s
 
 export function Quiz({ onExit }: { onExit: () => void }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const host = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1200, height: 600 });

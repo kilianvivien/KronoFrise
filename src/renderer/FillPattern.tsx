@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
 import type { FillStyle } from '../core/types';
 import type { Theme } from '../themes';
-import { contrastRatio, contrastText, mix, resolveBase } from '../shared/palette';
+import { contrastRatio, contrastText, mix } from '../shared/palette';
 import { patternTile } from './shapes';
-import { themeColors } from './themeColors';
+import { themeColors, themedBase } from './themeColors';
 
 /**
  * Les deux extrémités d'un remplissage en dégradé — PLAN.md M4 (ajout 3) :
@@ -15,7 +15,7 @@ import { themeColors } from './themeColors';
  * le pire cas ; à l'autre bout, elle contraste encore davantage.
  */
 export function gradientPaint(color: string, theme: Theme) {
-  const source = resolveBase(color);
+  const source = themedBase(color, theme);
   const { fill: from, text } = themeColors(color, theme);
   // Le libellé traverse toute la barre : plutôt que de chercher une encre qui
   // tienne sur deux arrêts choisis d'avance — impossible quand ils encadrent

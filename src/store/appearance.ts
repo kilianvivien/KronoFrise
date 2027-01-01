@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import { platform } from '../platform';
 
 export type Appearance = 'terracotta' | 'light' | 'dark' | 'system';
 export type ColorScheme = 'light' | 'dark';
@@ -19,11 +20,18 @@ export function setTutorialDone(done: boolean): void {
   catch { /* Un stockage restreint ne doit pas empêcher de refermer le tutoriel. */ }
 }
 
+/** « Clair » et « Sombre » valent aussi pour les dialogues du système ; les autres choix le suivent. */
+export function syncColorScheme(): void {
+  const { preference } = appearanceStore.getState();
+  platform().setColorScheme(preference === 'light' || preference === 'dark' ? preference : null);
+}
+
 function apply(preference: Appearance): void {
   const scheme = preference === 'dark' || (preference !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   document.documentElement.dataset.uiTheme = preference;
   document.documentElement.dataset.uiScheme = scheme;
   appearanceStore.setState({ preference, scheme });
+  syncColorScheme();
 }
 export function chooseAppearance(preference: Appearance): void {
   apply(preference);

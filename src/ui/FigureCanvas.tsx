@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type PointerEvent } from 'react';
 import { useStore } from 'zustand';
 import { addItems, setLabel, type Command } from '../core/commands';
-import { compareDates, formatDate, toFractionalYear, type DatePrecision } from '../core/dates';
+import { compareDates, formatDate, fromFractionalYear, toFractionalYear, type DatePrecision } from '../core/dates';
 import { itemEnd } from '../core/document';
 import { newId } from '../core/ids';
 import type { FigureId, Item } from '../core/types';
@@ -16,7 +16,7 @@ import { clampView, overviewOf } from '../figures/view';
 import { FigureView } from '../renderer/FigureView';
 import { Marks } from '../renderer/Marks';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { backdrop } from '../themes/backdrop';
 import { CanvasPointers } from './canvasPointers';
 import { dateAtTime, datePrecision, moveSelection, selectedStart } from './canvasMath';
@@ -24,6 +24,7 @@ import type { Tool } from './gesturePolicy';
 import { canvasMeasurer } from './measureText';
 import type { Camera } from './presentationCamera';
 import { CANVAS, EDITOR } from './strings';
+import { createFromImages, imageFiles, setItemImage } from './images';
 import { resolveToken } from './tokenValues';
 import styles from './Editor.module.css';
 
@@ -40,7 +41,7 @@ interface Props {
 interface Gesture { id: number; kind: 'pan' | 'move' | 'create'; x: number; y: number; centre: { x: number; y: number }; time: number | null; itemId?: string; ids: readonly string[]; moved: boolean; command: Command | null; created?: Item }
 
 export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, onWidth, focusItem, worksheet = false, readOnly = false }: Props): JSX.Element {
-  const state = useStore(editorStore), doc = state.preview ?? state.document, theme = themeById(doc.themeId);
+  const state = useStore(editorStore), doc = state.preview ?? state.document, theme = documentTheme(doc);
   const host = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const pointers = useRef(new CanvasPointers()), gesture = useRef<Gesture | null>(null), pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const [size, setSize] = useState({ width: 800, height: 600 });
@@ -198,6 +199,14 @@ export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, on
 
   return <div ref={host} className={`${styles.canvas} ${styles.figureCanvas}`} style={{ '--paper': resolveToken(theme.paper) } as CSSProperties} tabIndex={0} role="region" aria-label={EDITOR.canvas}
     data-tool={tool === 'auto' ? 'pan' : tool} data-dragging={dragging}
+    onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
+    onDrop={(event) => {
+      event.preventDefault();
+      const files = imageFiles(event.dataTransfer), id = idAt(event.target);
+      if (readOnly || files.length === 0) return;
+      if (id !== undefined) void setItemImage(id, files[0]!);
+      else void createFromImages(files, fromFractionalYear(timeAt(at(event)), precision), laneId);
+    }}
     onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={cancel}
     onFocus={(event) => { const id = idAt(event.target); if (id !== undefined && (state.selection.length !== 1 || state.selection[0] !== id)) state.select([id]); }}
     onDoubleClick={(event) => rename(idAt(event.target))}

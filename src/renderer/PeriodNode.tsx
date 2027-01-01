@@ -7,10 +7,12 @@ import { EDITOR, WORKSHEET } from '../ui/strings';
 import type { ScenePeriod } from '../layout/scene';
 import { MANUEL_SCOLAIRE, type Theme } from '../themes';
 import { fillPaint, FillPattern } from './FillPattern';
+import { Picture } from './Marks';
 import { MaskLine } from './MaskLine';
 import { themeColors } from './themeColors';
 import { maskedChipStyle, periodDatesStyle, periodLabelStyle } from './style';
-import { arrowPath, bracketPath, FUZZY_LENGTH, PERIOD_LABEL_PADDING as LABEL_PADDING } from './shapes';
+import { SHADOW_OFFSET } from '../shared/marks';
+import { arrowPath, bracketPath, castsShadow, FUZZY_LENGTH, PERIOD_LABEL_PADDING as LABEL_PADDING } from './shapes';
 
 export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: ScenePeriod; theme?: Theme }): JSX.Element {
   const patternId = `period-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -33,6 +35,7 @@ export function PeriodNode({ period, theme = MANUEL_SCOLAIRE }: { period: SceneP
       ) : (
         <Bar period={period} base={base} fill={fill} masked={masked} theme={theme} />
       )}
+      {period.picture && <Picture mark={period.picture} color={base} monochrome={theme.monochrome === true} />}
       <Labels period={period} text={labelText} masked={masked} />
     </g>
   );
@@ -47,7 +50,7 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
       <path
         d={arrowPath(period.x0, period.y, width, period.height)}
         fill={fill}
-        strokeWidth={theme.shape.stroke}
+        strokeWidth={masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />
@@ -59,7 +62,7 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
         height={period.height}
         rx={theme.shape.bar}
         fill={fill}
-        strokeWidth={theme.shape.stroke}
+        strokeWidth={masked ? Math.max(theme.shape.stroke, 1) : theme.shape.stroke}
         {...(masked ? maskedChipStyle : { stroke: base })}
         {...(needsMask ? { mask: `url(#${maskId})` } : {})}
       />
@@ -94,6 +97,10 @@ function Bar({ period, base, fill, masked, theme }: { period: ScenePeriod; base:
           </mask>
         </defs>
       )}
+      {/* Un bord qui s'estompe ne porte pas d'ombre : elle le trahirait. */}
+      {!needsMask && castsShadow(theme, period.fillStyle) && (period.shape === 'arrow'
+        ? <path d={arrowPath(period.x0 + SHADOW_OFFSET, period.y + SHADOW_OFFSET, width, period.height)} fill="var(--ink)" />
+        : <rect x={period.x0 + SHADOW_OFFSET} y={period.y + SHADOW_OFFSET} width={width} height={period.height} rx={theme.shape.bar} fill="var(--ink)" />)}
       {shape}
     </>
   );

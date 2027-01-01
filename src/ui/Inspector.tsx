@@ -4,24 +4,25 @@
  * une bande, ou les éléments sélectionnés ; il ne décide de rien lui-même :
  * chaque modification est une commande annulable.
  */
-import { useRef, type JSX } from 'react';
+import { type JSX } from 'react';
 import { useStore } from 'zustand';
-import { deleteLane, type ItemPatch } from '../core/commands';
+import { deleteLane, dressDocument, type ItemPatch } from '../core/commands';
 import { greatPeriodsPreset } from '../core/presets';
 import { editorStore } from '../store/editor';
-import { themeById } from '../themes';
+import { documentTheme } from '../themes/style';
 import { FigurePicker } from './FigurePicker';
 import { morph } from './morph';
 import { FIGURES } from './strings';
 import { AxisEditor } from './AxisEditor';
 import { DateField } from './DateField';
-import { Check, Choices, Colors, Field, PanelButton, commit, patchTitleBlock, reportError } from './fields';
+import { Check, Choices, Colors, Field, PanelButton, commit, patchTitleBlock } from './fields';
 import { Icon } from './icons';
-import { importImage } from './images';
+import { BackgroundPanel, ImagePanel } from './ImagePanel';
+import { SavedStyles, StylePanel, surprise } from './StylePanel';
 import { FillPicker } from './FillPicker';
-import { ThemePicker } from './ThemePicker';
+import { LookPicker, ThemePicker } from './ThemePicker';
 import { Worksheet } from './Worksheet';
-import { FILLS, M2, TOOLBAR } from './strings';
+import { FILLS, M2, STYLE, TOOLBAR } from './strings';
 import type { Mode } from './mode';
 
 const SHAPES = [
@@ -38,7 +39,6 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
   const items = doc.items.filter((item) => state.selection.includes(item.id));
   const lane = !items.length ? doc.lanes.find((lane) => lane.id === laneId) : undefined;
   const item = items.length === 1 ? items[0] : undefined;
-  const upload = useRef<HTMLInputElement>(null);
   const patch = (patch: ItemPatch) => commit({ name: 'updateItems', label: 'inspectItems', patches: items.map((item) => ({ itemId: item.id, patch })) });
   const back = () => { state.select([]); onLane(null); };
 
@@ -84,7 +84,7 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       <h3>{M2.appearance}</h3>
       <Colors value={items[0]!.color} onChange={(color) => patch({ color })} />
       <FillPicker value={items.every((i) => (i.fillStyle ?? 'tint') === (items[0]!.fillStyle ?? 'tint')) ? (items[0]!.fillStyle ?? 'tint') : null}
-        color={items[0]!.color} theme={themeById(doc.themeId)} disabled={items.every((i) => i.kind === 'period' && i.shape === 'bracket')}
+        color={items[0]!.color} theme={documentTheme(doc)} disabled={items.every((i) => i.kind === 'period' && i.shape === 'bracket')}
         onChange={(fillStyle) => patch({ fillStyle: fillStyle === 'tint' ? null : fillStyle })} />
       {items.some((i) => i.kind === 'period' && i.shape === 'bracket') && <p>{FILLS.bracketHint}</p>}
     </section>
@@ -104,22 +104,7 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
       {!item && <p>{M2.multiHint}</p>}
     </section>
 
-    {item?.kind === 'event' && <section className="panelSection imageField">
-      <h3>{M2.image}</h3>
-      {item.image ? <img src={item.image.src} alt={item.label} /> : <p>{M2.imageHint}</p>}
-      <input hidden type="file" ref={upload} accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-        const file = event.target.files?.[0]; event.target.value = '';
-        const id = item.id, documentId = doc.id;
-        if (file) void importImage(file).then((image) => {
-          const current = editorStore.getState();
-          if (current.document.id === documentId && current.document.items.some((i) => i.id === id)) commit({ name: 'updateItems', label: 'setImage', patches: [{ itemId: id, patch: { image } }] });
-        }).catch(reportError);
-      }} />
-      <div className="row">
-        <PanelButton icon="image" label={item.image ? M2.replaceImage : M2.addImage} onClick={() => upload.current?.click()} />
-        {item.image && <PanelButton icon="trash" danger label={M2.removeImage} onClick={() => patch({ image: null })} />}
-      </div>
-    </section>}
+    {item && <ImagePanel item={item} doc={doc} />}
   </div>;
 
   return <div className="inspectorContent">
@@ -148,12 +133,22 @@ export function Inspector({ laneId, onLane, fit, mode = 'edit', answerKey = fals
     </section>
     <section className="panelSection" data-guide="figure">
       <h3>{FIGURES.title}</h3>
-      <FigurePicker value={doc.figure} theme={themeById(doc.themeId)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
+      <FigurePicker value={doc.figure} theme={documentTheme(doc)} onChange={(figure) => morph(() => { commit({ name: 'setFigure', figure }); fit(); })} />
+    </section>
+    <section className="panelSection" data-guide="looks">
+      <h3>{STYLE.looks}</h3>
+      <p>{STYLE.looksHint}</p>
+      <LookPicker doc={doc} onChange={(look) => morph(() => commit(dressDocument(look.themeId, look.style)))} />
+      <PanelButton icon="theme" label={STYLE.surprise} onClick={surprise} />
+      <StylePanel doc={doc} />
+      <SavedStyles doc={doc} />
     </section>
     <section className="panelSection" data-guide="theme">
       <h3>{M2.theme}</h3>
-      <ThemePicker value={doc.themeId} onChange={(themeId) => morph(() => commit({ name: 'setTheme', themeId }))} />
+      <ThemePicker value={doc.themeId} onChange={(themeId) => morph(() => commit(dressDocument(themeId)))} />
+      {doc.style !== undefined && <p>{STYLE.themeHint}</p>}
     </section>
+    <BackgroundPanel doc={doc} />
     <section className="panelSection">
       <h3>{M2.preset}</h3>
       <p>{M2.presetHint}</p>

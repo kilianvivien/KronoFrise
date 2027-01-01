@@ -34,3 +34,5 @@
 .bar .separator { flex: 0 0 1px; height: 18px; margin: 0 var(--space-2); background: var(--hairline); }
 .counter { min-width: 104px; text-align: center; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .bar { height: 56px; } .bar button { height: 44px; min-width: 44px; } }
+
+.card .credit { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--fs-caption); color: var(--text-secondary); }

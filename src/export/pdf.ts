@@ -16,7 +16,8 @@ import type { Measurer } from '../layout/measure';
 import type { FigureId, KronoDocument } from '../core/types';
 import type { Figure } from '../figures';
 import { exportFigure, figureWidth } from './render';
-import { themeById, type Theme } from '../themes';
+import type { Theme } from '../themes';
+import { documentTheme } from '../themes/style';
 import { FS_CAPTION } from '../renderer/style';
 import { toRgb01 } from '../ui/tokenValues';
 import { EXPORT } from '../ui/strings';
@@ -40,7 +41,7 @@ const CUT_DASH = [3, 3];
 
 export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promise<Uint8Array> {
   if (doc.figure !== undefined && !(options.wall && doc.figure === 'median')) return exportFigurePdf(doc, doc.figure, options);
-  const theme = themeById(doc.themeId);
+  const theme = documentTheme(doc);
   const wanted = options.wall ? Math.max(1, Math.round(options.pages ?? 2)) : 1;
   const sceneWidth = sceneWidthFor(options, wanted);
   const sceneHeight = sceneHeightFor(options);
@@ -62,8 +63,8 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
   const wallFigure = stretch(options.worksheet === true), wallKey = answerKey === undefined ? undefined : stretch(false);
   const sheet = paginate(scene.width, wallFigure?.height ?? scene.height, options);
   const pdf = await newPdf(doc);
-  const { font, bold } = await embedFace(pdf, theme);
-  const images = await embedImages(pdf, wallFigure ? imagesOf(doc) : scene.events.flatMap((event) => event.imageSrc === undefined ? [] : [event.imageSrc]));
+  const { font, bold, title } = await embedFace(pdf, theme);
+  const images = await embedImages(pdf, imagesOf(doc));
 
   const scenes: { scene: typeof scene; figure?: Figure | undefined; caption?: string }[] = [
     { scene, figure: wallFigure },
@@ -82,7 +83,7 @@ export async function exportPdf(doc: KronoDocument, options: PdfOptions): Promis
         originY: sheet.height - MARGIN,
         scale: sheet.scale,
       },
-      font, bold, theme, images,
+      font, bold, title, theme, images,
     };
     drawMarks(context, backdrop(theme, figure?.width ?? current.width, figure?.height ?? current.height));
     if (figure) drawFigure(context, figure); else drawScene(context, current);
@@ -116,7 +117,7 @@ async function newPdf(doc: KronoDocument): Promise<PDFDocument> {
   return pdf;
 }
 
-async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFont; bold: PDFFont }> {
+async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFont; bold: PDFFont; title: PDFFont }> {
   // Police réellement incorporée : les 14 polices standard sont en WinAnsi et
   // n'ont pas « ᵉ » (docs/spec-gaps.md §8). `subset` ne garde que les glyphes
   // employés, si bien qu'une frise n'emporte que quelques kilo-octets.
@@ -127,11 +128,13 @@ async function embedFace(pdf: PDFDocument, theme: Theme): Promise<{ font: PDFFon
   pdf.registerFontkit(fontkit);
   const font = await pdf.embedFont(face.regular, { subset: true });
   const bold = await pdf.embedFont(face.semibold, { subset: true });
-  return { font, bold };
+  const own = theme.titleFace === undefined || theme.titleFace === theme.face ? undefined : await loadFace(theme.titleFace);
+  const title = own === undefined ? bold : await pdf.embedFont(own.semibold, { subset: true });
+  return { font, bold, title };
 }
 
 function imagesOf(doc: KronoDocument): string[] {
-  return doc.items.flatMap((item) => item.image === undefined ? [] : [item.image.src]);
+  return [...(doc.background === undefined ? [] : [doc.background.src]), ...doc.items.flatMap((item) => item.image === undefined ? [] : [item.image.src])];
 }
 
 function drawFigure(context: PdfContext, figure: Figure): void {
@@ -142,8 +145,8 @@ function drawFigure(context: PdfContext, figure: Figure): void {
 
 /** Une figure tient sur une feuille : entière, centrée, à la plus grande échelle possible. */
 async function exportFigurePdf(doc: KronoDocument, id: FigureId, options: PdfOptions): Promise<Uint8Array> {
-  const theme = themeById(doc.themeId), pdf = await newPdf(doc), page = pageDimensions(options.size, options.orientation);
-  const { font, bold } = await embedFace(pdf, theme), images = await embedImages(pdf, imagesOf(doc));
+  const theme = documentTheme(doc), pdf = await newPdf(doc), page = pageDimensions(options.size, options.orientation);
+  const { font, bold, title } = await embedFace(pdf, theme), images = await embedImages(pdf, imagesOf(doc));
   const versions = [{ worksheet: options.worksheet === true, caption: undefined as string | undefined }];
   if (options.answerKey === true && options.worksheet === true) versions.push({ worksheet: false, caption: EXPORT.answerKeyPage });
   for (const { worksheet, caption } of versions) {
@@ -151,7 +154,7 @@ async function exportFigurePdf(doc: KronoDocument, id: FigureId, options: PdfOpt
     const sheet = pdf.addPage([page.width, page.height]), paper = toRgb01(theme.paper), room = { width: page.width - 2 * MARGIN, height: page.height - 2 * MARGIN };
     sheet.drawRectangle({ x: 0, y: 0, width: page.width, height: page.height, color: rgb(paper.r, paper.g, paper.b) });
     // Le motif du papier couvre la feuille ; la figure s'y pose.
-    const whole: PdfContext = { page: sheet, font, bold, theme, images, frame: { originX: 0, originY: page.height, scale: PT_PER_PX } };
+    const whole: PdfContext = { page: sheet, font, bold, title, theme, images, frame: { originX: 0, originY: page.height, scale: PT_PER_PX } };
     drawMarks(whole, backdrop(theme, page.width / PT_PER_PX, page.height / PT_PER_PX));
     const scale = Math.min(room.width / figure.width, room.height / figure.height);
     drawFigure({ ...whole, frame: { originX: (page.width - figure.width * scale) / 2, originY: page.height - (page.height - figure.height * scale) / 2, scale } }, figure);

@@ -9,9 +9,10 @@
 import { chronological, itemStart } from '../core/document';
 import { formatDate, formatYear, toFractionalYear } from '../core/dates';
 import { itemDatesText } from '../core/search';
-import type { KronoDocument } from '../core/types';
+import type { ItemImage, KronoDocument } from '../core/types';
+import { imageAnchor } from '../shared/marks';
 import { exportFigure, exportScene, figureWidth, loadImage } from '../export/render';
-import { faceFontRule } from '../export/fonts';
+import { themeFontRules } from '../export/fonts';
 import { fitInsets } from '../layout/fit';
 import { itemBoxes } from '../layout/scene';
 import { makeScale } from '../layout/scale';
@@ -19,7 +20,8 @@ import type { Measurer } from '../layout/measure';
 import { figureToSvgString, marksToSvgString, renderToSvgString } from '../renderer/renderToSvgString';
 import { themeColors } from '../renderer/themeColors';
 import { faceById } from '../shared/faces';
-import { themeById, type Theme } from '../themes';
+import type { Theme } from '../themes';
+import { documentTheme } from '../themes/style';
 import { backdrop } from '../themes/backdrop';
 import { resolveToken } from '../ui/tokenValues';
 import type { Box } from '../figures';
@@ -30,7 +32,7 @@ export type FilmShape = keyof typeof SHAPES;
 export interface FilmSettings { style: FilmStyle; pace: number; title: boolean; captions: boolean; shape: FilmShape; /** plus petit côté, en pixels */ side: number }
 
 interface Cel { image: CanvasImageSource; box: Box }
-interface Actor { id: string; under: Cel | null; over: Cel | null; box: Box; wipe: boolean; round: boolean; color: string; label: string; dates: string; description: string; picture: HTMLImageElement | null }
+interface Actor { id: string; under: Cel | null; over: Cel | null; box: Box; wipe: boolean; round: boolean; color: string; label: string; dates: string; description: string; picture: HTMLImageElement | null; focus: ItemImage['focus'] }
 export interface Film { width: number; height: number; score: FilmScore; paint(context: CanvasRenderingContext2D, time: number): void }
 
 /** Côté maximal d'un cellulo : au-delà, des navigateurs rendent une image vide. */
@@ -64,7 +66,7 @@ export function filmSubject(doc: KronoDocument, shape: FilmShape, measurer?: Mea
 }
 
 export async function makeFilm(doc: KronoDocument, settings: FilmSettings, measurer: Measurer, signal?: AbortSignal): Promise<Film> {
-  const theme = themeById(doc.themeId), frame = frameSize(settings.shape, settings.side);
+  const theme = documentTheme(doc), frame = frameSize(settings.shape, settings.side);
   const { subject, figure, scene } = filmSubject(doc, settings.shape, measurer);
   const captionHeight = settings.captions ? Math.round(frame.height * (settings.shape === 'wide' ? 0.17 : 0.16)) : 0;
   const stage = { width: frame.width, height: frame.height - captionHeight };
@@ -75,7 +77,7 @@ export async function makeFilm(doc: KronoDocument, settings: FilmSettings, measu
   for (let t = 0; t <= score.duration; t += 0.25) tight = Math.min(tight, score.frameAt(t).view.width);
   const sharp = stage.width / tight;
 
-  const font = await faceFontRule(theme.face);
+  const font = await themeFontRules(theme);
   const draw = (layer: 'base' | 'under' | 'over', id?: string): string => {
     const only = { layer, ...(id === undefined ? {} : { id }) };
     return figure ? figureToSvgString({ figure, title: '', theme, transparent: true, only }, font) : renderToSvgString({ scene: scene, title: '', theme, transparent: true, only }, font);
@@ -102,17 +104,17 @@ export async function makeFilm(doc: KronoDocument, settings: FilmSettings, measu
         id, box, wipe: item.kind === 'period' && figure === null, round: item.kind === 'period' && (doc.figure === 'dial' || doc.figure === 'spiral'), color: themeColors(item.color, theme).base,
         under: under ? await cel(draw('under', id), under) : null, over: over ? await cel(draw('over', id), over) : null,
         label: item.label, dates: itemDatesText(item), description: item.description?.trim() ?? '',
-        picture: item.image ? await loadImage(item.image.src).catch(() => null) : null,
+        picture: item.image ? await loadImage(item.image.src).catch(() => null) : null, focus: item.image?.focus,
       };
     }));
   }
   // Le papier ne bouge pas : la caméra survole une table.
-  const sheet = theme.backdrop === undefined ? null : await svgImage(paperSvg(theme, frame.width / frame.height));
-  const family = resolveToken(faceById(theme.face).family);
-  await Promise.all([400, 600].map((weight) => document.fonts.load(`${weight} 32px ${family}`).catch(() => [])));
+  const sheet = (theme.backdrop ?? theme.photo) === undefined ? null : await svgImage(paperSvg(theme, frame.width / frame.height));
+  const family = resolveToken(faceById(theme.face).family), titleFamily = resolveToken(faceById(theme.titleFace ?? theme.face).family);
+  await Promise.all([`400 32px ${family}`, `600 32px ${family}`, `600 32px ${titleFamily}`].map((font) => document.fonts.load(font).catch(() => [])));
   signal?.throwIfAborted();
 
-  const painter = new Painter({ doc, theme, family, frame, stage, captionHeight, base, actors, sheet, captions: settings.captions });
+  const painter = new Painter({ doc, theme, family, titleFamily, frame, stage, captionHeight, base, actors, sheet, captions: settings.captions });
   return { ...frame, score, paint: (context, time) => painter.paint(context, score.frameAt(time), time / score.duration) };
 }
 
@@ -140,7 +142,7 @@ function measureLayers(svg: string): { under: Map<string, Box>; over: Map<string
 }
 
 interface PainterInput {
-  doc: KronoDocument; theme: Theme; family: string; frame: { width: number; height: number }; stage: { width: number; height: number };
+  doc: KronoDocument; theme: Theme; family: string; titleFamily: string; frame: { width: number; height: number }; stage: { width: number; height: number };
   captionHeight: number; base: Cel; actors: Actor[]; sheet: HTMLImageElement | null; captions: boolean;
 }
 
@@ -225,11 +227,11 @@ class Painter {
     return formatYear(Math.round(year / step) * step);
   }
 
-  private font(size: number, bold: boolean): string { return `${bold ? 600 : 400} ${size}px ${this.input.family}`; }
-  private text(context: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, bold: boolean, color: string, align: CanvasTextAlign = 'left'): void {
+  private font(size: number, bold: boolean | 'title'): string { return `${bold ? 600 : 400} ${size}px ${bold === 'title' ? this.input.titleFamily : this.input.family}`; }
+  private text(context: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, bold: boolean | 'title', color: string, align: CanvasTextAlign = 'left'): void {
     context.font = this.font(size, bold); context.fillStyle = color; context.textAlign = align; context.textBaseline = 'alphabetic'; context.fillText(value, x, y);
   }
-  private lines(context: CanvasRenderingContext2D, value: string, size: number, bold: boolean, width: number, count: number): string[] {
+  private lines(context: CanvasRenderingContext2D, value: string, size: number, bold: boolean | 'title', width: number, count: number): string[] {
     context.font = this.font(size, bold);
     const words = value.split(/\s+/).filter((word) => word !== ''), lines: string[] = [];
     let line = '';
@@ -261,9 +263,9 @@ class Painter {
     context.globalAlpha = caption.opacity;
     let left = pad;
     if (actor.picture) {
-      const side = captionHeight * 0.68, y = top + (captionHeight - side) / 2 + rise, { naturalWidth: w, naturalHeight: h } = actor.picture, crop = Math.min(w, h);
+      const side = captionHeight * 0.68, y = top + (captionHeight - side) / 2 + rise, { naturalWidth: w, naturalHeight: h } = actor.picture, crop = Math.min(w, h), anchor = imageAnchor(actor.focus);
       context.save(); context.beginPath(); context.roundRect(left, y, side, side, u); context.clip();
-      context.drawImage(actor.picture, (w - crop) / 2, (h - crop) / 2, crop, crop, left, y, side, side); context.restore();
+      context.drawImage(actor.picture, (w - crop) * anchor.x, (h - crop) * anchor.y, crop, crop, left, y, side, side); context.restore();
       left += side + u * 2.6;
     } else { context.fillStyle = actor.color; context.beginPath(); context.roundRect(left, top + captionHeight * 0.22 + rise, u * 0.8, captionHeight * 0.56, u * 0.4); context.fill(); left += u * 2.8; }
     const width = right - left, size = u * 3.7, small = u * 2.35;
@@ -279,12 +281,12 @@ class Painter {
   /** Le carton d'ouverture : le titre, et un axe qui se trace. */
   private card(context: CanvasRenderingContext2D, opening: number): void {
     const { doc, frame } = this.input, { u } = this, alpha = context.globalAlpha, width = frame.width * 0.78, cx = frame.width / 2;
-    let size = u * 10, lines = this.lines(context, doc.meta.title, size, true, width, 3);
-    if (lines.length > 2) { size = u * 7.6; lines = this.lines(context, doc.meta.title, size, true, width, 3); }
+    let size = u * 10, lines = this.lines(context, doc.meta.title, size, 'title', width, 3);
+    if (lines.length > 2) { size = u * 7.6; lines = this.lines(context, doc.meta.title, size, 'title', width, 3); }
     const under = [doc.titleBlock?.subtitle, doc.meta.author].filter((line): line is string => line !== undefined && line.trim() !== '');
     let y = frame.height / 2 - (lines.length * size * 1.15 + u * 9 + under.length * u * 4.6) / 2 + size;
     context.globalAlpha = alpha * clamp(opening * 2);
-    for (const line of lines) { this.text(context, line, cx, y, size, true, this.ink, 'center'); y += size * 1.15; }
+    for (const line of lines) { this.text(context, line, cx, y, size, 'title', this.ink, 'center'); y += size * 1.15; }
     y += u * 1.5;
     const reach = (width * 0.62 * opening) / 2, marks = 9;
     context.strokeStyle = this.ink; context.lineCap = 'round'; context.lineWidth = u * 0.4;

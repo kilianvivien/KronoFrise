@@ -1,4 +1,4 @@
-import { compareDates, toFractionalYear } from './dates';
+import { compareDates, fromFractionalYear, toFractionalYear } from './dates';
 import { itemEnd, itemStart } from './document';
 import { axisSchema } from './schema';
 import { MAX_SEGMENTS, YEAR_MAX, YEAR_MIN, type Axis, type Item, type KDate } from './types';
@@ -60,4 +60,9 @@ export function axisCovering(axis: Axis, items: readonly Item[]): Axis | null {
   const start: KDate = first < from ? { year: Math.max(YEAR_MIN, Math.floor(first) - margin) } : axis.start;
   const end: KDate = last > to ? { year: Math.min(YEAR_MAX, Math.ceil(last) + margin) } : axis.end;
   return setAxisBounds(axis, start, end);
+}
+
+/** Le milieu de l'axe, à l'année près : où poser ce qui arrive sans date. */
+export function middleOfAxis(axis: Axis): KDate {
+  return fromFractionalYear((toFractionalYear(axis.start) + toFractionalYear(axis.end)) / 2);
 }

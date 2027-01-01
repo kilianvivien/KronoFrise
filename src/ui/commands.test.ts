@@ -61,3 +61,11 @@ describe('registre des commandes', () => {
     expect(shortcutLabel('mode.edit')).toBeUndefined();
   });
 });
+
+describe('raccourcis de l’application de bureau', () => {
+  it('ne valent que là : un navigateur garde ⌘N et ⌘P', () => {
+    expect(commandForKey(key('n', { mod: true }))).toBeNull();
+    expect(commandForKey(key('n', { mod: true }), true)).toBe('file.new');
+    expect(commandForKey(key('p', { mod: true }), true)).toBe('file.print');
+  });
+});

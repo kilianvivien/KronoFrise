@@ -32,6 +32,10 @@ const FILES: Record<FaceId, () => Promise<{ default: FaceFiles }>> = {
   ui: () => import('./fontFiles/ui'),
   garamond: () => import('./fontFiles/garamond'),
   craie: () => import('./fontFiles/craie'),
+  affiche: () => import('./fontFiles/affiche'),
+  ronde: () => import('./fontFiles/ronde'),
+  machine: () => import('./fontFiles/machine'),
+  gothique: () => import('./fontFiles/gothique'),
 };
 
 function decode(dataUrl: string): Uint8Array {
@@ -80,6 +84,12 @@ export async function loadFace(face: FaceId = 'ui'): Promise<EmbeddedFace> {
  * l'a pas. Rien n'est incorporé pour la fonte d'interface — le SVG doit alors
  * suivre la police du système, comme à l'écran, et rien n'est chargé.
  */
+/** Les règles des fontes qu'un thème emploie : celle de la frise, et celle du titre s'il en a une. */
+export async function themeFontRules(theme: { face: FaceId; titleFace?: FaceId }): Promise<string> {
+  const faces = new Set([theme.face, theme.titleFace ?? theme.face]);
+  return (await Promise.all([...faces].map(faceFontRule))).join('');
+}
+
 export async function faceFontRule(face: FaceId): Promise<string> {
   if (faceById(face).table === undefined) return '';
   const { default: files } = await FILES[face]();
