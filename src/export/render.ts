@@ -46,7 +46,7 @@ export function asBands(doc: KronoDocument): KronoDocument {
 
 /** Largeur de dessin d'une figure : en portrait, les rangées se resserrent plutôt que de rapetisser. */
 export function figureWidth(id: FigureId, portrait = false): number {
-  return id === 'column' ? 900 : portrait && (id === 'median' || id === 'serpentine' || id === 'cards') ? 800 : 1200;
+  return id === 'column' ? 900 : portrait && (id === 'median' || id === 'serpentine' || id === 'cards' || id === 'river' || id === 'table') ? 800 : 1200;
 }
 
 export function exportFigure(doc: KronoDocument, id: FigureId, options: Omit<SceneOptions, 'width' | 'height'> & { width?: number }): Figure {

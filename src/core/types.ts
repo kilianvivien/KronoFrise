@@ -141,7 +141,7 @@ export interface TitleBlock {
  * bandes de toujours. Les autres dessinent les mêmes données autrement ; en
  * changer ne modifie ni les éléments ni l'axe.
  */
-export const FIGURE_IDS = ['median', 'column', 'serpentine', 'dial', 'spiral', 'cards'] as const;
+export const FIGURE_IDS = ['median', 'column', 'serpentine', 'dial', 'spiral', 'cards', 'river', 'table'] as const;
 export type FigureId = typeof FIGURE_IDS[number];
 
 /** Nuanciers : les quatre premiers transforment chaque couleur, les autres la remplacent par la leur. */

@@ -274,6 +274,8 @@ saves in place in Chrome, and `Editor.tsx` no longer hard-codes shortcuts.
 
 ### Phase 2: Tauri shell, runnable app (≈ 1.5 weeks)
 
+> **Status.** Written 2027-01-01 on Linux; the macOS checks of docs/macos-checklist.md remain.
+
 1. `pnpm tauri init` and the §3.3 layout. Generate icons from `assets/branding`.
    Make the Vite config conditional (§3.3).
 2. Write `platform/tauri.ts`: dialogs, the Rust file commands of §3.4, the
@@ -313,6 +315,8 @@ browser UI. Every menu item works or is disabled.
 
 ### Phase 3: Finder integration (≈ 1 week)
 
+> **Status.** Written 2027-01-01 (documents, recents, single instance); to be checked on a Mac. Quick Look is not done.
+
 1. **File association:** `bundle.fileAssociations` for `.krono` with role
    Editor. Export the UTI `fr.kronofrise.krono` (D4) with the document icon.
    Double-click or "Open With" must work in both cold and warm starts (§3.3).
@@ -328,6 +332,8 @@ browser UI. Every menu item works or is disabled.
 double-click, with the right icon in Finder.
 
 ### Phase 4: Distribution (≈ 1 week, needs D3)
+
+> **Status.** Unsigned builds only, in CI. Signing, notarization and the updater are not done.
 
 1. **Universal binary** (`aarch64` + `x86_64`). School Macs are often Intel.
 2. **Signing (Developer ID), hardened runtime, notarization, stapling.**
@@ -349,6 +355,8 @@ double-click, with the right icon in Finder.
 and receives a test update.
 
 ### Phase 5: Desktop depth (≈ 2–3 weeks, can be spread out)
+
+> **Status.** Multi-window and vibrancy are not done.
 
 1. **Multi-window** (D6): one window per document, plus the library as its own
    window. Each window has its own store instance. This means
@@ -628,7 +636,6 @@ production build OK, `pnpm bench` OK, `pnpm audit`: no known vulnerabilities.
 | react / react-dom | 19.3.0 | 19.3.1 | |
 | zustand | 5.0.15 | 5.1.0 | |
 | zod | 4.6.6 | 4.6.7 | |
-| lucide-react | 1.55.0 | 1.94.0 | |
 | **immer** | 10.2.0 | **11.2.15** | major; no API in use changed, tests pass |
 | vite | 8.3.4 | 8.4.4 | |
 | vitest | 5.0.3 | 5.1.2 | |

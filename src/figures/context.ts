@@ -281,7 +281,15 @@ export function stripLabel(context: Context, entry: Entry, track: Track, from: n
   const flipped = Math.cos(track.at(middle).angle) < -0.01;
   // La ligne de base passe un tiers de corps sous le milieu des lettres.
   const baseline = offset + (flipped ? 1 : -1) * LABEL * 0.35;
-  const points = track.points(Math.max(0, middle - width / 2 - 6), Math.min(track.length, middle + width / 2 + 6), baseline);
+  const along = (half: number): [number, number][] => track.points(Math.max(0, middle - half), Math.min(track.length, middle + half), baseline);
+  let points = along(width / 2 + 6);
+  // À l'intérieur d'un virage, la ligne décalée est plus courte que la piste : sans marge, le nom y perdrait ses bouts.
+  const length = (line: readonly [number, number][]): number => line.reduce((sum, [x, y], i) => i === 0 ? 0 : sum + Math.hypot(x - line[i - 1]![0], y - line[i - 1]![1]), 0);
+  if (length(points) < width + 6) {
+    const half = ((width / 2 + 6) * (width + 12)) / length(points);
+    if (half * 2 > to - from) return null;
+    points = along(half);
+  }
   if (flipped) points.reverse();
   if (entry.hideLabel) return [{ kind: 'path', d: polyline(points), stroke: color, width: 1.25, dash: [1.5, 3] }];
   return [{ kind: 'pathText', points, text: entry.label, size: LABEL, color, bold: true }];

@@ -8,10 +8,12 @@ import { toFractionalYear } from '../core/dates';
 import { FIGURE_IDS } from '../core/types';
 import { figureToSvgString } from '../renderer/renderToSvgString';
 import { exportPdf } from '../export/pdf';
+import { approximateMeasurer } from '../layout/measure';
 import { THEMES } from '../themes';
 import { backdrop } from '../themes/backdrop';
 import { buildFigure } from '.';
 import { spread, stack } from './context';
+import { slices } from './table';
 import { between, clampView, focusOn, overviewOf } from './view';
 
 const antiquite = parseDocument(JSON.parse(antiquiteRaw)), revolution = parseDocument(JSON.parse(revolutionRaw)), stress = parseDocument(JSON.parse(stressRaw));
@@ -41,6 +43,12 @@ describe.each(FIGURE_IDS)('figure %s', (id) => {
       if (a.id >= b.id) continue;
       const apart = a.box.x + a.box.width <= b.box.x + 0.5 || b.box.x + b.box.width <= a.box.x + 0.5 || a.box.y + a.box.height <= b.box.y + 0.5 || b.box.y + b.box.height <= a.box.y + 0.5;
       expect(`${a.name} / ${b.name} ${apart}`).toBe(`${a.name} / ${b.name} true`);
+    }
+  });
+  it('garde chaque libellé couché à la longueur de sa ligne', () => {
+    for (const { over } of buildFigure(antiquite, id).items) for (const mark of over) if (mark.kind === 'pathText') {
+      const length = mark.points.reduce((sum, [x, y], i) => i === 0 ? 0 : sum + Math.hypot(x - mark.points[i - 1]![0], y - mark.points[i - 1]![1]), 0);
+      expect(length).toBeGreaterThanOrEqual(approximateMeasurer.measure(mark.text, mark.size, 600));
     }
   });
   it('retrouve une date depuis son point', () => {
@@ -102,4 +110,11 @@ it.each(THEMES)('le papier de $name tient dans la feuille', (theme) => {
     const text = JSON.stringify(backdrop(theme, width, height));
     expect(text).not.toMatch(/NaN|null/);
   }
+});
+it('découpe l’axe en tranches rondes, segment par segment', () => {
+  const axis = (start: number, ...until: number[]) => ({ start: { year: start }, end: { year: until.at(-1)! }, segments: until.map((year) => ({ until: { year }, weight: 1 })) });
+  expect(slices(axis(1770, 1830), 6)).toEqual([1770, 1780, 1790, 1800, 1810, 1820, 1830]);
+  expect(slices(axis(-3000, 0, 2000), 4)).toEqual([-3000, -1999, 0, 1000, 2000]);
+  expect(slices(axis(1789, 1790), 6)).toHaveLength(7);
+  expect(slices(axis(-300000, 2000), 6).length).toBeLessThan(9);
 });

@@ -127,6 +127,8 @@ export function Editor(): JSX.Element {
   const agents = useAgentPresence();
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const closeMenu = useCallback(() => setMenu(null), [setMenu]);
+  /** la frise de la dernière fois est revenue, et reliée à son fichier */
+  const [restored, setRestored] = useState(false);
   const [renaming, setRenaming] = useState<Renaming | null>(null);
   const [notice, showNotice] = useState<{ text: string; exported: boolean } | null>(null);
   const setNotice = useCallback((text: string | null) => showNotice(text === null ? null : { text, exported: false }), []);
@@ -149,7 +151,7 @@ export function Editor(): JSX.Element {
 
   useEffect(() => {
     const persistence = startPersistence(editorStore); flush.current = persistence.flush;
-    void persistence.ready.then(() => relinkFile(editorStore, platform()));
+    void persistence.ready.then(() => relinkFile(editorStore, platform())).finally(() => setRestored(true));
     const hide = () => { if (document.visibilityState === 'hidden') void persistence.flush(); };
     const unload = (event: BeforeUnloadEvent) => {
       const current = editorStore.getState();
@@ -236,10 +238,12 @@ export function Editor(): JSX.Element {
   }, [error]);
   // Un `.krono` ouvert depuis l'extérieur (Finder, Dock — phase 2) suit le
   // même chemin que « Ouvrir… ». Sur le web, la plateforme n'en livre aucun.
-  useEffect(() => platform().onOpenFiles((files) => {
+  // Au lancement par un double-clic, il attend : la frise restaurée, arrivée
+  // après lui, prendrait sa place.
+  useEffect(() => !restored ? undefined : platform().onOpenFiles((files) => {
     const [first] = files;
     if (first) void loadFile(editorStore, first, preserveCurrent).then((opened) => { if (opened) fit(); }).catch(error);
-  }), [error, fit, preserveCurrent]);
+  }), [restored, error, fit, preserveCurrent]);
   const edited = isEdited(state), file = linkedFile(state)?.file ?? null;
   useEffect(() => { platform().setWindowState({ title: state.document.meta.title, edited, file }); }, [state.document.meta.title, edited, file]);
   // Fermer ne perd rien : on propose d'abord d'enregistrer, puis on attend l'autosauvegarde.

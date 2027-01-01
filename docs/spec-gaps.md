@@ -296,6 +296,8 @@ faut-il adopter un paquet (Radix Icons, Lucide) ?
   une quinzaine de glyphes génériques (annuler, dossier, disquette, loupe,
   corbeille…) que nous dessinons déjà.
 
+> Remplacé le 1ᵉʳ janvier 2027 : le jeu d’icônes est entièrement maison (`src/ui/icons.tsx`), `lucide-react` est retiré.
+
 **Tranché par Kilian le 31 août 2026 : Lucide est adopté**, selon la
 recommandation ci-dessus. `lucide-react` fournit les glyphes génériques ;
 `ui/icons.tsx` garde les glyphes du métier — événement, période, barre,

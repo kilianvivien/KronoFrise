@@ -22,7 +22,8 @@ let leave: (() => void) | null = null;
 
 async function enter(how: 'open' | 'renew'): Promise<void> {
   const door = platform().agents;
-  if (door === null) return;
+  // La constante de construction retire ce module du paquet web, où nul agent ne peut entrer.
+  if (door === null || __DESKTOP__ === false) return;
   agentsStore.setState({ status: 'busy' });
   try {
     const { handleMessage } = await import('../agent/mcp');

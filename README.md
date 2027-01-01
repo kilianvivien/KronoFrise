@@ -11,18 +11,27 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2" />
   <img src="https://img.shields.io/badge/License-Apache_2.0-B24E33" alt="License Apache 2.0" />
   <img src="https://img.shields.io/badge/PRs-welcome-7C8143" alt="PRs welcome" />
 </p>
 
 <p align="center">
-  <a href="#-pourquoi-kronofrise">Pourquoi</a> •
-  <a href="#-ce-que-vous-pouvez-faire">Fonctionnalités</a> •
+  <a href="https://kronofrise.vercel.app"><strong>Ouvrir KronoFrise dans le navigateur</strong></a>
+</p>
+
+<p align="center">
+  <a href="#-en-bref">En bref</a> •
+  <a href="#%EF%B8%8F-ce-que-vous-pouvez-faire">Fonctionnalités</a> •
   <a href="#-démarrer-en-30-secondes">Démarrer</a> •
-  <a href="#-comment-ça-marche">Comment ça marche</a> •
-  <a href="#-architecture-technique">Architecture</a>
+  <a href="#-comment-ça-marche--les-4-concepts-à-comprendre">Comment ça marche</a> •
+  <a href="#%EF%B8%8F-architecture-technique">Architecture</a>
+</p>
+
+<p align="center">
+  <img src="assets/readme/editeur.webp" width="900" alt="L'éditeur de KronoFrise : la frise de la Renaissance dessinée en fleuve, la liste des bandes à gauche et l'inspecteur à droite" />
 </p>
 
 ---
@@ -55,18 +64,34 @@ Aucun compte à créer. Tout est local, tout est à vous.
 
 ### 1. Éditer — comme dans Figma, mais pour le temps
 
-*   **Création directe** : clic sur l'axe → un événement apparaît, double-clic pour renommer. Glisser horizontalement → une période se trace.
+*   **Création directe** : `E` puis un clic pose un événement, `P` puis un glissement trace une période. Double-clic pour renommer.
 *   **Manipulation naturelle** : déplacer un événement change sa date (infobulle en direct + aimantation sur les années rondes, `⌥` pour désactiver). Tirer le bord d'une période change sa durée. Glisser verticalement change de bande.
+*   **Clic droit partout** : sur un élément, une sélection, une bande, l'axe ou le vide, un menu propose ce qui convient : couleur, remplissage, image, conversion événement ↔ période, sélection de tout ce qui suit, coupure de l'axe à cet endroit…
 *   **Organisation** : bandes (*lanes*) nommées et colorées (ex. *Politique*, *Arts*, *Sciences*), réordonnables, repliables. Plan (*outline*) et recherche intégrés.
-*   **Mise en page automatique** : les étiquettes s'empilent sans se chevaucher, de façon déterministe. Besoin de forcer une position ? Épinglez la rangée.
-*   **Thèmes** : *Manuel scolaire* (par défaut), *Craie*, *Parchemin*, *Journal* (haute-contraste, photocopie-safe). Chaque thème est un système visuel complet — la frise reste belle sans aucun réglage.
-*   **Raffinements** : dates approximatives (`v. 800`), bords flous, trois formes de période (barre, accolade, flèche), images intégrées, palette de 12 couleurs volontairement restreinte pour rester lisible.
+*   **Mise en page automatique** : les étiquettes s'empilent sans se chevaucher, et un libellé trop long passe à la ligne dans son cartouche. Besoin de forcer une position ? Épinglez la rangée.
+*   **Précision historique** : dates approximatives (`v. 800`), bords flous, trois formes de période (barre, accolade, flèche).
+*   **Modèles** : des frises prêtes à adapter, du CM1 à la 3ᵉ.
 
-### 2. Projeter — le mode Présentation
+### 2. Habiller — neuf dessins, vingt styles, et le vôtre
+
+<p align="center">
+  <img src="assets/readme/representations.webp" width="900" alt="La même frise en axe central, colonne, serpentin, cadran, spirale, vignettes, fleuve et tableau" />
+</p>
+
+*   **Neuf représentations** de la même frise : bandes, axe central, colonne, serpentin, cadran, spirale, vignettes, **fleuve** (les périodes sont ses courants) et **tableau** (bandes × tranches de temps, pour comparer). Toutes se modifient, se projettent et s'impriment.
+*   **Vingt styles prêts à l'emploi** : Pop art, Néon, Enluminure, Plan d'architecte, Art déco, Faïence… Un clic change tout. « Surprends-moi » tire un mélange toujours lisible.
+*   **Votre style** : papier, encre, motif, fontes, palette, angles, contours, ombre, repères. Gardez-le, réutilisez-le sur une autre frise.
+*   **Images** : sur un élément (taille, forme, cadre photo, teinte sépia ou deux encres, crédit) ou en fond de toute la frise. Déposez-les, collez-les, ou laissez-les créer l'événement.
+
+### 3. Projeter — le mode Présentation
 
 Passez en plein écran, sans chrome. Parcourez la frise au clavier (`←` / `→`), une fiche par élément avec zoom fluide. Activez **Révéler** : la frise démarre vide et les éléments apparaissent un par un, au rythme de votre cours — comme si vous la dessiniez au tableau.
 
-### 3. Faire travailler — le mode Fiche élève
+### 4. Raconter — le film
+
+La frise devient une vidéo (MP4, WebM) ou un GIF, fabriqué sur votre appareil. **Neuf mises en scène**, chacune avec sa caméra : visite guidée, dévoilement, traversée, documentaire, grand recul, à rebours, projecteur, actualités d'époque, bande dessinée.
+
+### 5. Faire travailler — le mode Fiche élève
 
 C'est le super-pouvoir pédagogique hérité (et décuplé) de [micetf.fr/frise](https://micetf.fr/frise/) :
 
@@ -77,27 +102,33 @@ C'est le super-pouvoir pédagogique hérité (et décuplé) de [micetf.fr/frise]
 
 > **Principe cardinal** : masquer ne modifie jamais le document. Un bouton suffit pour tout restaurer.
 
-### 4. Interroger — le mode Quiz
+### 6. Interroger — le mode Quiz
 
 Les étiquettes quittent la frise ; les élèves les remettent en place, au tableau ou au clavier. Le même quiz s'exporte en page web autocorrigée, pour la maison.
 
-### 5. Partager — un lien, un QR code
+### 7. Partager — un lien, un QR code
 
 La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le QR code, les élèves l'ouvrent sur leur tablette, en lecture seule.
 
-### 6. Chercher — Wikidata
+### 8. Chercher — Wikidata
 
 « Louis XIV », et la période s'insère avec ses dates, son portrait et sa licence. Seul le texte de votre recherche part vers Wikidata, jamais votre frise.
 
-### 7. Relire — avant d'imprimer
+### 9. Relire — avant d'imprimer
 
 Éléments hors de l'axe, doublons, libellés oubliés : la **relecture** les liste, un clic y mène. Elle ne juge pas les dates, seulement la mise en forme.
 
-### 8. Réunir — la frise de la classe
+### 10. Réunir — la frise de la classe
 
 Chaque groupe rend son fichier ou son lien ; déposez-les tous ensemble. Une bande par groupe, un axe commun, et les dates sur lesquelles deux groupes ne s'accordent pas ressortent.
 
-### 9. Importer / Exporter — sans friction
+### 11. Travailler avec un agent — application de bureau, expérimental
+
+Claude Code, Codex, Mistral Vibe ou un autre agent MCP modifie la frise ouverte, sous vos yeux : ajouter des événements, changer le style, relire. Le bouton ✦ en bas de la fenêtre donne la commande à copier. L'accès est coupé au départ, limité à votre ordinateur et protégé par une clé ; chaque action s'annule d'un `⌘Z`.
+
+Sans l'application de bureau, un assistant IA peut aussi écrire un fichier `.krono` à partir de la notice `SKILL.md`, à télécharger au même endroit.
+
+### 12. Importer / Exporter — sans friction
 
 | Entrée | Sortie |
 |---|---|
@@ -137,7 +168,25 @@ Les lignes illisibles à l'import sont signalées sans bloquer le reste, et tout
 
 ## 🚀 Démarrer en 30 secondes
 
-### Utiliser l'application
+### Dans le navigateur
+
+Ouvrez **[kronofrise.vercel.app](https://kronofrise.vercel.app)**. Rien à installer ; l'application s'installe aussi depuis le navigateur et fonctionne hors ligne.
+
+### Application de bureau — en préparation
+
+Une application native existe dans ce dépôt pour **macOS**, **Windows** et **Linux** : barre de menus, fichiers `.krono` ouverts d'un double-clic, enregistrement en place, documents récents, dépôt de fichiers, et l'accès des agents. L'intégration vise d'abord macOS. Il n'y a pas encore de version signée à télécharger ; on la construit soi-même, avec [Rust](https://rustup.rs) et les [prérequis de Tauri](https://v2.tauri.app/start/prerequisites/) :
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm desktop:build
+```
+
+Ce qui reste à vérifier sur un Mac : [`docs/macos-checklist.md`](docs/macos-checklist.md).
+
+### Depuis les sources
 
 ```bash
 pnpm install
@@ -159,6 +208,8 @@ Ouvrez http://localhost:5173 — `/` est l'éditeur, `/?fixtures` affiche la gal
 | `pnpm e2e` | Tests de fumée Playwright dans Chromium (`pnpm exec playwright install chromium` la première fois) |
 | `pnpm lint` | ESLint avec règles de frontière `core`/`layout` et `platform` (Tauri) |
 | `pnpm build` | Vérification TypeScript + build de production |
+| `pnpm desktop:dev` | Application de bureau (Tauri), en développement. Demande [Rust](https://rustup.rs) |
+| `pnpm desktop:build` | Application de bureau installable, non signée |
 | `pnpm fixtures:emit` | Régénère les `.krono` depuis les fixtures TypeScript |
 | `pnpm samples` | Exporte les fixtures en PDF, SVG et page web (contrôle visuel) |
 
@@ -170,14 +221,16 @@ Node.js ≥ 20, [pnpm](https://pnpm.io/) ≥ 9.
 
 ## 🎨 Thèmes & palette
 
-Quatre thèmes livrés, un même document rendu différemment :
+Douze thèmes, dont :
 
 *   **Manuel scolaire** — clair, sobre, prêt à imprimer (défaut)
-*   **Craie** — fond ardoise, idéal en projection
-*   **Parchemin** — tons chauds, parfait pour l'Antiquité / Moyen Âge
+*   **Craie** et **Nuit étoilée** — fonds sombres, pour la projection
+*   **Parchemin**, **Papier découpé**, **Atlas** — des papiers dessinés
 *   **Journal** — noir & blanc ultra-contrasté, **résiste à la photocopieuse**
 
-La palette d'éléments compte 12 couleurs (*Brique, Ocre, Blé, Olive, Forêt, Canard, Ardoise, Encre, Prune, Lie-de-vin, Terre, Pierre*) + 5 teintes figées pour les grandes périodes officielles. Chaque couleur dérive de façon déterministe son fond (`tint`) et son encre (`ink`) — lisibilité 4.5:1 garantie.
+Les vingt styles prêts à l'emploi et vos réglages s'ajoutent par-dessus.
+
+La palette d'éléments compte 12 couleurs (*Brique, Ocre, Blé, Olive, Forêt, Canard, Ardoise, Encre, Prune, Lie-de-vin, Terre, Pierre*) + 5 teintes figées pour les grandes périodes officielles. Chaque couleur dérive de façon déterministe son fond (`tint`) et son encre (`ink`) — lisibilité 4.5:1 garantie. Une couleur libre (`#RRGGBB`) est possible ; son encre est calculée de la même façon.
 
 ---
 
@@ -186,7 +239,7 @@ La palette d'éléments compte 12 couleurs (*Brique, Ocre, Blé, Olive, Forêt, 
 Un fichier `.krono` est un JSON versionné (`krono/1`), lisible et durable :
 
 *   Dates en **année astronomique** (`1` = an 1, `0` = 1 av. J.-C.) avec précision optionnelle mois/jour + drapeau `circa`.
-*   Axe à segments pondérés, bandes, événements/périodes, pédagogie (masques) — rien d'autre.
+*   Axe à segments pondérés, bandes, événements/périodes, pédagogie (masques), et, s'il y a lieu, représentation, style et image de fond.
 *   Images embarquées en data-URL (max 512 px, ≤ 20 Mo par document).
 
 > Toute la doc du format, les invariants et les contrats `core/` sont dans [`docs/format.md`](docs/format.md).
@@ -201,11 +254,16 @@ src/
 │               pédagogie, importateurs (MiCetF, CSV), fixtures
 ├── layout/     échelle segmentée (temps ⇄ pixels), graduations, moteur de mise en page
 ├── renderer/   SceneGraph → SVG (écran et export headless)
+├── figures/    les huit autres représentations, en listes de marques
+├── film/       mises en scène, caméra et encodage vidéo
 ├── export/     PDF vectoriel, page web interactive, SVG, PNG, pagination
-├── themes/     thèmes en données pures
+├── themes/     thèmes, styles prêts à l'emploi et motifs, en données pures
+├── platform/   ce qui change entre le web et le bureau (fichiers, menus, agents)
+├── agent/      outils MCP offerts aux agents, et notice SKILL.md
 ├── shared/     chaînes et palette pures, sans dépendance à l'interface
 ├── ui/         éditeur, interactions, jetons, entrées chaînes/palette
 └── store/      store zustand, commandes, autosauvegarde IndexedDB, fichiers
+src-tauri/      coquille de bureau en Rust : fenêtre, menus, fichiers, serveur MCP local
 ```
 
 **La frontière sacrée** — appliquée par ESLint — : `core/` et `layout/` n'importent jamais React, le DOM ou les couches supérieures.
@@ -223,18 +281,16 @@ renderToSvgString(layout(document)) // à l'export — même scène, même fidé
 
 ## 🗺️ État & feuille de route
 
-**M3 — Les super-pouvoirs du professeur — livré (2026-08-31).**
-
-| Jalon | Contenu | État |
+| Étape | Contenu | État |
 |---|---|---|
-| **M0** | Fondations : modèle, dates BC/AD, axe segmenté, rendu SVG de la règle | ✅ |
-| **M1** | Canevas vivant : création directe, glisser-déposer, empilement auto, annulation, autosauvegarde | ✅ |
-| **M2** | Structure & style : inspecteur, bandes, axe élastique éditable, thèmes, images, minimap | ✅ |
-| **M3** | Super-pouvoirs : Fiche élève, Présentation, PDF/paginé, HTML/SVG/PNG, import MiCetF/CSV, navigateur de frises | ✅ |
-| **M4** | Polish & desktop : clavier complet, accessibilité, PWA/offline, app Tauri (menus natifs, `.krono` associé) | 🔜 |
-| **M5** | Partage & extras : liens de partage, Wikidata, quiz, frises parallèles, export PPTX | 💡 backlog |
-
-Détails et limites connues : [`docs/verification-m1.md`](docs/verification-m1.md), [`docs/verification-m2.md`](docs/verification-m2.md), [`docs/verification-m3.md`](docs/verification-m3.md).
+| **Éditeur** | Canevas, bandes, axe élastique, thèmes, annulation, autosauvegarde | ✅ |
+| **Classe** | Fiche élève, présentation, quiz, liens et QR codes, relecture, frise collective | ✅ |
+| **Apparence** | Neuf représentations, vingt styles, styles personnels, images, film | ✅ |
+| **Accès** | Clavier complet, lecteur d'écran, hors ligne (PWA) | ✅ |
+| **Bureau** | Application Tauri pour macOS, Windows et Linux | 🧪 écrite, essayée sous Linux ; vérifications sur Mac en cours |
+| **Agents** | Modification en direct par un agent (MCP) | 🧪 expérimental, bureau seulement |
+| **Distribution** | Signature, notarisation, mises à jour automatiques | 🔜 |
+| **Plus tard** | Plusieurs fenêtres, Coup d'œil (Quick Look), export PPTX | 💡 |
 
 ---
 
@@ -245,6 +301,8 @@ Détails et limites connues : [`docs/verification-m1.md`](docs/verification-m1.m
 | [`PLAN.md`](PLAN.md) | Vision produit & jalons | Quoi, quand, et avec quelles règles |
 | [`DESIGN.md`](DESIGN.md) | Toute décision visuelle | Jetons, métriques, états, microcopie |
 | [`docs/format.md`](docs/format.md) | Contrat `core/` | Format `.krono`, commandes, importateurs, fixtures |
+| [`PLAN-v2.md`](PLAN-v2.md) | Application de bureau et fonctions v2 | Architecture, étapes, risques |
+| [`docs/macos-checklist.md`](docs/macos-checklist.md) | Application de bureau | Ce qui reste à vérifier sur un Mac |
 | [`docs/verification-v2-features.md`](docs/verification-v2-features.md) | Fonctions v2 | Ce qui a été vérifié, et ce qui ne l'a pas été |
 | [`docs/spec-gaps.md`](docs/spec-gaps.md) | Points laissés ouverts | Comment chaque ambiguïté a été résolue |
 

@@ -18,7 +18,7 @@
 .door b { font-weight: 600; }
 .door small { color: var(--text-secondary); font-size: var(--fs-caption); }
 .door input { flex: none; position: relative; appearance: none; width: 36px; height: 22px; margin: 0; border: 0; border-radius: 11px; background: var(--text-tertiary) !important; cursor: pointer; transition: background-color var(--motion-ui) var(--ease-ui); }
-.door input::before, .door input:checked::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; margin: 0; border: 0; rotate: none; scale: none; border-radius: 50%; background: white; box-shadow: var(--shadow-panel); transition: translate var(--motion-camera) var(--ease-spring); }
+.door input::before, .door input:checked::before { content: ''; mask: none; animation: none; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; margin: 0; border: 0; rotate: none; scale: none; border-radius: 50%; background: white; box-shadow: var(--shadow-panel); transition: translate var(--motion-camera) var(--ease-spring); }
 .door input::after { content: none !important; }
 .door input:checked { background: var(--accent) !important; }
 .door input:checked::before { translate: 14px; }

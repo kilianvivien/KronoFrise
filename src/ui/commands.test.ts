@@ -1,3 +1,4 @@
+import { keys } from './keys';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_IDS, commandForKey, shortcutLabel, spec, type KeyLike } from './commands';
 
@@ -69,4 +70,9 @@ describe('raccourcis de l’application de bureau', () => {
     expect(commandForKey(key('n', { mod: true }), true)).toBe('file.new');
     expect(commandForKey(key('p', { mod: true }), true)).toBe('file.print');
   });
+});
+
+it('écrit les touches du clavier qu’on a', () => {
+  expect(keys('⌘ + molette, ⇧⌘S, ⌘E, ⌥ en glissant', false)).toBe('Ctrl + molette, Ctrl+Maj+S, Ctrl+E, Alt en glissant');
+  expect(keys('⇧⌘S', true)).toBe('⇧⌘S');
 });
