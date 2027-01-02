@@ -8,14 +8,14 @@
 import { useEffect, useState, type JSX } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { editorStore } from '../store/editor';
-import { decodeShare, isShareHash, type ShareStart } from '../store/shareLink';
+import { decodeShare, isShareHash, type ShareAccess } from '../store/shareLink';
 import { Editor } from './Editor';
 import { SharedView } from './SharedView';
 import { SHARE } from './strings';
 import editorStyles from './Editor.module.css';
 import styles from './SharedView.module.css';
 
-type Page = { name: 'editor' } | { name: 'loading' } | { name: 'shared'; start: ShareStart } | { name: 'broken'; message: string };
+type Page = { name: 'editor' } | { name: 'loading' } | { name: 'shared'; access: ShareAccess } | { name: 'broken'; message: string };
 
 export function App(): JSX.Element {
   const [page, setPage] = useState<Page>(() => isShareHash(window.location.hash) ? { name: 'loading' } : { name: 'editor' });
@@ -23,10 +23,10 @@ export function App(): JSX.Element {
   useEffect(() => {
     let cancelled = false;
     if (isShareHash(window.location.hash)) {
-      decodeShare(window.location.hash).then(({ document, start }) => {
+      decodeShare(window.location.hash).then(({ document, ...access }) => {
         if (cancelled) return;
         editorStore.getState().replace(document);
-        setPage({ name: 'shared', start });
+        setPage({ name: 'shared', access });
       }).catch((cause: unknown) => { if (!cancelled) setPage({ name: 'broken', message: cause instanceof Error ? cause.message : SHARE.broken }); });
     }
     // Un lien collé dans un onglet déjà ouvert ne change que le fragment. On
@@ -46,7 +46,7 @@ export function App(): JSX.Element {
 
   switch (page.name) {
     case 'editor': return <><Editor />{__DESKTOP__ === false && <Analytics />}</>;
-    case 'shared': return <SharedView start={page.start} onEdit={openEditor} />;
+    case 'shared': return <SharedView access={page.access} onEdit={openEditor} />;
     case 'loading': return <main className={styles.notice}><p role="status">{SHARE.loading}</p></main>;
     case 'broken': return <main className={styles.notice}>
       <h1>{SHARE.brokenTitle}</h1><p role="alert">{page.message}</p>

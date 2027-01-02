@@ -55,7 +55,7 @@ platform-agnostic, as PLAN.md §4.2 intended. **That is why this port is cheap.*
 | D6 | One window per document vs one window plus library | **Phase 2: single window** (today's UX). **Phase 5: multi-window** (macOS document model). |
 | D7 | Format change for an embedded preview (Quick Look, §3.7) | `krono/2` adds an optional `preview` field (PNG data URL, ≤ 64 KB). Also needs a migration and an update to format.md §1. |
 | D8 | AI features (§5.2): bring-your-own-key only, or a hosted proxy? | **BYO key**, stored in Keychain on desktop and only in memory on web. A proxy means a backend, costs and GDPR obligations for schools. |
-| D9 | Share links (§5.5) need a server | Defer until D8 is settled. Both questions are the same "do we run a backend?" question. |
+| D9 | Share links (§5.5) need a server | **Settled 2027-01-02: no server.** Links stay self-contained and cannot be revoked; the share dialog says so. |
 
 ---
 
@@ -454,7 +454,7 @@ export and viewer script.
 
 **✅ Built 2026-12-27** (see docs/verification-v2-features.md). The serverless variant only: the frise lives in the URL fragment, with a QR
 code to project. Images are left out, and the dialog says so. The Blob variant
-stays blocked on D9.
+was dropped on 2027-01-02 (D9).
 
 Blocked on D9. Minimal design: upload the `.krono` to Vercel Blob (the site is
 already on Vercel), get an unguessable URL, and open it in a viewer-only build

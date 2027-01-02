@@ -5,18 +5,27 @@
  * que le navigateur n'envoie jamais au serveur : personne d'autre que ceux qui
  * ont le lien ne reçoit la frise, et il n'y a rien à héberger ni à effacer.
  *
- * Forme : `#frise=1.<base64url(deflate-raw(json))>`, suivie de `&quiz` pour
- * ouvrir directement le quiz. Le « 1 » versionne cet emballage ; le JSON, lui,
- * porte sa propre version de schéma et passe par `migrate` puis
- * `parseDocument` comme n'importe quel fichier reçu.
+ * Forme : `#frise=1.<base64url(deflate-raw(json))>`, suivie d'options qui
+ * disent comment l'ouvrir (`&fiche`, `&quiz`, `&quiz-seul`, `&sans-copie`). Le
+ * « 1 » versionne cet emballage ; le JSON, lui, porte sa propre version de
+ * schéma et passe par `migrate` puis `parseDocument` comme n'importe quel
+ * fichier reçu.
+ *
+ * Une option d'ouverture n'est qu'une consigne : qui sait lire une adresse peut
+ * l'ôter. Ce qui doit rester secret est donc **retiré du document** avant
+ * l'encodage (`shareDocument`), jamais seulement caché à l'affichage.
  */
+import { maskOf } from '../core/document';
 import { newId } from '../core/ids';
 import { migrate } from '../core/migrations';
+import { maskAll, hides } from '../core/pedagogy';
+import { apply } from '../core/commands';
 import { parseDocument } from '../core/schema';
 import type { KronoDocument } from '../core/types';
 import { SHARE } from '../ui/strings';
 
 const VERSION = '1';
+const FLAGS: ReadonlySet<string> = new Set(['fiche', 'quiz', 'quiz-seul', 'sans-copie']);
 /** Au-delà, le lien n'est plus fiable d'un navigateur et d'une messagerie à l'autre. */
 export const MAX_LINK_LENGTH = 32_000;
 /** Au-delà, certaines messageries coupent les liens. */
@@ -24,8 +33,21 @@ export const LONG_LINK_LENGTH = 4_000;
 /** Un fragment piégé ne doit pas pouvoir remplir la mémoire en se décompressant. */
 const MAX_JSON_BYTES = 5 * 1024 * 1024;
 
-export type ShareStart = 'view' | 'quiz';
-export interface SharedFrise { document: KronoDocument; start: ShareStart }
+export type ShareKind = 'frise' | 'worksheet' | 'quiz';
+/** Comment le lien s'ouvre. */
+export interface ShareAccess {
+  kind: ShareKind;
+  /** quiz : le lecteur peut aussi voir la frise complète */
+  reveal: boolean;
+  /** le lecteur se voit proposer une copie modifiable */
+  copy: boolean;
+}
+export interface ShareOptions extends ShareAccess { descriptions: boolean; author: boolean }
+export interface SharedFrise extends ShareAccess { document: KronoDocument }
+export const SHARE_ALL: ShareOptions = { kind: 'frise', reveal: true, copy: true, descriptions: true, author: true };
+
+/** Un quiz sans la frise : ni consultation, ni copie, qui donneraient les réponses. */
+export const quizOnly = ({ kind, reveal }: ShareAccess): boolean => kind === 'quiz' && !reveal;
 
 /**
  * Réécrit les identifiants internes ; les références suivent. L'**ordre** des
@@ -55,14 +77,39 @@ function withoutImages(doc: KronoDocument): KronoDocument {
   return light;
 }
 
-/** Le fragment d'adresse, « # » compris. Les images n'y tiennent pas : elles sont laissées. */
-export async function encodeShare(doc: KronoDocument, start: ShareStart = 'view'): Promise<string> {
+/**
+ * Ce que le lien contiendra vraiment, hors identifiants. Les images n'y
+ * tiennent pas. Dans une fiche, un libellé masqué est effacé, avec la
+ * description qui le trahirait ; sans masque choisi, tous les libellés le sont
+ * (la règle du quiz). Une date masquée, elle, reste : elle place l'élément.
+ */
+export function shareDocument(doc: KronoDocument, options: ShareOptions): KronoDocument {
+  let shared = withoutImages(doc);
+  if (options.kind === 'worksheet' && shared.pedagogy.maskedItems.length === 0) shared = apply(shared, maskAll(shared, 'label'));
+  const meta = { ...shared.meta };
+  if (!options.author) delete meta.author;
+  const items = shared.items.map((item) => {
+    const copy = { ...item }, mask = options.kind === 'worksheet' ? maskOf(shared, item.id) : undefined;
+    if (!options.descriptions || quizOnly(options) || mask !== undefined) delete copy.description;
+    if (hides(mask, 'label')) copy.label = '';
+    return copy;
+  });
+  return { ...shared, meta, items };
+}
+
+function flags(options: ShareAccess): string {
+  const opening = options.kind === 'worksheet' ? '&fiche' : options.kind === 'frise' ? '' : options.reveal ? '&quiz' : '&quiz-seul';
+  return opening + (options.copy || quizOnly(options) ? '' : '&sans-copie');
+}
+
+/** Le fragment d'adresse, « # » compris. */
+export async function encodeShare(doc: KronoDocument, options: ShareOptions = SHARE_ALL): Promise<string> {
   // Un uuid coûte 36 caractères incompressibles par élément : il ne sert à
   // rien pendant le voyage, et chaque lecteur en reçoit de nouveaux.
-  const compact = remapIds(withoutImages(doc), (index, count) => index.toString(36).padStart((count - 1).toString(36).length, '0'));
+  const compact = remapIds(shareDocument(doc, options), (index, count) => index.toString(36).padStart((count - 1).toString(36).length, '0'));
   const bytes = new TextEncoder().encode(JSON.stringify({ ...compact, id: '-' }));
   const packed = await collect(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')), Infinity);
-  return `#frise=${VERSION}.${toBase64Url(packed)}${start === 'quiz' ? '&quiz' : ''}`;
+  return `#frise=${VERSION}.${toBase64Url(packed)}${flags(options)}`;
 }
 
 export function isShareHash(hash: string): boolean {
@@ -70,9 +117,11 @@ export function isShareHash(hash: string): boolean {
 }
 
 export async function decodeShare(hash: string): Promise<SharedFrise> {
-  const match = /^#frise=([^.&]+)\.([\w-]+)(&quiz)?$/.exec(hash);
+  const match = /^#frise=([^.&]+)\.([\w-]+)((?:&[\w-]+)*)$/.exec(hash);
   if (match === null) throw new Error(SHARE.broken);
-  if (match[1] !== VERSION) throw new Error(SHARE.tooRecent);
+  const opening = new Set(match[3]!.split('&').slice(1));
+  // Une option inconnue restreint peut-être l'accès : on ne l'ignore pas.
+  if (match[1] !== VERSION || [...opening].some((flag) => !FLAGS.has(flag))) throw new Error(SHARE.tooRecent);
   let document: KronoDocument;
   try {
     const stream = new Blob([fromBase64Url(match[2]!)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
@@ -83,7 +132,9 @@ export async function decodeShare(hash: string): Promise<SharedFrise> {
   // ne garde que ce que le lien contient vraiment, c'est-à-dire aucune image.
   return {
     document: { ...remapIds(withoutImages(document), newId), id: newId() },
-    start: match[3] === undefined ? 'view' : 'quiz',
+    kind: opening.has('fiche') ? 'worksheet' : opening.has('quiz') || opening.has('quiz-seul') ? 'quiz' : 'frise',
+    reveal: !opening.has('quiz-seul'),
+    copy: !opening.has('sans-copie') && !opening.has('quiz-seul'),
   };
 }
 

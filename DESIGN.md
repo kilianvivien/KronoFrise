@@ -312,8 +312,8 @@ Added 2026-10-12: below the grid, a **Modèles** section replaces the former row
 
 ## 15. Shared frise (v2 §5.5)
 
-- **Share dialog**: the standard 540px dialog. The link in a read-only field with a primary « Copier le lien » button, then the QR code: black on white whatever the theme (it must be scanned), 4-module quiet zone, at least 240px.
-- **Shared view**: a 48px toolbar with the title, « Lecture seule » in `--text-secondary`, then the actions as labelled buttons; one primary, « Modifier une copie ». The canvas is the editor's, read-only. Selecting an item opens the card of the Présentation mode.
+- **Share dialog**: the standard 540px dialog. First what is shared (« La frise », « La fiche élève », « Le quiz »), then one checkbox per optional content, shown only when it applies. « Avant d’envoyer » stays visible above the link, never behind a disclosure: the link cannot be withdrawn, who can read it, and that nothing is put online. It is written for a teacher, not a developer: no « serveur », « fragment » or « compression ». Then the link in a read-only field with a primary « Copier le lien » button, then the QR code: black on white whatever the theme (it must be scanned), 4-module quiet zone, at least 240px.
+- **Shared view**: a 48px toolbar with the title, « Lecture seule » in `--text-secondary`, then the actions as labelled buttons; one primary, « Modifier une copie », absent when the sender did not offer it. The canvas is the editor's, read-only. A shared fiche élève shows its blanks and offers neither Présenter nor Quiz; a quiz shared alone shows only the quiz, with no way out to the frise. Selecting an item opens the card of the Présentation mode.
 
 ## 16. Wikidata lookup (v2 §5.1)
 

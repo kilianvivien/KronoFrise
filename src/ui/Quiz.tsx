@@ -29,7 +29,8 @@ const MAX_ZOOM = 8;
 
 interface Drag { id: string; label: string; pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean }
 
-export function Quiz({ onExit }: { onExit: () => void }): JSX.Element {
+/** Sans `onExit`, le quiz est tout ce que le lecteur a reçu : rien à quitter. */
+export function Quiz({ onExit }: { onExit?: () => void }): JSX.Element {
   const doc = useStore(editorStore, (state) => state.document);
   const theme = documentTheme(doc);
   const host = useRef<HTMLDivElement>(null);
@@ -141,7 +142,7 @@ export function Quiz({ onExit }: { onExit: () => void }): JSX.Element {
   const onKey = useEffectEvent((event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
-    if (armed !== null) { setArmed(null); setMessage(QUIZ.hint); } else onExit();
+    if (armed !== null) { setArmed(null); setMessage(QUIZ.hint); } else onExit?.();
   });
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => onKey(event);
@@ -182,8 +183,8 @@ export function Quiz({ onExit }: { onExit: () => void }): JSX.Element {
       <button className={stage.icon} aria-label={TOOLBAR.zoomOut} title={TOOLBAR.zoomOut} disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom / 1.5))}><Icon name="zoomOut" /></button>
       <span>{EDITOR.zoomPercent(zoom)}</span>
       <button className={stage.icon} aria-label={TOOLBAR.zoomIn} title={TOOLBAR.zoomIn} disabled={zoom >= MAX_ZOOM} onClick={() => setZoom(Math.min(MAX_ZOOM, zoom * 1.5))}><Icon name="zoomIn" /></button>
-      <span className={stage.separator} />
-      <button onClick={onExit}><Icon name="close" />{PRESENT.exit}</button>
+      {onExit && <><span className={stage.separator} />
+        <button onClick={onExit}><Icon name="close" />{PRESENT.exit}</button></>}
     </nav>
   </div>;
 }

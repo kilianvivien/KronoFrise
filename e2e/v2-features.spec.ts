@@ -62,6 +62,35 @@ test('un lien rouvre la frise ailleurs, en lecture seule, puis en copie', async 
   await expect(eventNamed(reader, 'Pavie')).toBeVisible();
 });
 
+test('la fiche et le quiz partagés ne montrent pas la frise complète', async ({ page, browser }) => {
+  await threeEvents(page);
+  await page.getByRole('button', { name: 'Partager par un lien…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Partager par un lien' });
+  const link = dialog.getByRole('textbox', { name: 'Lien de partage' });
+  await expect(dialog.getByRole('region', { name: 'Avant d’envoyer' })).toContainText('Un lien envoyé ne se reprend pas');
+  const open = async (): Promise<Page> => {
+    const reader = await (await browser.newContext({ locale: 'fr-FR' })).newPage();
+    await reader.goto(await link.inputValue());
+    return reader;
+  };
+
+  await dialog.getByRole('button', { name: 'La fiche élève' }).click();
+  await expect(link).toHaveValue(/&fiche$/);
+  const worksheet = await open();
+  await expect(worksheet.getByText('Fiche élève', { exact: true })).toBeVisible();
+  await expect(worksheet.getByRole('button', { name: 'Compléter une copie' })).toBeVisible();
+  await expect(worksheet.getByRole('button', { name: 'Quiz' })).toHaveCount(0);
+  expect(await worksheet.content()).not.toContain('Pavie');
+
+  await dialog.getByRole('button', { name: 'Le quiz' }).click();
+  await expect(link).toHaveValue(/&quiz-seul$/);
+  const quiz = await open();
+  await expect(quiz.getByRole('group', { name: 'Étiquettes à replacer' }).getByRole('button')).toHaveCount(3);
+  await quiz.keyboard.press('Escape');
+  await expect(quiz.getByRole('region', { name: /^Quiz/ })).toBeVisible();
+  await expect(quiz.getByRole('button', { name: /Modifier une copie|Quitter/ })).toHaveCount(0);
+});
+
 test('un lien abîmé s’explique et laisse ouvrir l’application', async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem('kronofrise:tutorial', 'done'));
   await page.goto('/#frise=1.abc');

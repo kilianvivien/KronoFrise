@@ -109,7 +109,7 @@ Les étiquettes quittent la frise ; les élèves les remettent en place, au tabl
 
 ### 7. Partager — un lien, un QR code
 
-La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le QR code, les élèves l'ouvrent sur leur tablette, en lecture seule.
+La frise entière tient dans le lien : aucun serveur ne la reçoit. Projetez le QR code, les élèves l'ouvrent sur leur tablette, en lecture seule. Vous choisissez ce qui part : la frise, la fiche élève (libellés masqués effacés du lien) ou le quiz seul. Un lien envoyé ne peut plus être retiré.
 
 ### 8. Chercher — Wikidata
 

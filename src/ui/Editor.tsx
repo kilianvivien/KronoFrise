@@ -553,7 +553,7 @@ export function Editor(): JSX.Element {
     <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
     <Suspense>
-    {sharing && <ShareDialog onClose={() => setSharing(false)} onCopied={setNotice} />}
+    {sharing && <ShareDialog worksheet={worksheet} onClose={() => setSharing(false)} onCopied={setNotice} />}
     {wikidata && <WikidataDialog onClose={() => setWikidata(false)} />}
     {guide !== null && <GuideDialog start={guide === 'first' ? null : guide} handlers={handlers} onSpot={showSpot} onClose={() => setGuide(null)} />}
     {filming && <FilmDialog onClose={() => setFilming(false)} onDone={announceExport} />}

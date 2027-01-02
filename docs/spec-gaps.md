@@ -851,6 +851,16 @@ per school level) ». Ce qui a été décidé en l'écrivant :
   partagée ne charge pas non plus la mesure d'audience, qui aurait pu relever
   l'adresse. Les images sont retirées. Limite : 32 000 caractères, avec un
   avertissement dès 4 000.
+- **Ce qu'on partage** (janvier 2027) : la frise, la fiche élève (`&fiche`) ou le
+  quiz seul (`&quiz-seul`) ; `&quiz` garde son sens d'origine, le quiz avec la
+  frise. `&sans-copie` retire le bouton de copie. Ces options sont des consignes
+  que l'on peut ôter de l'adresse : ce qui doit rester secret (libellés masqués
+  d'une fiche, descriptions, auteur) est donc effacé du document avant
+  l'encodage. Les réponses d'un quiz et les dates masquées ne peuvent pas
+  l'être, et la fenêtre de partage le dit.
+- **Pas de révocation** : rien n'est hébergé, donc rien ne peut être retiré. La
+  fenêtre de partage l'annonce. Une vraie révocation supposerait un
+  serveur : écarté par Kilian le 2 janvier 2027 (D9).
 - **Identifiants** : une frise reçue en change, mais dans le même ordre. La mise
   en page départage deux éléments égaux par identifiant ; sans cela le lien
   n'aurait pas montré la même frise.
