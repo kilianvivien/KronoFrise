@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type JSX } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type JSX } from 'react';
 import { useStore } from 'zustand';
 import { addItems, setLabel, setLane, type Command } from '../core/commands';
 import { compareDates, formatDate, parseDateInput, toFractionalYear } from '../core/dates';
@@ -108,18 +108,17 @@ export function EditorCanvas({ tool, setTool, zoom, setZoom, pan, setPan, onWidt
     if (lane && host.current) host.current.scrollTop = Math.max(0, lane.anchorY - size.height + 80);
     // A focus request is one camera action, not a camera lock on each render.
   }, [focusItem]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (editing) { finishingEdit.current = false; input.current?.focus(); input.current?.select(); } }, [editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (editing) { finishingEdit.current = false; input.current?.focus(); input.current?.select(); } }, [editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
+  // Avant la prochaine touche : ouvert une image plus tard, le champ perdait
+  // les premières lettres de qui tape aussitôt après « Renommer ».
+  useLayoutEffect(() => {
     if (!renaming) return;
     const current = editorStore.getState(), { id, created } = renaming, item = created ?? current.document.items.find((item) => item.id === id);
     if (!item) return;
-    // À l'image suivante : le menu qui le demande a fini de rendre le focus.
-    const frame = requestAnimationFrame(() => {
-      if (created) current.previewCommand(addItems(current.document, [created]));
-      current.select([id]); setEditing({ id, value: item.label, ...(created ? { created } : {}) });
-    });
-    return () => cancelAnimationFrame(frame);
+    if (created) current.previewCommand(addItems(current.document, [created]));
+    current.select([id]);
+    setEditing({ id, value: item.label, ...(created ? { created } : {}) }); // eslint-disable-line react-hooks/set-state-in-effect -- le second rendu, immédiat, est voulu
   }, [renaming]);
 
   useEffect(() => { if (axisEdit) { axisFinishing.current = false; axisInput.current?.focus(); axisInput.current?.select(); } }, [axisEdit?.edge]); // eslint-disable-line react-hooks/exhaustive-deps

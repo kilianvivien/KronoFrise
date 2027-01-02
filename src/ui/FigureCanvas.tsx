@@ -202,11 +202,8 @@ export function FigureCanvas({ figureId, tool, setTool, zoom, setZoom, glide, on
     if (!created) { rename(id); return; }
     state.previewCommand(addItems(state.document, [created])); state.select([id]); setEditing({ id, value: created.label, created });
   });
-  useEffect(() => {
-    if (!renaming) return;
-    const frame = requestAnimationFrame(() => startNaming(renaming));
-    return () => cancelAnimationFrame(frame);
-  }, [renaming]);
+  // Avant la prochaine touche, comme dans EditorCanvas.
+  useLayoutEffect(() => { if (renaming) startNaming(renaming); }, [renaming]); // eslint-disable-line react-hooks/set-state-in-effect -- le second rendu, immédiat, est voulu
   const boxes = figure.items.filter((item) => state.selection.includes(item.id)).map((item) => item.box);
   const editBox = editing ? figure.items.find((item) => item.id === editing.id)?.box : undefined;
 

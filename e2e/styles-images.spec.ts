@@ -62,7 +62,7 @@ test('un style prêt à l’emploi se pose, se retouche, se garde et s’annule'
 
 test('un élément prend une couleur hors palette, reprise ensuite d’un clic', async ({ page }) => {
   await openRevolution(page);
-  await page.getByRole('button', { name: /Waterloo, 18 juin/ }).click();
+  await page.getByRole('button', { name: /Waterloo, 18 juin/ }).getByText('Waterloo').click();
   await tab(page, 'Style');
   const hex = page.getByRole('textbox', { name: 'Autre couleur, code hexadécimal' });
   await hex.fill('ff00aa'); await hex.press('Enter');

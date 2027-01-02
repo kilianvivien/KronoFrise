@@ -42,7 +42,8 @@ import { Presentation } from './Presentation';
 import { Library } from './Library';
 import { ExportDialog } from './ExportDialog';
 import { AgentSkillDialog } from './AgentSkillDialog';
-import { ContextMenu, type OpenMenu } from './ContextMenu';
+import { ContextMenu, openMenuByKey, type OpenMenu } from './ContextMenu';
+import { isMac } from './keys';
 import { axisMenu, canvasMenu, itemMenu, laneMenu, type CanvasSpot, type MenuHost } from './contextMenus';
 import type { Renaming } from './EditorCanvas';
 import { isDocumentTab, showTab, TAB_OF } from './inspectorTabs';
@@ -462,7 +463,7 @@ export function Editor(): JSX.Element {
   return <div className={styles.app} onContextMenu={(event) => {
     // Dans l'application, le menu de la page (« Recharger »…) n'a pas de sens ; celui d'un champ de texte, si.
     if (platform().kind === 'desktop' && !editable(event.target)) event.preventDefault();
-  }}>
+  }} onKeyDown={(event) => { if (isMac && event.key === 'F10' && event.shiftKey && openMenuByKey(event.target)) event.preventDefault(); }}>
     <header data-tauri-drag-region className={styles.toolbar} inert={covered} aria-label={TOOLBAR.toolbar}>
       <div ref={toolbarRow} data-tauri-drag-region className={styles.toolbarContent} data-compact={compact}>
       {command('view.sidebar')}

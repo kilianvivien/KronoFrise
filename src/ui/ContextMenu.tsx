@@ -20,6 +20,13 @@ export type MenuEntry =
   | { kind: 'separator' };
 export interface OpenMenu { x: number; y: number; label: string; entries: readonly MenuEntry[] }
 
+/** macOS n'a pas de touche Menu et ignore ⇧F10 : on fait le clic droit que Windows et Linux font d'eux-mêmes. */
+export function openMenuByKey(target: EventTarget): boolean {
+  if (!(target instanceof Element) || target.closest('input,textarea,select,[contenteditable=true]')) return false;
+  const box = target.getBoundingClientRect();
+  return !target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
+}
+
 export function ContextMenu({ menu, onClose }: { menu: OpenMenu; onClose: () => void }): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
   const previous = useRef<Element | null>(null);
