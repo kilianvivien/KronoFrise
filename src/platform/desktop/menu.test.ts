@@ -25,6 +25,11 @@ describe('barre de menus', () => {
     expect(accelerator('file.new')).toBe('CmdOrCtrl+N');
   });
 
+  it.each(systems)('%s : ne propose les mises à jour que si elles sont configurées', (system) => {
+    expect(commandsOf(system)).not.toContain('help.updates');
+    expect(JSON.stringify(menuPlan(system, true)).match(/help\.updates/g)).toHaveLength(1);
+  });
+
   it('garde les articles propres à macOS sur macOS', () => {
     expect(menuPlan('darwin')[0]?.title).toBe('KronoFrise');
     expect(JSON.stringify(menuPlan('windows'))).not.toMatch(/services|hideOthers|closeWindow/);

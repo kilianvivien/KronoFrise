@@ -100,6 +100,16 @@ export interface AgentDoor {
   serve(handler: (message: string) => string | null): () => void;
 }
 
+/** Les mises à jour de l'application installée, signées, prises dans les publications GitHub. */
+export interface UpdateDoor {
+  /** La version plus récente, ou null si l'application est à jour. */
+  check(): Promise<string | null>;
+  /** Télécharge et vérifie la version trouvée, sans rien installer. */
+  download(): Promise<void>;
+  /** Installe la version téléchargée et relance l'application. */
+  install(): Promise<void>;
+}
+
 export interface Platform {
   readonly kind: 'web' | 'desktop';
   readonly capabilities: PlatformCapabilities;
@@ -145,4 +155,6 @@ export interface Platform {
   setColorScheme(scheme: 'light' | 'dark' | null): void;
   /** null là où un agent ne peut pas entrer : une page web n'écoute aucune adresse */
   readonly agents: AgentDoor | null;
+  /** null sur le web, qui a son service worker, et tant qu'aucune clé de signature n'est configurée */
+  readonly updates: UpdateDoor | null;
 }

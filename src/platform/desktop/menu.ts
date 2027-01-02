@@ -21,11 +21,12 @@ const separator: MenuEntry = { kind: 'separator' };
 const commands = (...ids: CommandId[]): MenuEntry[] => ids.map((id) => ({ kind: 'command', id }));
 const native = (...items: NativeItem[]): MenuEntry[] => items.map((item) => ({ kind: 'native', item }));
 
-export function menuPlan(system: System): MenuPlan[] {
-  const mac = system === 'darwin';
+/** `updates` : l'application sait se mettre à jour. Sinon, l'article n'existe pas. */
+export function menuPlan(system: System, updates = false): MenuPlan[] {
+  const mac = system === 'darwin', update = updates ? commands('help.updates') : [];
   return [
     ...(mac ? [{ title: 'KronoFrise', entries: [
-      ...native('about'), separator, ...native('services'), separator,
+      ...native('about'), ...update, separator, ...native('services'), separator,
       ...native('hide', 'hideOthers', 'showAll'), separator, { kind: 'quit' } as const,
     ] }] : []),
     { title: MENU.file, entries: [
@@ -47,7 +48,7 @@ export function menuPlan(system: System): MenuPlan[] {
     ] },
     ...(mac ? [{ title: MENU.window, role: 'window' as const, entries: native('minimize', 'zoom') }] : []),
     { title: MENU.help, role: 'help', entries: [
-      ...commands('help.guides', 'help.tutorial'), ...(mac ? [] : [separator, ...native('about')]),
+      ...commands('help.guides', 'help.tutorial'), ...(mac ? [] : [separator, ...update, ...native('about')]),
     ] },
   ];
 }

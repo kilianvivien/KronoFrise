@@ -76,6 +76,7 @@ export const COMMAND_LABELS = {
   newDocument: 'Nouvelle frise', share: 'Partager par un lien…',
   wikidata: 'Insérer depuis Wikidata…', quiz: 'Quiz',
   review: 'Relire la frise', merge: 'Réunir des frises…', print: 'Imprimer…',
+  updates: 'Rechercher les mises à jour…',
 } as const;
 
 /** Relecture — PLAN-v2.md §5.12. */
@@ -674,6 +675,24 @@ export const PWA = {
   saveError: 'La frise n’a pas pu être enregistrée. La mise à jour est suspendue pour préserver votre travail.',
   updateError: 'La mise à jour n’a pas abouti. Vous pouvez réessayer ou fermer puis rouvrir l’application après avoir enregistré votre frise.',
   installError: 'L’installation n’a pas abouti. Utilisez le menu de votre navigateur pour installer KronoFrise.',
+} as const;
+
+/** Mises à jour de l'application de bureau — docs/updates.md. */
+export const UPDATES = {
+  title: 'Mise à jour disponible', dialogTitle: 'Mises à jour',
+  idle: 'KronoFrise peut chercher s’il existe une version plus récente.',
+  checking: 'Recherche d’une version plus récente…', current: 'KronoFrise est à jour.',
+  available: (version: string): string => `La version ${version} est disponible. Vous pouvez continuer à travailler pendant le téléchargement.`,
+  downloading: 'Téléchargement en cours. Vous pouvez continuer à travailler.',
+  ready: (version: string): string => `La version ${version} est prête. Votre frise sera enregistrée sur cet appareil, puis KronoFrise redémarrera.`,
+  installing: 'Installation en cours…',
+  download: 'Télécharger', restart: 'Redémarrer', later: 'Plus tard', hide: 'Masquer',
+  automatic: 'Chercher automatiquement les mises à jour',
+  privacy: 'KronoFrise interroge alors GitHub, où sont publiées les nouvelles versions. Vos frises ne sont pas envoyées.',
+  checkFailed: 'La recherche n’a pas abouti. Vérifiez votre connexion, puis réessayez.',
+  downloadFailed: 'Le téléchargement n’a pas abouti. Vérifiez votre connexion, puis réessayez.',
+  installFailed: 'L’installation n’a pas abouti. Votre version actuelle fonctionne toujours. Vous pouvez réessayer, ou télécharger la nouvelle version depuis le site.',
+  saveFailed: 'La frise n’a pas pu être enregistrée. La mise à jour attend, pour préserver votre travail.',
 } as const;
 
 export const APPEARANCE = {

@@ -185,7 +185,7 @@ La première version, **0.1.0**, est disponible pour **macOS**, **Windows** et *
 | **Windows** (64 bits) | `-setup.exe` | Si SmartScreen s'affiche : *Informations complémentaires → Exécuter quand même* |
 | **Linux** (64 bits) | `.AppImage`, `.deb` ou `.rpm` | AppImage : `chmod +x` sur le fichier |
 
-Ces avertissements viennent de ce que l'application n'a pas encore de certificat d'éditeur. Il n'y a pas non plus de mise à jour automatique : les nouvelles versions se téléchargent au même endroit.
+Ces avertissements viennent de ce que l'application n'a pas encore de certificat d'éditeur. La mise à jour automatique est prête mais [pas encore activée](docs/updates.md) : d'ici là, les nouvelles versions se téléchargent au même endroit.
 
 Pour la construire soi-même, avec [Rust](https://rustup.rs) et les [prérequis de Tauri](https://v2.tauri.app/start/prerequisites/) :
 

@@ -76,7 +76,8 @@ export async function startDesktop(system: System): Promise<Platform> {
     if (list.length > 0) opened.send(list.map(toRaw));
     await refreshRecents();
   };
-  const menu = await installMenu(system, {
+  const canUpdate = await call<boolean>('updates_enabled').catch(() => false);
+  const menu = await installMenu(system, canUpdate, {
     command: (id) => commands.send(id),
     quit: () => { void close().catch(fail); },
     openRecent: (path) => { void open('open_recent', { path }).catch(fail); },
@@ -148,6 +149,11 @@ export async function startDesktop(system: System): Promise<Platform> {
     updateMenu: (items) => menu.update(items),
     onMenuCommand: (listener) => commands.listen(listener),
     setColorScheme: (scheme) => { void setTheme(scheme).catch(fail); },
+    updates: canUpdate ? {
+      check: () => call<string | null>('updates_check'),
+      download: () => call('updates_download'),
+      install: () => call('updates_install'),
+    } : null,
     agents: {
       open: () => call<AgentAccess>('agents_start'),
       close: () => call('agents_stop'),

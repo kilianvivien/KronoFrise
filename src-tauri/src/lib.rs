@@ -6,6 +6,7 @@
 
 mod agents;
 mod files;
+mod updates;
 mod window;
 
 use files::Files;
@@ -56,6 +57,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
@@ -65,6 +67,7 @@ pub fn run() {
             let data = app.path().app_data_dir()?;
             app.manage(Files::load(data.join("recents.json")));
             app.manage(agents::Agents::new(data.join("agents.json")));
+            app.manage(updates::Updates::default());
             #[cfg(not(target_os = "macos"))]
             deliver(
                 app.handle(),
@@ -100,6 +103,10 @@ pub fn run() {
             agents::agents_stop,
             agents::agents_renew,
             agents::agent_reply,
+            updates::updates_enabled,
+            updates::updates_check,
+            updates::updates_download,
+            updates::updates_install,
             window::set_document,
             window::ask,
             window::copy_text,

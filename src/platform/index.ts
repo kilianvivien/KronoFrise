@@ -27,4 +27,4 @@ export function setPlatform(next: Platform): Platform {
   return previous;
 }
 
-export type { AgentAccess, AgentDoor, Answer, DocumentFile, ExportRequest, MenuItemState, Platform, Question, RawFile, SaveResult, WindowState } from './types';
+export type { AgentAccess, AgentDoor, Answer, DocumentFile, ExportRequest, MenuItemState, Platform, Question, RawFile, SaveResult, UpdateDoor, WindowState } from './types';

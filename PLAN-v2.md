@@ -333,7 +333,7 @@ double-click, with the right icon in Finder.
 
 ### Phase 4: Distribution (≈ 1 week, needs D3)
 
-> **Status.** Unsigned builds only, in CI. Signing, notarization and the updater are not done.
+> **Status.** Unsigned builds only, in CI. Signing and notarization are not done. The updater is built but off until its key is configured: docs/updates.md.
 
 1. **Universal binary** (`aarch64` + `x86_64`). School Macs are often Intel.
 2. **Signing (Developer ID), hardened runtime, notarization, stapling.**

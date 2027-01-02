@@ -24,13 +24,13 @@ export interface NativeMenu {
   setRecents(files: readonly RecentFile[]): Promise<void>;
 }
 
-export async function installMenu(system: System, actions: MenuActions): Promise<NativeMenu> {
+export async function installMenu(system: System, updates: boolean, actions: MenuActions): Promise<NativeMenu> {
   // Hors de macOS la page entend déjà Ctrl + touche : le menu n'en répond pas.
   const keys = (value: string | undefined) => system === 'darwin' && value !== undefined ? { accelerator: value } : {};
   const items = new Map<string, MenuItem | CheckMenuItem>();
   const recent = await Submenu.new({ text: MENU.recent });
 
-  const submenus = await Promise.all(menuPlan(system).map(async ({ title, role, entries }) => {
+  const submenus = await Promise.all(menuPlan(system, updates).map(async ({ title, role, entries }) => {
     const built = await Promise.all(entries.map(async (entry) => {
       switch (entry.kind) {
         case 'separator': return PredefinedMenuItem.new({ item: 'Separator' });

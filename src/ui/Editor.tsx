@@ -53,6 +53,8 @@ import { Outline } from './Outline';
 import { Review } from './Review';
 import { Minimap } from './Minimap';
 import { PwaPrompts } from './PwaPrompts';
+import { UpdateBanner, UpdateDialog } from './Updates';
+import { startUpdateChecks } from '../store/updates';
 import { ToolbarOverflow } from './ToolbarOverflow';
 import { useToolbarOverflow } from './useToolbarOverflow';
 import './panels.css';
@@ -91,6 +93,8 @@ export function Editor(): JSX.Element {
   const [setup, setSetup] = useState(false);
   const [palette, setPalette] = useState<'all' | 'find' | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  useEffect(startUpdateChecks, []);
   const [wikidata, setWikidata] = useState(false);
   const [filming, setFilming] = useState(false);
   /** le centre d'aide : fermé, à son sommaire, ou à un guide précis */
@@ -376,6 +380,7 @@ export function Editor(): JSX.Element {
     'view.zoomFit': { run: fit },
     'help.guides': { run: () => setGuide('first') },
     'help.tutorial': { run: () => { changeMode('edit'); setPractice(false); setTutorialDone(false); }, enabled: ready },
+    'help.updates': { run: () => setUpdating(true), enabled: platform().updates !== null },
   };
   // Le clavier passe par le registre (ui/commands.ts) : un raccourci y est
   // déclaré une fois, pour l'infobulle comme pour la touche. Un seul
@@ -459,6 +464,9 @@ export function Editor(): JSX.Element {
     if (commit && title !== null && (title.trim() || DOC.untitled) !== state.document.meta.title) state.dispatch({ name: 'setTitle', title: title.trim() || DOC.untitled });
     setTitle(null);
   };
+
+  /** Une invite attend son tour : ni pendant un cours, ni par-dessus une boîte. */
+  const promptsHidden = !state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null;
 
   return <div className={styles.app} onContextMenu={(event) => {
     // Dans l'application, le menu de la page (« Recharger »…) n'a pas de sens ; celui d'un champ de texte, si.
@@ -551,7 +559,9 @@ export function Editor(): JSX.Element {
       <IconButton icon="agentSkill" label={agents.open ? AGENTS.footer : APP_LINKS.agentSkill} {...(agents.open ? { pressed: true } : {})} above atEnd onClick={() => setAgentSkill(true)} />
       <a className={`${styles.icon} ${styles.tip} ${styles.tipAbove} ${styles.tipEnd}`} href="https://github.com/kilianvivien/KronoFrise" target="_blank" rel="noopener noreferrer" aria-label={APP_LINKS.github} data-tip={APP_LINKS.github}><Icon name="github" /></a>
     </footer>
-    <PwaPrompts hidden={!state.ready || tutorial || !tutorialDone || library || exporting || agentSkill || setup || palette !== null || sharing || wikidata || merging || filming || guide !== null || covered || deleting.length > 0 || !!state.error || notice !== null} save={saveBeforeUpdate} />
+    <PwaPrompts hidden={promptsHidden} save={saveBeforeUpdate} />
+    <UpdateBanner hidden={promptsHidden || updating} save={saveBeforeUpdate} />
+    {updating && <UpdateDialog save={saveBeforeUpdate} onClose={() => setUpdating(false)} />}
     {palette !== null && <CommandPalette key={palette} find={palette === 'find'} doc={state.document} handlers={handlers} hasSelection={hasSelection} onItem={showItem} onClose={() => setPalette(null)} />}
     <Suspense>
     {sharing && <ShareDialog worksheet={worksheet} onClose={() => setSharing(false)} onCopied={setNotice} />}

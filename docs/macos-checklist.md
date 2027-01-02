@@ -19,6 +19,7 @@ pnpm desktop:dev
 - **Clic droit** : Ctrl + clic et clic à deux doigts ouvrent le menu de KronoFrise, jamais « Recharger ».
 - **Impression**, présentation en plein écran, film exporté et relu dans QuickTime.
 - **Agents** : Claude Code modifie la frise alors que la fenêtre est cachée ou en arrière-plan.
+- **Mises à jour**, une fois la clé configurée (docs/updates.md) : l’invite paraît, « Redémarrer » rend la frise telle qu’elle était, dans la nouvelle version.
 - **Animations** : changement de style (ouverture en cercle), dans le WebKit de la plus ancienne version de macOS visée.
 
 Puis la distribution : `pnpm desktop:build --target universal-apple-darwin`,

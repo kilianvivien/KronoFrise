@@ -93,6 +93,7 @@ export const COMMANDS = {
 
   'help.guides': { label: GUIDES.open, group: 'help', icon: 'help', keys: [{ key: '?' }, { key: 'f1' }] },
   'help.tutorial': { label: TUTORIAL.restart, group: 'help', icon: 'replay' },
+  'help.updates': { label: COMMAND_LABELS.updates, group: 'help' },
 } as const satisfies Record<string, CommandSpec>;
 
 export type CommandId = keyof typeof COMMANDS;

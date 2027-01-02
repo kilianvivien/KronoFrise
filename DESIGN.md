@@ -418,3 +418,10 @@ One document, nine drawings: Frise à bandes (default), Axe central, Colonne, Se
 ## 30. Shortcuts as written
 
 - ⌘, ⇧ and ⌥ on Apple keyboards; Ctrl, Maj and Alt elsewhere (`src/ui/keys.ts`).
+
+## 31. Updates (desktop only)
+
+- A found version shows the same quiet card as the PWA prompts, bottom right. Never a modal, never over Présentation, a quiz or another dialog; « Plus tard » silences it until the next launch.
+- Two steps, each asked for: « Télécharger », during which work goes on, then « Redémarrer », which saves the frise first. Nothing restarts by itself.
+- « Rechercher les mises à jour… » opens a dialog that always answers, and carries the automatic check setting with what it contacts. A failed automatic check stays silent.
+- Without a signing key the feature does not exist: no menu item, no check.
